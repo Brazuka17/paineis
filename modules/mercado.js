@@ -3,11 +3,23 @@
   const ID = PAINEIS_CONFIG.sheets.mercado;
 
   async function load() {
-    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus, anb, anbData, hcurvas] = await P.batchGet(ID, [
-      "Indicadores!A1:K300", "Historico!A1:F20000", "Hist_GF!A1:CB3000", "Videos!A1:G1000", "Mencoes!A1:D5000",
-      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000", "Hist_BCB!Y3:AB60", "Hist_BCB!W2", "Hist_Curvas!A1:H3000"
-    ]);
-    return { ind, hist, gf, videos, mencoes, longo, bcb: { cdi, selic, ipcaM, ipca12, focus }, anb, anbData: ((anbData || [])[0] || [])[0] || "", hcurvas };
+    const R = ["Indicadores!A1:K300", "Historico!A1:F20000", "Hist_GF!A1:CB3000", "Videos!A1:G1000", "Mencoes!A1:D5000",
+      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000", "Hist_BCB!Y3:AB60", "Hist_BCB!W2", "Hist_Curvas!A1:H3000"];
+    // Arquivo congelado (valores fixos, nunca recalculados): garante o histórico mesmo se a fonte falhar
+    const A = ["Arq_GF!A1:CB6000", "Arq_Longo!A1:Z3000", "Arq_BCB!A3:B8000", "Arq_BCB!D3:E8000", "Arq_BCB!G3:H1000", "Arq_BCB!J3:K1000", "Arq_BCB!M3:O15000"];
+    let arq = [];
+    const all = await P.batchGet(ID, R.concat(A)).catch(() => null);
+    let v;
+    if (all) { v = all.slice(0, R.length); arq = all.slice(R.length); } else v = await P.batchGet(ID, R);
+    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus, anb, anbData, hcurvas] = v;
+    const [agf, alongo, acdi, aselic, aipcaM, aipca12, afocus] = arq;
+    const ok = r => (r || []).filter(x => x && x[0] !== undefined && !/^#/.test(String(x[0])));
+    // junta arquivo + ao vivo por data (ao vivo prevalece)
+    const juntaBCB = (a, b) => { const m = new Map(); ok(a).concat(ok(b)).forEach(r => { const d = P.date(r[0]); if (d) m.set(d.toDateString() + "|" + (r.length > 2 ? r[1] : ""), r); });
+      return [...m.values()].sort((x, y) => P.date(x[0]) - P.date(y[0])); };
+    return { ind, hist, gf, videos, mencoes, longo, agf: agf || [], alongo: alongo || [],
+      bcb: { cdi: juntaBCB(acdi, cdi), selic: juntaBCB(aselic, selic), ipcaM: juntaBCB(aipcaM, ipcaM), ipca12: juntaBCB(aipca12, ipca12), focus: juntaBCB(afocus, focus) },
+      anb, anbData: ((anbData || [])[0] || [])[0] || "", hcurvas };
   }
 
   const pctCell = v => {
@@ -20,19 +32,17 @@
   function model(raw) {
     const series = {}; // code -> [{x:Date, y}]
     const add = (c, x, y) => { if (!c || !x || y === null) return; (series[c] = series[c] || []).push({ x, y }); };
-    const h0 = raw.gf[0] || [];
-    for (let i = 0; i < h0.length; i += 2) {
-      const code = h0[i]; if (!code) continue;
-      raw.gf.slice(2).forEach(r => add(code, P.date(r[i]), P.num(r[i + 1])));
-    }
+    const blocoPares = rows => { const h = (rows || [])[0] || []; for (let i = 0; i < h.length; i += 2) { const code = h[i]; if (!code) continue;
+      rows.slice(2).forEach(r => add(code, P.date(r[i]), P.num(r[i + 1]))); } };
+    blocoPares(raw.agf); blocoPares(raw.gf);
     // Histórico longo semanal (desde 2010): só antes do início da série diária
     const daily = {}; Object.keys(series).forEach(k => daily[k] = series[k].length ? Math.min(...series[k].map(p => +p.x)) : Infinity);
-    const l0 = (raw.longo || [])[0] || [];
-    for (let i = 0; i < l0.length; i += 2) {
-      const code = l0[i]; if (!code) continue;
-      const lim = daily[code] === undefined ? Infinity : daily[code];
-      (raw.longo || []).slice(2).forEach(r => { const x = P.date(r[i]); if (x && +x < lim) add(code, x, P.num(r[i + 1])); });
-    }
+    [raw.alongo, raw.longo].forEach(L => { const l0 = (L || [])[0] || [];
+      for (let i = 0; i < l0.length; i += 2) {
+        const code = l0[i]; if (!code) continue;
+        const lim = daily[code] === undefined ? Infinity : daily[code];
+        (L || []).slice(2).forEach(r => { const x = P.date(r[i]); if (x && +x < lim) add(code, x, P.num(r[i + 1])); });
+      } });
     // Banco Central
     const B = raw.bcb || {};
     const addB = (code, rows) => (rows || []).forEach(r => add(code, P.date(r[0]), P.num(r[1])));
