@@ -3,11 +3,11 @@
   const ID = PAINEIS_CONFIG.sheets.mercado;
 
   async function load() {
-    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus, anb, anbData] = await P.batchGet(ID, [
+    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus, anb, anbData, hcurvas] = await P.batchGet(ID, [
       "Indicadores!A1:K300", "Historico!A1:F20000", "Hist_GF!A1:CB3000", "Videos!A1:G1000", "Mencoes!A1:D5000",
-      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000", "Hist_BCB!R2:U12", "Hist_BCB!W2"
+      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000", "Hist_BCB!Y3:AB60", "Hist_BCB!W2", "Hist_Curvas!A1:H3000"
     ]);
-    return { ind, hist, gf, videos, mencoes, longo, bcb: { cdi, selic, ipcaM, ipca12, focus }, anb, anbData: ((anbData || [])[0] || [])[0] || "" };
+    return { ind, hist, gf, videos, mencoes, longo, bcb: { cdi, selic, ipcaM, ipca12, focus }, anb, anbData: ((anbData || [])[0] || [])[0] || "", hcurvas };
   }
 
   const pctCell = v => {
@@ -44,6 +44,11 @@
       if (ref === x.getFullYear()) add("FOCUS_SELIC", x, y);
       if (ref === x.getFullYear() + 1) add("FOCUS_SELIC_PROX", x, y);
     });
+    // Histórico das curvas ANBIMA (gravado todo dia útil)
+    const hc = raw.hcurvas || [], hh = hc[0] || [];
+    const NOMES = { PRE: "PRE", IPCA_REAL: "REAL", IMPLICITA: "IMPL" };
+    hc.slice(1).forEach(r => { const x = P.date(r[0]), k = NOMES[r[1]]; if (!x || !k) return;
+      hh.forEach((h, j) => { if (j < 2) return; const v = typeof r[j] === "number" ? r[j] : parseFloat(String(r[j] || "").replace(",", ".")); if (isFinite(v)) add(k + "_" + h, x, v); }); });
     // CDI acumulado (índice 100 no início da série)
     if (B.cdi && B.cdi.length) {
       let v = 100; (B.cdi || []).forEach(r => { const x = P.date(r[0]), a = P.num(r[1]); if (!x || a === null) return; v *= Math.pow(1 + a / 100, 1 / 252); add("CDI_IDX", x, v); });
@@ -63,16 +68,16 @@
       return { code, nome: r[1], grupo: r[2] || "Outros", un: r[3] || "", last, prev, chg, when, live: P.num(r[5]) !== null, src, obs: r[10] || "" };
     });
     const extra = [["CDI", "CDI (taxa anual)", "Juros locais", "% a.a.", "Banco Central, SGS 4389"], ["CDI_IDX", "CDI acumulado (índice)", "Juros locais", "pontos", "Calculado do CDI diário (BCB)"],
-      ["IPCA_MES", "IPCA no mês", "Inflação local", "%", "Banco Central, SGS 433"], ["FOCUS_SELIC_PROX", "Focus: Selic no fim do próximo ano", "Juros locais", "% a.a.", "Banco Central, Focus"]];
-    extra.forEach(([code, nome, grupo, un, src]) => { if (!ind.find(i => i.code === code) && (series[code] || []).length) { const s = series[code]; ind.push({ code, nome, grupo, un, last: s[s.length - 1].y, prev: s.length > 1 ? s[s.length - 2].y : null, chg: null, when: s[s.length - 1].x, live: false, src, obs: "", hidden: code === "CDI_IDX" }); } });
+      ["IPCA_MES", "IPCA no mês", "Inflação local", "%", "Banco Central, SGS 433"], ["FOCUS_SELIC_PROX", "Focus: Selic no fim do próximo ano", "Juros locais", "% a.a.", "Banco Central, Focus"],
+      ...["1a", "2a", "5a", "10a"].flatMap(v => [["PRE_" + v, "Pré " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"],
+        ["REAL_" + v, "Cupom IPCA " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"], ["IMPL_" + v, "Inflação implícita " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"]])];
+    extra.forEach(([code, nome, grupo, un, src]) => { if (!ind.find(i => i.code === code) && (series[code] || []).length) { const s = series[code]; ind.push({ code, nome, grupo, un, last: s[s.length - 1].y, prev: s.length > 1 ? s[s.length - 2].y : null, chg: null, when: s[s.length - 1].x, live: false, src, obs: "", hidden: code === "CDI_IDX" || grupo === "Curvas ANBIMA" }); } });
     const videos = raw.videos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], titulo: r[2], link: r[3], temas: r[4], resumo: r[5], base: r[6] })).sort((a, b) => (b.d || 0) - (a.d || 0));
     const mencoes = raw.mencoes.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), code: r[1], nome: r[2], txt: r[3] })).sort((a, b) => (b.d || 0) - (a.d || 0));
-    // Curva prefixada ANBIMA do dia (vértices em dias úteis; taxas vêm como "13,7529" ou 137529)
-    const anum = v => { if (typeof v === "number") return v > 100 ? v / Math.pow(10, String(Math.round(v)).length - 2) : v; const n = parseFloat(String(v || "").replace(/\./g, "").replace(",", ".")); return isFinite(n) ? n : null; };
-    const VL = [21, 42, 63, 126, 252], VR = [504, 756, 1008, 1260, 2520];
+    // ETTJ ANBIMA do dia: vértices de 126 em 126 dias úteis; taxas com 4 casas ("13,5550" chega como 135550)
+    const anum = v => { if (typeof v === "number") return v / 10000; const n = parseFloat(String(v || "").replace(/\./g, "").replace(",", ".")); return isFinite(n) ? n : null; };
     const curva = [];
-    (raw.anb || []).slice(2, 7).forEach((r, i) => { const a = anum(r[1]), b = anum(r[3]); if (a !== null && VL[i]) curva.push({ du: VL[i], y: a }); if (b !== null && VR[i]) curva.push({ du: VR[i], y: b }); });
-    curva.sort((a, b) => a.du - b.du);
+    (raw.anb || []).slice(1).forEach((r, i) => { if (!r || r[0] === "" || r[0] === undefined) return; curva.push({ du: 126 * (i + 1), real: anum(r[1]), pre: anum(r[2]), impl: anum(r[3]) }); });
     return { series, ind, videos, mencoes, notes, curva, curvaData: raw.anbData };
   }
 
@@ -98,11 +103,13 @@
     function hoje(el) {
       const grupos = [...new Set(M.ind.filter(i => !i.hidden).map(i => i.grupo))];
       const lastV = M.videos[0];
-      const cv = M.curva, at = du => (cv.find(c => c.du === du) || {}).y;
+      const cv = M.curva, at = (du, k) => (cv.find(c => c.du === du) || {})[k];
       el.innerHTML = (lastV ? `<section class="card"><h2>${P.esc(lastV.prog || "Vídeo")} · ${P.dmy(lastV.d)}</h2>
           <p class="sub">${P.esc(lastV.titulo || "")}</p><p style="margin:0;font-size:14px;line-height:1.5">${P.esc(lastV.resumo || "")}</p></section>` : "") +
-        (cv.length > 3 ? `<section class="card"><h2>Curva de juros prefixada (ANBIMA)</h2><p class="sub">Taxa pré por prazo${M.curvaData ? " em " + P.esc(M.curvaData) : ""}. Expectativa do mercado para o CDI acumulado em cada prazo.</p>
-          <div class="tiles"><div class="tile"><div class="k">1 ano</div><div class="v">${P.fmt(at(252), 2)}%</div></div><div class="tile"><div class="k">2 anos</div><div class="v">${P.fmt(at(504), 2)}%</div></div><div class="tile"><div class="k">5 anos</div><div class="v">${P.fmt(at(1260), 2)}%</div></div></div>
+        (cv.length > 3 ? `<section class="card"><h2>Curvas de juros (ANBIMA)</h2><p class="sub">${M.curvaData ? "Fechamento de " + P.esc(M.curvaData) + ". " : ""}Pré = taxa nominal (CDI esperado); cupom de IPCA = juro real; implícita = inflação esperada pelo mercado.</p>
+          ${P.table([["Pré", "pre"], ["Cupom IPCA (real)", "real"], ["Inflação implícita", "impl"]], [
+            { h: "Curva", f: r => P.esc(r[0]) },
+            ...[[252, "1a"], [504, "2a"], [1260, "5a"], [2520, "10a"]].map(([du, h]) => ({ h, n: 1, f: r => { const v = at(du, r[1]); return v === null || v === undefined ? "—" : P.fmt(v, 2) + "%"; } }))])}
           <div id="curva" style="margin-top:8px"></div></section>` : "") +
         grupos.map(g => `<section class="card"><h2>${P.esc(g)}</h2>${P.table(M.ind.filter(i => i.grupo === g && !i.hidden), [
           { h: "Indicador", f: i => `${P.esc(i.nome)}${i.live ? "" : ` <span class="muted small">${i.when ? P.dm(i.when) : "sem dado"}</span>`}` },
@@ -110,8 +117,11 @@
           { h: "Var.", n: 1, f: i => i.chg === null ? "—" : `<span class="${i.chg > 0 ? "up" : i.chg < 0 ? "down" : ""}">${P.arrow(i.chg)} ${P.pct(Math.abs(i.chg), 2)}</span>` }
         ], { rowAttr: i => `class="click" data-code="${P.esc(i.code)}"` })}</section>`).join("") +
         `<p class="muted small">Toque num indicador para ver o histórico. Var.: dia, ou último registro vs anterior quando vem da rotina.</p>`;
-      if (cv.length > 3) P.lineChart(el.querySelector("#curva"), [{ name: "Pré", color: "var(--series-1)", points: cv.map(c => ({ x: c.du / 252, y: c.y })) }],
-        { xFmt: v => v < 1 ? Math.round(v * 12) + "m" : P.fmt(v, 1) + "a", tipFmt: v => P.fmt(v, 2) + "% a.a.", yFmt: v => P.fmt(v, 1), label: "Curva pré" });
+      if (cv.length > 3) P.lineChart(el.querySelector("#curva"), [
+          { name: "Pré", color: "var(--series-1)", points: cv.filter(c => c.pre !== null).map(c => ({ x: c.du / 252, y: c.pre })) },
+          { name: "Cupom IPCA (real)", color: "var(--series-2)", points: cv.filter(c => c.real !== null).map(c => ({ x: c.du / 252, y: c.real })) },
+          { name: "Inflação implícita", color: "var(--series-3)", points: cv.filter(c => c.impl !== null).map(c => ({ x: c.du / 252, y: c.impl })) }
+        ], { xFmt: v => P.fmt(v, 0) + "a", tipFmt: v => P.fmt(v, 2) + "% a.a.", yFmt: v => P.fmt(v, 0) + "%", zero: true, label: "Curvas ANBIMA" });
       el.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => {
         sel = tr.dataset.code; sessionStorage.setItem("mer_sel", sel);
         root.querySelector('nav.tabs button[data-t="hist"]').click();
