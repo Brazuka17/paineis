@@ -173,21 +173,25 @@
             ${c.obs ? `<div class="m"${/confirmar/i.test(c.obs) ? ' style="border-left:3px solid var(--warning);padding-left:6px"' : ""}>${P.esc(c.obs)}</div>` : ""}</div>`).join("")}</div>
 
         </section>` : ""}
-        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Simular transferência</h2><p class="sub">Escolha origem e destino; o bônus por tempo de Clube Azul entra sozinho para cada um.</p>
+        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Calculadora de transferência</h2><p class="sub">Só simula: não altera nenhum saldo. Os saldos mudam depois que a operação é feita e o comprovante vai para o Drive.</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="small">
+            <label style="grid-column:1/-1">Estratégia<select id="sE" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit">
+              <option value="pd">Pontos + dinheiro (checkout com % mínimo de pontos)</option>
+              <option value="org">Transferir pontos orgânicos (cartão, custo zero)</option>
+              <option value="compra">Comprar pontos com desconto e transferir</option>
+              <option value="saldo">Transferir saldo que já tenho (meu milheiro)</option></select></label>
             <label>Origem<select id="sO" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Esfera</option><option>Livelo</option><option>Outro</option></select></label>
             <label>Destino<select id="sD" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Azul Fidelidade</option><option>LATAM Pass</option><option>Iberia (Avios)</option><option>Smiles</option></select></label>
             <label>Pontos a transferir<input id="sP" type="number" inputmode="numeric" value="100000" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label>Proporção (pts por milha)<input id="sR" type="number" inputmode="decimal" value="1" step="0.5" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label class="e-pd">% mínimo de pontos próprios<input id="sMin" type="number" inputmode="decimal" value="1" step="0.5" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label class="e-pd e-compra">Preço do milheiro na compra (R$/mil)<input id="sPr" type="number" inputmode="decimal" step="0.01" value="27.5" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label class="e-pd e-saldo">Meu milheiro da origem (R$/mil)<input id="sC" type="number" inputmode="decimal" step="0.01" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
             <label>Bônus da campanha %<input id="sB" type="number" inputmode="decimal" value="90" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
             <label>Bônus extra %<input id="sX" type="number" inputmode="decimal" value="0" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
-            <label>Proporção (pts por milha)<input id="sR" type="number" inputmode="decimal" value="1" step="0.5" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
-            <label style="grid-column:1/-1">Custo do ponto de origem (R$/mil)<input id="sC" type="number" inputmode="decimal" step="0.01" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
-            <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input id="sPD" type="checkbox" style="width:auto;min-height:auto"> Pontos + dinheiro (compra no checkout, ex.: Livelo/Esfera → Azul)</label>
-            <label class="pd" style="display:none">Pontos meus usados<input id="sPU" type="number" inputmode="numeric" value="0" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
-            <label class="pd" style="display:none">Dinheiro pago (R$)<input id="sM" type="number" inputmode="decimal" step="0.01" placeholder="ex.: 5394.32" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
           </div>
           <div id="simR" class="list" style="margin-top:10px"></div>
-          <p class="muted small">Proporções usuais: 1:1 para Azul, LATAM e Smiles; 2:1 de Esfera para Iberia. Confira sempre no regulamento da campanha (limites de bônus por CPF, exigência de clube, validade do bônus).</p>
+          <p class="muted small">Pontos + dinheiro: você usa o mínimo exigido de pontos seus (geralmente 1%) e paga o resto em reais pelo preço do milheiro do checkout. Proporções usuais: 1:1 para Azul, LATAM e Smiles; 2:1 de Esfera para Iberia. O bônus por tempo de Clube Azul entra sozinho (limite de 100 mil pts/ano). Confira sempre o regulamento da campanha.</p>
         </section>
         ${M.cpm.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
           <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
@@ -205,22 +209,26 @@
           const c = o === "Esfera" ? cpmProg(/esfera/i) : o === "Livelo" ? cpmProg(/livelo/i) : null; q("#sC").value = c ? c.toFixed(2) : "";
         };
         const calc = () => {
-          const d = q("#sD").value, p = +q("#sP").value || 0, b = +q("#sB").value || 0, x = +q("#sX").value || 0, r = +q("#sR").value || 1, c = +q("#sC").value || 0;
-          const pd = q("#sPD").checked; el.querySelectorAll(".pd").forEach(l => l.style.display = pd ? "" : "none");
-          const pu = +q("#sPU").value || 0, din = +q("#sM").value || 0;
+          const e = q("#sE").value, d = q("#sD").value, p = +q("#sP").value || 0, r = +q("#sR").value || 1, b = +q("#sB").value || 0, x = +q("#sX").value || 0;
+          const min = (+q("#sMin").value || 0) / 100, pr = +q("#sPr").value || 0, c = +q("#sC").value || 0;
+          el.querySelectorAll(".e-pd,.e-compra,.e-saldo").forEach(l => l.style.display = l.classList.contains("e-" + e) ? "" : "none");
+          let custo = 0, comp = "";
+          if (e === "pd") { const meus = Math.ceil(p * min), din = (p - meus) / 1000 * pr; custo = meus / 1000 * c + din; comp = `${P.fmt(meus)} pts meus (${P.brl(meus / 1000 * c, 2)}) + ${P.fmt(p - meus)} pts comprados no checkout (${P.brl(din, 2)})`; }
+          else if (e === "compra") { custo = p / 1000 * pr; comp = `${P.fmt(p)} pts comprados a ${P.brl(pr, 2)}/mil`; }
+          else if (e === "saldo") { custo = p / 1000 * c; comp = `${P.fmt(p)} pts do saldo a ${P.brl(c, 2)}/mil`; }
+          else comp = "pontos orgânicos, custo zero";
           const base = p / r, unid = /iberia/i.test(d) ? "Avios" : /latam/i.test(d) ? "milhas LATAM" : /smiles/i.test(d) ? "milhas Smiles" : "pts Azul";
           const quem = /azul/i.test(d) ? M.clubes.filter(cl => cl.bonus && /azul/i.test(cl.prog)) : [];
-          const linhas = (quem.length ? quem : [{ tit: "", bonus: "0%" }]).map(cl => {
+          simR.innerHTML = (quem.length ? quem : [{ tit: "", bonus: "0%" }]).map(cl => {
             const t = /azul/i.test(d) ? (parseFloat(String(cl.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0) : 0;
-            const bc = base * b / 100, bx = base * x / 100, bt = Math.min(base * t / 100, 100000), tot = base + bc + bx + bt;
-            const custo = pd ? pu / 1000 * c + din : (c ? p / 1000 * c : null), cpmF = custo && tot ? custo / tot * 1000 : null;
-            return `<div class="item"><div class="t">${cl.tit ? P.esc(cl.tit) + ": " : ""}<b>${P.fmt(tot)} ${unid}</b>${cpmF ? ` · milheiro final <b>${P.brl(cpmF, 2)}</b>` : ""}</div>
-              <div class="m">${P.fmt(base)} na proporção ${r}:1 + ${P.fmt(bc)} da campanha (${b}%)${x ? ` + ${P.fmt(bx)} extra (${x}%)` : ""}${t ? ` + ${P.fmt(bt)} por tempo de Clube Azul (${t}%)` : ""} = ${P.pct(tot / base - 1, 0)} de bônus${custo ? ` · custo ${P.brl(custo, 2)}${pd ? ` (${P.fmt(pu)} pts meus + ${P.brl(din, 2)})` : ""}` : ""}</div></div>`;
-          });
-          simR.innerHTML = linhas.join("");
+            const bc = base * b / 100, bx = base * x / 100, bt = Math.min(base * t / 100, 100000), tot = base + bc + bx + bt, cpmF = tot ? custo / tot * 1000 : 0;
+            return `<div class="item"><div class="t">${cl.tit ? P.esc(cl.tit) + ": " : ""}<b>${P.fmt(tot)} ${unid}</b> · milheiro final <b>${P.brl(cpmF, 2)}</b></div>
+              <div class="m">Custo ${P.brl(custo, 2)}: ${comp}</div>
+              <div class="m">${P.fmt(base)} na proporção ${r}:1 + ${P.fmt(bc)} da campanha (${b}%)${x ? ` + ${P.fmt(bx)} extra (${x}%)` : ""}${t ? ` + ${P.fmt(bt)} por tempo de Clube Azul (${t}%)` : ""} = ${P.pct(tot / base - 1, 0)} de bônus</div></div>`;
+          }).join("");
         };
-        ["#sO", "#sD"].forEach(id => q(id).addEventListener("change", () => { defs(); calc(); }));
-        ["#sP", "#sB", "#sX", "#sR", "#sC", "#sPU", "#sM"].forEach(id => q(id).addEventListener("input", calc)); q("#sPD").addEventListener("change", calc);
+        ["#sE", "#sO", "#sD"].forEach(id => q(id).addEventListener("change", () => { if (id !== "#sE") defs(); calc(); }));
+        ["#sP", "#sR", "#sMin", "#sPr", "#sC", "#sB", "#sX"].forEach(id => q(id).addEventListener("input", calc));
         defs(); calc();
       }
       const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
