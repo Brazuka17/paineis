@@ -171,12 +171,24 @@
             ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span>${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
             ${c.mod ? `<div class="m">${P.esc(c.mod)}</div>` : ""}
             ${c.obs ? `<div class="m"${/confirmar/i.test(c.obs) ? ' style="border-left:3px solid var(--warning);padding-left:6px"' : ""}>${P.esc(c.obs)}</div>` : ""}</div>`).join("")}</div>
-          ${M.clubes.some(c => c.bonus) ? `<h3 class="small" style="margin:14px 0 6px">Simular transferência para a Azul</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small">Pontos <input id="simP" type="number" inputmode="numeric" value="100000" style="width:110px;padding:6px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
-          <label class="small">Bônus da campanha % <input id="simB" type="number" inputmode="numeric" value="90" style="width:70px;padding:6px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label></div>
-          <div id="simR" class="list" style="margin-top:8px"></div>
-          <p class="muted small">Bônus por tempo de clube limitado a 100 mil pontos por ano por CPF (o app não sabe quanto já foi usado no ano). Confira a regra de cada campanha.</p>` : ""}
+
         </section>` : ""}
+        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Simular transferência</h2><p class="sub">Escolha origem e destino; o bônus por tempo de Clube Azul entra sozinho para cada um.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="small">
+            <label>Origem<select id="sO" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Esfera</option><option>Livelo</option><option>Outro</option></select></label>
+            <label>Destino<select id="sD" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Azul Fidelidade</option><option>LATAM Pass</option><option>Iberia (Avios)</option><option>Smiles</option></select></label>
+            <label>Pontos a transferir<input id="sP" type="number" inputmode="numeric" value="100000" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label>Bônus da campanha %<input id="sB" type="number" inputmode="decimal" value="90" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label>Bônus extra %<input id="sX" type="number" inputmode="decimal" value="0" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label>Proporção (pts por milha)<input id="sR" type="number" inputmode="decimal" value="1" step="0.5" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label style="grid-column:1/-1">Custo do ponto de origem (R$/mil)<input id="sC" type="number" inputmode="decimal" step="0.01" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input id="sPD" type="checkbox" style="width:auto;min-height:auto"> Pontos + dinheiro (compra no checkout, ex.: Livelo/Esfera → Azul)</label>
+            <label class="pd" style="display:none">Pontos meus usados<input id="sPU" type="number" inputmode="numeric" value="0" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+            <label class="pd" style="display:none">Dinheiro pago (R$)<input id="sM" type="number" inputmode="decimal" step="0.01" placeholder="ex.: 5394.32" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+          </div>
+          <div id="simR" class="list" style="margin-top:10px"></div>
+          <p class="muted small">Proporções usuais: 1:1 para Azul, LATAM e Smiles; 2:1 de Esfera para Iberia. Confira sempre no regulamento da campanha (limites de bônus por CPF, exigência de clube, validade do bônus).</p>
+        </section>
         ${M.cpm.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
           <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
             return `<div class="item"><div class="t">${P.esc(c.prog)}</div>
@@ -186,13 +198,30 @@
       if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
       const simR = el.querySelector("#simR");
       if (simR) {
-        const az = M.clubes.filter(c => c.bonus && /azul/i.test(c.prog));
-        const calc = () => {
-          const p = +el.querySelector("#simP").value || 0, b = +el.querySelector("#simB").value || 0;
-          simR.innerHTML = az.map(c => { const t = parseFloat(String(c.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0, bt = Math.min(p * t / 100, 100000), tot = p + p * b / 100 + bt;
-            return `<div class="item"><div class="t">${P.esc(c.tit)}: <b>${P.fmt(tot)} pts Azul</b></div><div class="m">${P.fmt(p)} + ${P.fmt(p * b / 100)} da campanha (${b}%) + ${P.fmt(bt)} por tempo de clube (${t}%) = ${P.pct(tot / p - 1, 0)} de bônus total</div></div>`; }).join("");
+        const q = id => el.querySelector(id), cpmProg = re => (M.saldos.find(x => re.test(x.prog) && x.cpm !== null) || {}).cpm;
+        const defs = () => {
+          const o = q("#sO").value, d = q("#sD").value;
+          q("#sR").value = /iberia/i.test(d) && o === "Esfera" ? 2 : 1;
+          const c = o === "Esfera" ? cpmProg(/esfera/i) : o === "Livelo" ? cpmProg(/livelo/i) : null; q("#sC").value = c ? c.toFixed(2) : "";
         };
-        el.querySelector("#simP").addEventListener("input", calc); el.querySelector("#simB").addEventListener("input", calc); calc();
+        const calc = () => {
+          const d = q("#sD").value, p = +q("#sP").value || 0, b = +q("#sB").value || 0, x = +q("#sX").value || 0, r = +q("#sR").value || 1, c = +q("#sC").value || 0;
+          const pd = q("#sPD").checked; el.querySelectorAll(".pd").forEach(l => l.style.display = pd ? "" : "none");
+          const pu = +q("#sPU").value || 0, din = +q("#sM").value || 0;
+          const base = p / r, unid = /iberia/i.test(d) ? "Avios" : /latam/i.test(d) ? "milhas LATAM" : /smiles/i.test(d) ? "milhas Smiles" : "pts Azul";
+          const quem = /azul/i.test(d) ? M.clubes.filter(cl => cl.bonus && /azul/i.test(cl.prog)) : [];
+          const linhas = (quem.length ? quem : [{ tit: "", bonus: "0%" }]).map(cl => {
+            const t = /azul/i.test(d) ? (parseFloat(String(cl.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0) : 0;
+            const bc = base * b / 100, bx = base * x / 100, bt = Math.min(base * t / 100, 100000), tot = base + bc + bx + bt;
+            const custo = pd ? pu / 1000 * c + din : (c ? p / 1000 * c : null), cpmF = custo && tot ? custo / tot * 1000 : null;
+            return `<div class="item"><div class="t">${cl.tit ? P.esc(cl.tit) + ": " : ""}<b>${P.fmt(tot)} ${unid}</b>${cpmF ? ` · milheiro final <b>${P.brl(cpmF, 2)}</b>` : ""}</div>
+              <div class="m">${P.fmt(base)} na proporção ${r}:1 + ${P.fmt(bc)} da campanha (${b}%)${x ? ` + ${P.fmt(bx)} extra (${x}%)` : ""}${t ? ` + ${P.fmt(bt)} por tempo de Clube Azul (${t}%)` : ""} = ${P.pct(tot / base - 1, 0)} de bônus${custo ? ` · custo ${P.brl(custo, 2)}${pd ? ` (${P.fmt(pu)} pts meus + ${P.brl(din, 2)})` : ""}` : ""}</div></div>`;
+          });
+          simR.innerHTML = linhas.join("");
+        };
+        ["#sO", "#sD"].forEach(id => q(id).addEventListener("change", () => { defs(); calc(); }));
+        ["#sP", "#sB", "#sX", "#sR", "#sC", "#sPU", "#sM"].forEach(id => q(id).addEventListener("input", calc)); q("#sPD").addEventListener("change", calc);
+        defs(); calc();
       }
       const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
       const progs = [...new Set(M.histSaldos.map(nm))];
