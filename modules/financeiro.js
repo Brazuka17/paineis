@@ -5,11 +5,11 @@
   const EXCL = ["Transferências internas", "Investimentos e reservas"];
 
   async function load() {
-    const [resumo, renda, patAnual, metas, viagens, reservas, bench] = await P.batchGet(ID, [
+    const [resumo, renda, patAnual, metas, viagens, reservas, bench, posm] = await P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
-      "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40"
+      "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300"
     ]);
-    return { resumo, renda, patAnual, metas, viagens, reservas, bench };
+    return { resumo, renda, patAnual, metas, viagens, reservas, bench, posm };
   }
 
   function model(raw) {
@@ -42,7 +42,11 @@
     const bench = (raw.bench || []).slice(1).filter(r => P.num(r[0])).map(r => ({
       ano: P.num(r[0]), per: r[1] || "", cdi: P.num(r[2]), ipca: P.num(r[3]), ibov: P.num(r[7]), spxUsd: P.num(r[8]), spxBrl: P.num(r[9])
     })).filter(b => b.per !== "base");
-    return { months, renda, pat, metas, viag, reservas, resHdr, bench };
+    // Posição mensal: rentabilidade da carteira descontando aportes (Dietz modificado), vs CDI e IPCA
+    const pmHdr = (raw.posm || [])[0] || [];
+    const posm = (raw.posm || []).slice(1).map(r => ({ x: P.date(r[0]), parts: pmHdr.slice(1, 9).map((h, i) => ({ h, v: P.num(r[i + 1]) })), total: P.num(r[9]), aporte: P.num(r[10]),
+      rm: P.num(r[11]), ra: P.num(r[12]), cdiA: P.num(r[15]), ipcaA: P.num(r[16]), real: P.num(r[17]), pcdi: P.num(r[18]), obs: r[19] || "" })).filter(r => r.x && r.total !== null);
+    return { months, renda, pat, metas, viag, reservas, resHdr, bench, posm };
   }
 
   const sum = a => a.reduce((s, v) => s + (v || 0), 0);
@@ -165,7 +169,21 @@
     function patrimonio(el) {
       const last = M.pat[M.pat.length - 1];
       const rl = M.reservas.filter(r => r.t);
-      el.innerHTML = `
+      const PM = M.posm, pmL = PM[PM.length - 1], pmR = PM.filter(r => r.rm !== null);
+      const rentCard = `<section class="card"><h2>Rentabilidade da carteira (mês a mês)</h2>
+        <p class="sub">Aba "Posição Mensal": saldo de cada aplicação no fim do mês e aportes/resgates. Retorno pelo método de Dietz (desconta o dinheiro que entrou e saiu), comparado com CDI e IPCA.</p>
+        ${pmR.length ? `<div class="tiles">
+          <div class="tile"><div class="k">Rentab. acumulada</div><div class="v">${P.pct(pmR[pmR.length - 1].ra, 2, true)}</div><div class="d">desde ${P.MES[PM[0].x.getMonth()]}/${String(PM[0].x.getFullYear()).slice(2)}</div></div>
+          <div class="tile"><div class="k">% do CDI</div><div class="v ${pmR[pmR.length - 1].pcdi >= 1 ? "up" : "down"}">${pmR[pmR.length - 1].pcdi === null ? "—" : P.fmt(pmR[pmR.length - 1].pcdi * 100, 0) + "%"}</div><div class="d">CDI ${P.pct(pmR[pmR.length - 1].cdiA, 2, true)}</div></div>
+          <div class="tile"><div class="k">Retorno real</div><div class="v ${pmR[pmR.length - 1].real >= 0 ? "up" : "down"}">${P.pct(pmR[pmR.length - 1].real, 2, true)}</div><div class="d">acima do IPCA</div></div></div>
+          <div id="rx"></div>
+          <details class="tbl"><summary>Ver meses</summary>${P.table(pmR.slice().reverse(), [
+            { h: "Mês", f: r => P.MES[r.x.getMonth()] + "/" + String(r.x.getFullYear()).slice(2) },
+            { h: "Total", n: 1, f: r => P.brlK(r.total) }, { h: "Aportes", n: 1, f: r => r.aporte ? P.brlK(r.aporte) : "—" },
+            { h: "Mês", n: 1, f: r => P.pct(r.rm, 2, true) }, { h: "Acum.", n: 1, f: r => P.pct(r.ra, 2, true) },
+            { h: "CDI acum.", n: 1, f: r => r.cdiA === null ? "—" : P.pct(r.cdiA, 2, true) }])}</details>`
+          : `<p class="empty">${pmL ? "Base lançada em " + P.MES[pmL.x.getMonth()] + "/" + pmL.x.getFullYear() + " (" + P.brlK(pmL.total) + "). " : ""}A rentabilidade aparece a partir do primeiro mês preenchido depois da base: lance o saldo de cada aplicação no fim do mês (e os aportes/resgates do mês) na aba "Posição Mensal".</p>`}</section>`;
+      el.innerHTML = rentCard + `
         <section class="card"><h2>Patrimônio financeiro (fim de ano)</h2><p class="sub">Aba "Patrimônio Anual", a partir de informes e IRPF.</p><div id="pb"></div>
           <details class="tbl"><summary>Ver tabela</summary>${P.table(M.pat.slice().reverse(), [
             { h: "Ano", f: r => r.ano }, { h: "Total", n: 1, f: r => P.brl(r.total) },
@@ -177,6 +195,15 @@
           <p class="sub">S&P 500 convertido para reais (inclui o câmbio). Atenção: a linha do patrimônio inclui aportes e resgates, então mede crescimento do patrimônio, não rentabilidade da carteira.</p>
           <div id="bx"></div><div id="btab"></div></section>` : ""}
         ${rl.length ? `<section class="card"><h2>Reservas dos filhos</h2><p class="sub">${P.esc(M.resHdr[1] || "")} e ${P.esc(M.resHdr[2] || "")}, mês a mês.</p><div id="res"></div></section>` : ""}`;
+      if (pmR.length) {
+        const base = PM.indexOf(pmR[0]) > 0 ? PM[PM.indexOf(pmR[0]) - 1].x : pmR[0].x;
+        const ser = (f) => [{ x: base, y: 100 }].concat(pmR.filter(r => f(r) !== null).map(r => ({ x: r.x, y: 100 * (1 + f(r)) })));
+        P.lineChart(el.querySelector("#rx"), [
+          { name: "Carteira", color: "var(--text-primary)", points: ser(r => r.ra) },
+          { name: "CDI", color: "var(--series-1)", points: ser(r => r.cdiA) },
+          { name: "IPCA", color: "var(--text-secondary)", dash: true, points: ser(r => r.ipcaA) }
+        ], { xFmt: v => { const x = new Date(v); return P.MES[x.getMonth()] + "/" + String(x.getFullYear()).slice(2); }, tipFmt: v => P.fmt(v, 2), label: "Carteira x CDI x IPCA (base 100)" });
+      }
       P.barChart(el.querySelector("#pb"), M.pat.map(r => ({ label: String(r.ano), value: r.total })), { tipFmt: v => P.brl(v), color: "var(--series-3)", label: "Patrimônio por ano" });
       if (last) P.hbars(el.querySelector("#comp"), last.parts.filter(p => p.v).sort((a, b) => b.v - a.v).map(p => ({ label: p.h, value: p.v, note: P.pct(p.v / last.total, 0) })), { color: "var(--series-3)" });
       const drawBench = () => {
