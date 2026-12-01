@@ -102,11 +102,15 @@
         ${Object.keys(porProg).length ? `<section class="card"><h2>Onde está o valor</h2><div id="pv"></div></section>` : ""}
         <section class="card"><h2>Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
       if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
-      const progs = [...new Set(M.histSaldos.map(h => h.prog + " · " + h.tit))];
+      const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
+      const progs = [...new Set(M.histSaldos.map(nm))];
       const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
-      const ser = progs.map((k, i) => ({ name: k, color: cores[i % cores.length], points: M.histSaldos.filter(h => h.prog + " · " + h.tit === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }));
-      if (ser.some(s => s.points.length > 1)) P.lineChart(el.querySelector("#hs"), ser.slice(0, 6), { tipFmt: v => P.fmt(v) + " pts", label: "Saldos", zero: true });
-      else el.querySelector("#hs").innerHTML = '<p class="empty">O gráfico aparece quando houver duas ou mais atualizações do mesmo programa.</p>';
+      const ser = progs.map((k, i) => ({ name: k, color: cores[i % cores.length], points: M.histSaldos.filter(h => nm(h) === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }));
+      // Barras, um gráfico por programa (escalas muito diferentes: 500 mil x 149 pts)
+      const box = el.querySelector("#hs"), vis = ser.filter(s => s.points.length);
+      if (!vis.length) { box.innerHTML = '<p class="empty">Sem atualizações registradas ainda.</p>'; return; }
+      box.innerHTML = vis.map((s, i) => `<div style="margin-top:${i ? 14 : 4}px"><div class="small" style="display:flex;justify-content:space-between"><b>${P.esc(s.name)}</b><span class="muted">${P.fmt(s.points[s.points.length - 1].y)} pts</span></div><div id="hs${i}"></div></div>`).join("");
+      vis.forEach((s, i) => P.barChart(box.querySelector("#hs" + i), s.points.slice(-24).map(pt => ({ label: P.dm(pt.x), tip: P.dmy(pt.x), value: pt.y })), { color: s.color, height: 130, tipFmt: v => P.fmt(v) + " pts", label: "Saldo " + s.name }));
     }
 
     function proximas(el) {
