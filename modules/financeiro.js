@@ -5,11 +5,11 @@
   const EXCL = ["Transferências internas", "Investimentos e reservas"];
 
   async function load() {
-    const [resumo, renda, patAnual, metas, viagens, reservas, bench, posm] = await P.batchGet(ID, [
+    const [resumo, renda, patAnual, metas, viagens, reservas, bench, posm, venc] = await P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
-      "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300"
+      "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300", "Vencimentos!A1:J200"
     ]);
-    return { resumo, renda, patAnual, metas, viagens, reservas, bench, posm };
+    return { resumo, renda, patAnual, metas, viagens, reservas, bench, posm, venc };
   }
 
   function model(raw) {
@@ -46,7 +46,8 @@
     const pmHdr = (raw.posm || [])[0] || [];
     const posm = (raw.posm || []).slice(1).map(r => ({ x: P.date(r[0]), parts: pmHdr.slice(1, 9).map((h, i) => ({ h, v: P.num(r[i + 1]) })), total: P.num(r[9]), aporte: P.num(r[10]),
       rm: P.num(r[11]), ra: P.num(r[12]), cdiA: P.num(r[15]), ipcaA: P.num(r[16]), real: P.num(r[17]), pcdi: P.num(r[18]), obs: r[19] || "" })).filter(r => r.x && r.total !== null);
-    return { months, renda, pat, metas, viag, reservas, resHdr, bench, posm };
+    const venc = (raw.venc || []).slice(1).filter(r => r[0]).map(r => ({ ativo: r[0], tipo: r[1] || "", inst: r[2] || "", qt: P.num(r[3]), venc: P.date(r[4]), cupom: P.date(r[6]), fonte: r[8] || "", obs: r[9] || "" }));
+    return { months, renda, pat, metas, viag, reservas, resHdr, bench, posm, venc };
   }
 
   const sum = a => a.reduce((s, v) => s + (v || 0), 0);
@@ -183,7 +184,15 @@
             { h: "Mês", n: 1, f: r => P.pct(r.rm, 2, true) }, { h: "Acum.", n: 1, f: r => P.pct(r.ra, 2, true) },
             { h: "CDI acum.", n: 1, f: r => r.cdiA === null ? "—" : P.pct(r.cdiA, 2, true) }])}</details>`
           : `<p class="empty">${pmL ? "Base lançada em " + P.MES[pmL.x.getMonth()] + "/" + pmL.x.getFullYear() + " (" + P.brlK(pmL.total) + "). " : ""}A rentabilidade aparece a partir do primeiro mês preenchido depois da base: lance o saldo de cada aplicação no fim do mês (e os aportes/resgates do mês) na aba "Posição Mensal".</p>`}</section>`;
-      el.innerHTML = rentCard + `
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      const dd = x => x ? Math.round((x - hoje) / 864e5) : null;
+      const pill = (n, txt) => n === null ? "" : `<span class="pill ${n <= 30 ? "bad" : n <= 90 ? "warn" : "good"}">${txt} ${n <= 365 ? "em " + n + " dias" : "em ~" + P.fmt(n / 365.25, 1) + " anos"}</span>`;
+      const V = M.venc.slice().sort((a, b) => (a.venc || 9e15) - (b.venc || 9e15));
+      const vencCard = V.length ? `<section class="card"><h2>Vencimentos e cupons</h2><p class="sub">Aba "Vencimentos": títulos e CDBs com data de vencimento e próximo pagamento de juros. Aviso com 90 e 30 dias.</p>
+        <div class="list">${V.map(v => `<div class="item"><div class="t">${P.esc(v.ativo)}</div>
+          <div class="m">${v.venc ? "Vence " + P.dmy(v.venc) + " " + pill(dd(v.venc), "vence") : '<span class="pill warn">vencimento a informar</span>'}${v.cupom ? " · próximo cupom " + P.dmy(v.cupom) + (dd(v.cupom) <= 30 ? " " + pill(dd(v.cupom), "cupom") : "") : ""}</div>
+          <div class="m">${P.esc(v.inst)}${v.qt !== null ? " · " + P.fmt(v.qt, 2) + " título(s)" : ""}${v.obs ? " · " + P.esc(v.obs) : ""}</div></div>`).join("")}</div></section>` : "";
+      el.innerHTML = rentCard + vencCard + `
         <section class="card"><h2>Patrimônio financeiro (fim de ano)</h2><p class="sub">Aba "Patrimônio Anual", a partir de informes e IRPF.</p><div id="pb"></div>
           <details class="tbl"><summary>Ver tabela</summary>${P.table(M.pat.slice().reverse(), [
             { h: "Ano", f: r => r.ano }, { h: "Total", n: 1, f: r => P.brl(r.total) },

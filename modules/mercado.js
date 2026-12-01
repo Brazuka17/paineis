@@ -105,6 +105,14 @@
     return { series, ind, videos, mencoes, notes, curva, curvaData: raw.anbData };
   }
 
+  // Símbolos do TradingView por código do Radar (o resto tenta o próprio código)
+  const TV = { USDBRL: "FX_IDC:USDBRL", EURBRL: "FX_IDC:EURBRL", IBOV: "BMFBOVESPA:IBOV", SPX: "SP:SPX", NASDAQ: "NASDAQ:IXIC", DJI: "DJ:DJI",
+    VIX: "TVC:VIX", EWZ: "AMEX:EWZ", US10Y: "TVC:US10Y", US3M: "TVC:US03MY", OURO: "TVC:GOLD", PRATA: "TVC:SILVER", BTC: "BITSTAMP:BTCUSD",
+    DAX: "XETR:DAX", NIKKEI: "TVC:NI225", SHCOMP: "SSE:000001", BRENT: "TVC:UKOIL", WTI: "TVC:USOIL", DXY: "TVC:DXY",
+    DI1F27: "BMFBOVESPA:DI1F2027", DI1F29: "BMFBOVESPA:DI1F2029", PTAX: "FX_IDC:USDBRL", FTSE: "TVC:UKX", HSI: "TVC:HSI", ETH: "BITSTAMP:ETHUSD" };
+  const NAO_TV = /^(CDI|CDI_IDX|SELIC|IPCA|IPCA_MES|IPCA12M|FOCUS|PRE_|REAL_|IMPL_|FEDFUNDS|CPI_EUA)/;
+  const tvUrl = code => NAO_TV.test(code) ? null : "https://br.tradingview.com/chart/?symbol=" + encodeURIComponent(TV[code] || code);
+
   function valFmt(v, un) {
     if (v === null) return "—";
     const a = Math.abs(v);
@@ -215,7 +223,7 @@
       el.innerHTML = `<section class="card">
         <div class="filters"><label>Indicador <select id="sel">${opts.map(o => `<option value="${P.esc(o.code)}" ${o.code === (i && i.code) ? "selected" : ""}>${P.esc(o.nome)}</option>`).join("")}</select></label>
           <span>${Object.keys(ranges).map(r => `<button class="icon" data-r="${r}" ${r === range ? 'style="border-color:var(--accent)"' : ""}>${r}</button>`).join(" ")}</span></div>
-        ${i ? `<h2>${P.esc(i.nome)}</h2><p class="sub">${P.esc(i.un)} · ${pts.length} registros${chg !== null ? ` · no período <span class="${chg > 0 ? "up" : "down"}">${P.arrow(chg)} ${P.pct(Math.abs(chg), 1)}</span>` : ""}</p>` : ""}
+        ${i ? `<h2>${P.esc(i.nome)}${tvUrl(i.code) ? ` <a class="pill" style="font-size:12px;margin-left:6px" target="_blank" rel="noopener" href="${P.esc(tvUrl(i.code))}">TradingView ↗</a>` : ""}</h2><p class="sub">${P.esc(i.un)} · ${pts.length} registros${chg !== null ? ` · no período <span class="${chg > 0 ? "up" : "down"}">${P.arrow(chg)} ${P.pct(Math.abs(chg), 1)}</span>` : ""}</p>` : ""}
         <div id="ch"></div>
         ${pts.length ? `<div class="tiles" style="margin-top:10px">
           <div class="tile"><div class="k">Último</div><div class="v">${valFmt(last.y, i.un)}</div><div class="d">${P.dmy(last.x)}</div></div>
