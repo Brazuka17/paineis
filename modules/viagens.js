@@ -1,5 +1,7 @@
 /* Módulo Radar de Viagens & Milhas — lê "Planejamento de Viagem", "Base Histórica de Passagens" e "Ingressos Orlando 2027". */
 (function () {
+  // "11.900 Pontos Azul + R$ 98,44" -> 11900 ; número puro -> ele mesmo
+  const ptsDe = v => { if (typeof v === "number") return v; const m = String(v || "").match(/([\d.]+)\s*(pontos|pts|milhas)/i); return m ? +m[1].replace(/\./g, "") : null; };
   const S = PAINEIS_CONFIG.sheets;
   const q = t => "'" + String(t).replace(/'/g, "''") + "'";
 
@@ -26,10 +28,11 @@
       const v = raw.tripVals[i] || [];
       const hi = v.findIndex(r => String(r[1] || "").toLowerCase().includes("gasto"));
       const items = (hi >= 0 ? v.slice(hi + 1) : []).filter(r => r[1] || P.num(r[3])).map(r => ({
-        quem: r[0], item: r[1], emp: r[2], valor: P.num(r[3]), pts: P.num(r[4]), status: r[5] || "", obs: r[6] || "", din: P.num(r[7])
+        quem: r[0], item: r[1], emp: r[2], valor: P.num(r[3]), ptxt: String(r[4] || ""), pts: ptsDe(r[4]), status: r[5] || "", obs: r[6] || "", din: P.num(r[7]),
+        receber: /receber/i.test(String(r[4] || "") + String(r[5] || "") + String(r[1] || "")) ? P.num((String(r[4] || "").match(/R\$\s*([\d.]+,\d{2})/) || [])[1]) : null
       }));
       const total = P.num((v[0] || [])[3]) ?? items.reduce((s, x) => s + (x.valor || 0), 0);
-      return { ...t, items, total, pts: items.reduce((s, x) => s + (x.pts || 0), 0), din: items.reduce((s, x) => s + (x.din || 0), 0) };
+      return { ...t, items, total, pts: items.reduce((s, x) => s + (x.receber ? 0 : (x.pts || 0)), 0), din: items.reduce((s, x) => s + (x.din || 0), 0) };
     });
     const alertas = raw.alertas.slice(1).filter(r => r[4]).map(r => ({
       d: P.date(r[1]), fonte: r[2], orig: r[3], dest: r[4], prog: r[5], cab: r[6], milhas: P.num(r[7]), cpm: P.num(r[8]), taxas: P.num(r[9]),
@@ -103,7 +106,7 @@
 
     function proximas(el) {
       const tot = M.trips.reduce((s, t) => s + (t.total || 0), 0);
-      const pend = M.trips.reduce((s, t) => s + t.items.filter(x => x.status && !/pago|ok|emitid|confirmad/i.test(x.status)).length, 0);
+      const pend = M.trips.reduce((s, t) => s + t.items.filter(x => x.status && !x.receber && !/pago|ok|emitid|confirmad/i.test(x.status)).length, 0);
       el.innerHTML = `<section class="card"><div class="tiles">
           <div class="tile"><div class="k">Próximas viagens</div><div class="v">${M.trips.length}</div></div>
           <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div></div>
@@ -111,13 +114,12 @@
         M.trips.map(t => {
           const start = new Date(t.y, t.m, 1), dd = days(start);
           return `<section class="card"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>
-            <p class="sub">${P.brl(t.total)}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}</p>
+            <p class="sub">${P.brl(t.total)}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}${t.items.some(x => x.receber) ? ` · <span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}</p>
             ${P.table(t.items, [
-              { h: "Item", f: x => `${P.esc(x.item)}<div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>` },
-              { h: "Valor", n: 1, f: x => P.brl(x.valor) },
-              { h: "Status", f: x => x.status ? `<span class="pill ${/pago|ok|emitid|confirmad/i.test(x.status) ? "good" : "warn"}">${P.esc(x.status)}</span>` : "" }
+              { h: "Item", f: x => `${P.esc(x.item)}<div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs ? `<div class="small" style="margin-top:4px;color:var(--text-secondary)${/aten[çc][ãa]o/i.test(x.obs) ? ";border-left:3px solid var(--warn,#d28e05);padding-left:6px" : ""}">${P.esc(x.obs)}</div>` : ""}` },
+              { h: "Valor", n: 1, f: x => `${x.valor !== null ? P.brl(x.valor) : x.receber ? P.brl(x.receber) : "—"}${x.ptxt && !/^(cart|pix|dinheiro)/i.test(x.ptxt) ? `<div class="muted small">${P.esc(x.ptxt.replace(/^A receber:\s*R\$\s*[\d.,]+\s*/i, ""))}</div>` : ""}` },
+              { h: "Status", f: x => x.status ? `<span class="pill ${/pago|ok|emitid|confirmad/i.test(x.status) ? "good" : "warn"}">${P.esc(x.status.replace(/\s*\(.*\)$/, ""))}</span>` : "" }
             ], { empty: "Nada lançado ainda nesta viagem." })}
-            ${t.items.some(x => x.obs) ? `<details class="tbl"><summary>Observações e localizadores</summary><div class="list">${t.items.filter(x => x.obs).map(x => `<div class="item"><div class="t">${P.esc(x.item)}</div><p>${P.esc(x.obs)}</p></div>`).join("")}</div></details>` : ""}
           </section>`;
         }).join("") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
     }
