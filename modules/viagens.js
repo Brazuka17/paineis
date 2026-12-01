@@ -186,11 +186,28 @@
       const progs = [...new Set(M.histSaldos.map(nm))];
       const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
       const ser = progs.map((k, i) => ({ name: k, color: cores[i % cores.length], points: M.histSaldos.filter(h => nm(h) === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }));
-      // Barras, um gráfico por programa (escalas muito diferentes: 500 mil x 149 pts)
-      const box = el.querySelector("#hs"), vis = ser.filter(s => s.points.length);
+      // Um único gráfico de barras agrupadas: por mês, o último saldo conhecido de cada conta
+      const box = el.querySelector("#hs"), vis = ser.filter(s => s.points.length).slice(0, 8);
       if (!vis.length) { box.innerHTML = '<p class="empty">Sem atualizações registradas ainda.</p>'; return; }
-      box.innerHTML = vis.map((s, i) => `<div style="margin-top:${i ? 14 : 4}px"><div class="small" style="display:flex;justify-content:space-between"><b>${P.esc(s.name)}</b><span class="muted">${P.fmt(s.points[s.points.length - 1].y)} pts</span></div><div id="hs${i}"></div></div>`).join("");
-      vis.forEach((s, i) => P.barChart(box.querySelector("#hs" + i), s.points.slice(-24).map(pt => ({ label: P.dm(pt.x), tip: P.dmy(pt.x), value: pt.y })), { color: s.color, height: 130, tipFmt: v => P.fmt(v) + " pts", label: "Saldo " + s.name }));
+      const mk = d => d.getFullYear() * 12 + d.getMonth();
+      const all = vis.flatMap(s => s.points.map(p => mk(p.x))), m1 = Math.max(...all), m0 = Math.max(Math.min(...all), m1 - 11);
+      const meses = []; for (let m = m0; m <= m1; m++) meses.push(m);
+      const val = (s, m) => { const pts = s.points.filter(p => mk(p.x) <= m); return pts.length ? pts[pts.length - 1].y : null; };
+      const W = 640, H = 230, L = 46, R = 6, T = 10, B = 24, maxV = Math.max(1, ...vis.flatMap(s => meses.map(m => val(s, m) || 0)));
+      const step = Math.pow(10, Math.floor(Math.log10(maxV))), top = Math.ceil(maxV / step) * step, ticks = [0, top / 4, top / 2, top * 3 / 4, top];
+      const sy = v => T + (1 - v / top) * (H - T - B), slot = (W - L - R) / meses.length, gw = slot * 0.8, bw = Math.max(2, gw / vis.length - 2);
+      const kf = v => v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
+      let g = ticks.map(t => `<line class="gridline" x1="${L}" x2="${W - R}" y1="${sy(t)}" y2="${sy(t)}"/><text class="axis" x="${L - 6}" y="${sy(t) + 3}" text-anchor="end">${kf(t)}</text>`).join("");
+      meses.forEach((m, i) => {
+        const x0 = L + i * slot + (slot - gw) / 2;
+        vis.forEach((s, j) => { const v = val(s, m); if (!v) return; const x = x0 + j * (bw + 2), y = sy(v), h = H - B - y, r = Math.min(4, bw / 2, h);
+          g += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${s.color}"><title>${P.esc(s.name)} · ${P.MES[m % 12]}/${Math.floor(m / 12)}: ${P.fmt(v)} pts</title></path>`; });
+        g += `<text class="axis" x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${P.MES[m % 12]}/${String(Math.floor(m / 12)).slice(2)}</text>`;
+      });
+      box.classList.add("chart");
+      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px" class="small">${vis.map(s => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${s.color};margin-right:5px;vertical-align:-1px"></span>${P.esc(s.name)} <span class="muted">${P.fmt(s.points[s.points.length - 1].y)}</span></span>`).join("")}</div>
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histórico de saldos por mês">${g}</svg>
+        <p class="muted small">Último saldo conhecido de cada conta no mês. Toque numa barra para ver o valor.</p>`;
     }
 
     function proximas(el) {
