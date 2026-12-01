@@ -110,23 +110,74 @@
     }
 
     function proximas(el) {
-      const tot = M.trips.reduce((s, t) => s + (t.total || 0), 0);
-      const pend = M.trips.reduce((s, t) => s + t.items.filter(x => x.status && !x.receber && !/pago|ok|emitid|confirmad/i.test(x.status)).length, 0);
-      el.innerHTML = `<section class="card"><div class="tiles">
-          <div class="tile"><div class="k">Próximas viagens</div><div class="v">${M.trips.length}</div></div>
-          <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div></div>
-          <div class="tile"><div class="k">Itens não pagos</div><div class="v">${pend}</div><div class="d">status diferente de "Pago"</div></div></div></section>` +
-        M.trips.map(t => {
-          const start = new Date(t.y, t.m, 1), dd = days(start);
-          return `<section class="card"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>
-            <p class="sub">${P.brl(t.total)}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}${t.items.some(x => x.receber) ? ` · <span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}</p>
-            ${P.table(t.items, [
-              { h: "Item", f: x => `${P.esc(x.item)}<div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs ? `<div class="small" style="margin-top:4px;color:var(--text-secondary)${/aten[çc][ãa]o/i.test(x.obs) ? ";border-left:3px solid var(--warn,#d28e05);padding-left:6px" : ""}">${P.esc(x.obs)}</div>` : ""}` },
-              { h: "Valor", n: 1, f: x => `${x.valor !== null ? P.brl(x.valor) : x.receber ? P.brl(x.receber) : "—"}${x.ptxt && !/^(cart|pix|dinheiro)/i.test(x.ptxt) ? `<div class="muted small">${P.esc(x.ptxt.replace(/^A receber:\s*R\$\s*[\d.,]+\s*/i, ""))}</div>` : ""}` },
-              { h: "Status", f: x => x.status ? `<span class="pill ${/pago|ok|emitid|confirmad/i.test(x.status) ? "good" : "warn"}">${P.esc(x.status.replace(/\s*\(.*\)$/, ""))}</span>` : "" }
+      // Ajustes do plano ficam neste aparelho (o app só lê a planilha). Status "Dispensado"/"Não vamos" na planilha vale para todos.
+      const KEY = "via_plano";
+      const ld = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
+      const sv = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
+      const ik = x => [x.quem, x.item, x.emp].join("|");
+      const PAGO = /pago|ok|emitid|confirmad|reservad/i, DISP = /dispensad|n[ãa]o vamos|cancelad|descartad/i;
+      const SUG = [
+        { c: "Passagens", re: /passag|voo|a[ée]re/i },
+        { c: "Hospedagem", re: /hosped|hotel|airbnb|pousada|resort/i },
+        { c: "Transporte no destino (carro ou Uber)", re: /carro|aluguel|locad|loca[çc]|uber|transfer|transporte|99/i },
+        { c: "Seguro viagem", re: /seguro/i, intl: true },
+        { c: "Ingressos e passeios", re: /ingress|passeio|parque|tour/i, intl: true }
+      ];
+      const intl = t => /orlando|cura[çc]ao|eua|europa|internac|disney|chile|argentin|portugal/i.test(t.nome);
+      const draw = () => {
+        const st = ld();
+        const tp = M.trips.map(t => {
+          const s = st[t.title] || {}, off = new Set(s.off || []), adds = s.add || [], skip = new Set(s.skip || []);
+          const items = t.items.map(x => ({ ...x, fora: off.has(ik(x)) || DISP.test(x.status), foraLocal: off.has(ik(x)) }));
+          const ativos = items.filter(x => !x.fora);
+          const corte = items.filter(x => x.fora && !x.receber).reduce((a, x) => a + (x.valor || 0), 0);
+          const txt = ativos.map(x => x.item + " " + x.emp).join(" ") + " " + adds.map(a => a.item).join(" ");
+          const sug = SUG.filter(g => (!g.intl || intl(t)) && !skip.has(g.c) && !g.re.test(txt));
+          const pend = ativos.filter(x => x.status && !x.receber && !PAGO.test(x.status)).length + adds.length;
+          return { t, items, adds, sug, skipList: [...skip], total: (t.total || 0) - corte, corte, pend };
+        });
+        const tot = tp.reduce((s, x) => s + x.total, 0), pend = tp.reduce((s, x) => s + x.pend, 0);
+        el.innerHTML = `<section class="card"><div class="tiles">
+            <div class="tile"><div class="k">Próximas viagens</div><div class="v">${M.trips.length}</div></div>
+            <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div><div class="d">sem os itens tirados do plano</div></div>
+            <div class="tile"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">não pagas + adicionadas por você</div></div></div></section>` +
+          tp.map(({ t, items, adds, sug, skipList, total, corte }, ti) => {
+            const dd = days(new Date(t.y, t.m, 1));
+            const btn = (a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
+            return `<section class="card"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>
+            <p class="sub">${P.brl(total)}${corte ? ` <span class="muted small">(planilha ${P.brl(t.total)}; ${P.brl(corte)} fora do plano)</span>` : ""}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}${t.items.some(x => x.receber) ? ` · <span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}</p>
+            ${P.table(items.map((x, i) => ({ ...x, i })), [
+              { h: "Item", f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${P.esc(x.item)}</span><div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs && !x.fora ? `<div class="small" style="margin-top:4px;color:var(--text-secondary)${/aten[çc][ãa]o/i.test(x.obs) ? ";border-left:3px solid var(--warn,#d28e05);padding-left:6px" : ""}">${P.esc(x.obs)}</div>` : ""}` },
+              { h: "Valor", n: 1, f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${x.valor !== null ? P.brl(x.valor) : x.receber ? P.brl(x.receber) : "—"}</span>${x.ptxt && !x.fora && !/^(cart|pix|dinheiro)/i.test(x.ptxt) ? `<div class="muted small">${P.esc(x.ptxt.replace(/^A receber:\s*R\$\s*[\d.,]+\s*/i, ""))}</div>` : ""}` },
+              { h: "Status", f: x => x.fora ? `<span class="pill">Fora do plano</span>` : x.status ? `<span class="pill ${PAGO.test(x.status) ? "good" : "warn"}">${P.esc(x.status.replace(/\s*\(.*\)$/, ""))}</span>` : "" },
+              { h: "", f: x => x.receber ? "" : x.foraLocal ? btn("on", "Voltar", `data-k="${P.esc(ik(x))}"`) : x.fora ? "" : PAGO.test(x.status) ? "" : btn("off", "Tirar", `data-k="${P.esc(ik(x))}"`) }
             ], { empty: "Nada lançado ainda nesta viagem." })}
+            ${adds.length ? `<h3 class="small" style="margin:12px 0 4px">Pendências adicionadas por você</h3>` + adds.map((a, j) => `<div class="row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span><span class="pill warn">Pendente</span> ${P.esc(a.item)} <span class="muted small">desde ${P.esc(a.d || "")}</span></span>${btn("rm", "Remover", `data-j="${j}"`)}</div>`).join("") : ""}
+            ${sug.length ? `<h3 class="small" style="margin:12px 0 4px">Sugestões: ainda não há nada para</h3>` + sug.map(g => `<div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span>${P.esc(g.c)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${btn("sugadd", "+ Pendência", `data-c="${P.esc(g.c)}"`)}${btn("skip", "Não precisa", `data-c="${P.esc(g.c)}"`)}</span></div>`).join("") : ""}
+            <div style="display:flex;gap:6px;margin-top:12px"><input data-in="${ti}" placeholder="Nova pendência (ex.: alugar carro)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border,#ccc);background:transparent;color:inherit">${btn("add", "+ Adicionar")}</div>
+            ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
           </section>`;
-        }).join("") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
+          }).join("") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). Itens tirados do plano, pendências e sugestões dispensadas ficam salvos neste aparelho; para valer também no celular da Tati, peça para marcar o status "Dispensado" na planilha. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
+      };
+      el.addEventListener("click", ev => {
+        const b = ev.target.closest("[data-a]"); if (!b) return;
+        ev.preventDefault();
+        const t = M.trips[+b.dataset.t]; if (!t) return;
+        const st = ld(), s = st[t.title] = st[t.title] || {};
+        s.off = s.off || []; s.add = s.add || []; s.skip = s.skip || [];
+        const hoje = new Date().toLocaleDateString("pt-BR");
+        const a = b.dataset.a;
+        if (a === "off") s.off.push(b.dataset.k);
+        if (a === "on") s.off = s.off.filter(k => k !== b.dataset.k);
+        if (a === "rm") s.add.splice(+b.dataset.j, 1);
+        if (a === "skip") s.skip.push(b.dataset.c);
+        if (a === "unskip") s.skip = s.skip.filter(c => c !== b.dataset.c);
+        if (a === "sugadd") s.add.push({ item: b.dataset.c, d: hoje });
+        if (a === "add") { const inp = el.querySelector(`[data-in="${b.dataset.t}"]`); const v = (inp && inp.value || "").trim(); if (!v) return; s.add.push({ item: v, d: hoje }); }
+        sv(st); draw();
+      });
+      el.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("[data-in]")) el.querySelector(`[data-a="add"][data-t="${ev.target.dataset.in}"]`)?.click(); });
+      draw();
     }
 
     function oportunidades(el) {
