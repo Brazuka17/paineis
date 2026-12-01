@@ -17,10 +17,10 @@
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
     const [tripVals, pass, orl] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
-      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000"]),
+      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40"]),
       P.batchGet(S.orlando, ["Ofertas!A1:M200", "Prazos!A1:E500"])
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
   }
 
   function model(raw) {
@@ -50,7 +50,8 @@
         merc: P.num(r[10]), valorMerc: saldo !== null && P.num(r[10]) !== null ? saldo / 1000 * P.num(r[10]) : null, fonteMerc: r[12] || "", comoMeu: r[13] || "", dMeu: P.date(r[14]), dMerc: P.date(r[15]) };
     });
     const histSaldos = (raw.histSaldos || []).slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], tit: r[2], saldo: P.num(r[3]) })).filter(h => h.d && h.saldo !== null);
-    return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos };
+    const clubes = (raw.clubes || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ tit: r[0], prog: r[1], clube: r[2] || "", mod: r[3] || "", ini: P.date(r[4]), desde: P.date(r[5]), renov: r[6] || "", meses: P.num(r[7]), bonus: r[8] || "", prox: P.date(r[9]), proxTxt: r[9] || "", sit: r[10] || "", fonte: r[11] || "", obs: r[12] || "" }));
+    return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos, clubes };
   }
 
   const recPill = r => {
@@ -59,7 +60,50 @@
     return `<span class="pill ${cls}">${P.esc(r || "—")}</span>`;
   };
   const link = (u, t = "abrir") => P.safeUrl(u) ? `<a href="${P.esc(P.safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : "";
+  const tempo = m => { const a = Math.floor(m / 12), r = m % 12; return [a ? a + (a > 1 ? " anos" : " ano") : "", r ? r + (r > 1 ? " meses" : " mês") : ""].filter(Boolean).join(" e ") || "menos de 1 mês"; };
   const days = d => d ? Math.round((d - new Date(new Date().toDateString())) / 86400000) : null;
+
+  // "Mar/2027 a Jun/2027" -> {ini, fim}
+  const MM = { jan: 0, fev: 1, feb: 1, mar: 2, abr: 3, apr: 3, mai: 4, may: 4, jun: 5, jul: 6, ago: 7, aug: 7, set: 8, sep: 8, out: 9, oct: 9, nov: 10, dez: 11, dec: 11 };
+  function janela(per) {
+    const ms = [...String(per || "").toLowerCase().matchAll(/(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\.?\s*\/?\s*(\d{4})/g)];
+    if (!ms.length) return null;
+    const a = ms[0], b = ms[ms.length - 1];
+    return { ini: new Date(+a[2], MM[a[1]], 1), fim: new Date(+b[2], MM[b[1]] + 1, 0) };
+  }
+  const iata = t => (String(t || "").match(/\b([A-Z]{3})\b/) || [])[1] || String(t || "").replace(/\s*\(.*\)/, "");
+  const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function calendario(box, a) {
+    const j = janela(a.per), hoje = new Date(new Date().toDateString());
+    let ida = null, volta = null;
+    const meses = []; for (let d = new Date(j.ini); d <= j.fim && meses.length < 8; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) meses.push(new Date(d));
+    const draw = () => {
+      const gf = ida ? "https://www.google.com/travel/flights?hl=pt-BR&q=" + encodeURIComponent(`Voos de ${iata(a.orig)} para ${iata(a.dest)} em ${ymd(ida)}${volta ? " voltando em " + ymd(volta) : " só ida"}`) : "";
+      box.innerHTML = `<p class="small muted" style="margin:8px 0">Janela da oferta: ${P.dmy(j.ini)} a ${P.dmy(j.fim)}. Toque na data de ida e depois na de volta. A disponibilidade exata de milhas por dia só aparece no site da companhia.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${meses.map(m => {
+          const first = new Date(m.getFullYear(), m.getMonth(), 1).getDay(), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+          let cells = ""; for (let i = 0; i < first; i++) cells += "<span></span>";
+          for (let d = 1; d <= n; d++) {
+            const dt = new Date(m.getFullYear(), m.getMonth(), d), ok = dt >= j.ini && dt <= j.fim && dt >= hoje;
+            const sel = (ida && +dt === +ida) || (volta && +dt === +volta), mid = ida && volta && dt > ida && dt < volta;
+            const bg = sel ? "var(--accent)" : mid ? "color-mix(in srgb, var(--accent) 25%, transparent)" : ok ? "color-mix(in srgb, var(--good) 18%, transparent)" : "transparent";
+            cells += `<button ${ok ? `data-d="${ymd(dt)}"` : "disabled"} style="min-height:32px;padding:0;border-radius:8px;border:0;background:${bg};color:${sel ? "#fff" : "inherit"};opacity:${ok ? 1 : .35};font-size:13px">${d}</button>`;
+          }
+          return `<div><div class="small" style="font-weight:600;margin-bottom:4px">${P.MES[m.getMonth()]}/${m.getFullYear()}</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center" class="small muted">${["D", "S", "T", "Q", "Q", "S", "S"].map(x => `<span>${x}</span>`).join("")}</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">${cells}</div></div>`;
+        }).join("")}</div>
+        <div style="margin-top:10px" class="small">${ida ? `Ida <b>${P.dmy(ida)}</b>${volta ? ` · volta <b>${P.dmy(volta)}</b> (${Math.round((volta - ida) / 86400000)} noites)` : " · escolha a volta"}` : "Escolha a data de ida."}
+          ${ida ? ` · <a href="${gf}" target="_blank" rel="noopener">preços no Google Voos</a>` : ""}${P.safeUrl(a.link) ? ` · <a href="${P.esc(P.safeUrl(a.link))}" target="_blank" rel="noopener">oferta original</a>` : ""}${ida ? ` · <a href="#" data-limpa>limpar</a>` : ""}</div>`;
+      box.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
+        const d = P.date(b.dataset.d);
+        if (!ida || volta || d < ida) { ida = d; volta = null; } else volta = d;
+        draw();
+      });
+      const l = box.querySelector("[data-limpa]"); if (l) l.onclick = e => { e.preventDefault(); ida = volta = null; draw(); };
+    };
+    draw();
+  }
 
   function render(raw, root) {
     const M = model(raw);
@@ -100,8 +144,35 @@
             ${x.comoMeu || x.fonteMerc ? `<details><summary class="muted small">Como cada milheiro foi calculado</summary><div class="m">Meu: ${P.esc(x.comoMeu)}</div><div class="m">Mercado: ${P.esc(x.fonteMerc)}</div></details>` : ""}
             ${x.obs ? `<div class="m">${P.esc(x.obs)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhum programa cadastrado.</p>'}</div></section>
         ${Object.keys(porProg).length ? `<section class="card"><h2>Onde está o valor</h2><div id="pv"></div></section>` : ""}
+        ${M.clubes.length ? `<section class="card"><h2>Clubes e assinaturas</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
+          <div class="list">${M.clubes.map(c => `<div class="item"><div class="t">${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></div>
+            <div class="m">${c.ini ? `Desde ${P.dmy(c.ini)}${c.meses !== null ? ` · <b style="color:var(--text-primary)">${tempo(c.meses)} de clube</b>` : ""}` : '<span class="pill warn">data de adesão a confirmar</span>'}${c.desde && c.ini && +c.desde !== +c.ini ? ` · plano atual desde ${P.dmy(c.desde)}` : ""}${c.renov ? ` · renova ${P.esc(/^\d{4}-/.test(c.renov) ? P.dmy(P.date(c.renov)) : c.renov)}` : ""}</div>
+            ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span>${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
+            ${c.mod ? `<div class="m">${P.esc(c.mod)}</div>` : ""}
+            ${c.obs ? `<div class="m"${/confirmar/i.test(c.obs) ? ' style="border-left:3px solid var(--warning);padding-left:6px"' : ""}>${P.esc(c.obs)}</div>` : ""}</div>`).join("")}</div>
+          ${M.clubes.some(c => c.bonus) ? `<h3 class="small" style="margin:14px 0 6px">Simular transferência para a Azul</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small">Pontos <input id="simP" type="number" inputmode="numeric" value="100000" style="width:110px;padding:6px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
+          <label class="small">Bônus da campanha % <input id="simB" type="number" inputmode="numeric" value="90" style="width:70px;padding:6px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label></div>
+          <div id="simR" class="list" style="margin-top:8px"></div>
+          <p class="muted small">Bônus por tempo de clube limitado a 100 mil pontos por ano por CPF (o app não sabe quanto já foi usado no ano). Confira a regra de cada campanha.</p>` : ""}
+        </section>` : ""}
+        ${M.cpm.length ? `<section class="card"><h2>Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
+          <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
+            return `<div class="item"><div class="t">${P.esc(c.prog)}</div>
+            <div class="m">Ponderado <b style="color:var(--text-primary)">${m ? "R$ " + P.esc(m[1]) : "—"}</b>${m && m[2] ? ` <span class="muted small">(${m[2]})</span>` : ""} · base ${P.brl(c.base, 2)}</div>
+            ${m && m[3] ? `<details><summary class="muted small">Como foi calculado</summary><div class="m">${P.esc(m[3])}</div></details>` : c.hist ? `<div class="m small">${P.esc(c.hist)}</div>` : ""}</div>`; }).join("")}</div></section>` : ""}
         <section class="card"><h2>Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
       if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
+      const simR = el.querySelector("#simR");
+      if (simR) {
+        const az = M.clubes.filter(c => c.bonus && /azul/i.test(c.prog));
+        const calc = () => {
+          const p = +el.querySelector("#simP").value || 0, b = +el.querySelector("#simB").value || 0;
+          simR.innerHTML = az.map(c => { const t = parseFloat(String(c.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0, bt = Math.min(p * t / 100, 100000), tot = p + p * b / 100 + bt;
+            return `<div class="item"><div class="t">${P.esc(c.tit)}: <b>${P.fmt(tot)} pts Azul</b></div><div class="m">${P.fmt(p)} + ${P.fmt(p * b / 100)} da campanha (${b}%) + ${P.fmt(bt)} por tempo de clube (${t}%) = ${P.pct(tot / p - 1, 0)} de bônus total</div></div>`; }).join("");
+        };
+        el.querySelector("#simP").addEventListener("input", calc); el.querySelector("#simB").addEventListener("input", calc); calc();
+      }
       const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
       const progs = [...new Set(M.histSaldos.map(nm))];
       const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
@@ -120,6 +191,8 @@
       const sv = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
       const ik = x => [x.quem, x.item, x.emp].join("|");
       const PAGO = /pago|ok|emitid|confirmad|reservad/i, DISP = /dispensad|n[ãa]o vamos|cancelad|descartad/i;
+      const PROGS = [[/azul/i, /azul/i], [/latam/i, /latam/i], [/avios|iberia|british|qatar/i, /iberia|avios/i], [/livelo/i, /livelo/i], [/esfera/i, /esfera/i], [/smiles|gol\b/i, /smiles/i]];
+      const cpmDe = txt => { for (const [re, sr] of PROGS) if (re.test(txt)) { const sd = M.saldos.find(x => sr.test(x.prog) && x.cpm !== null); if (sd) return sd.cpm; } return null; };
       const SUG = [
         { c: "Passagens", re: /passag|voo|a[ée]re/i },
         { c: "Hospedagem", re: /hosped|hotel|airbnb|pousada|resort/i },
@@ -134,24 +207,33 @@
         const B = (ti, a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
         const tp = M.trips.map((t, ti) => ({ t, ti })).filter(o => !hid.has(o.t.title)).map(({ t, ti }) => {
           const s = st[t.title] || {}, off = new Set(s.off || []), adds = s.add || [], skip = new Set(s.skip || []);
-          const items = t.items.map(x => ({ ...x, fora: off.has(ik(x)) || DISP.test(x.status), foraLocal: off.has(ik(x)) }));
+          const items = t.items.map(x => {
+            const cpm = x.pts ? cpmDe(x.ptxt + " " + x.emp) : null, vPts = x.pts && cpm ? x.pts / 1000 * cpm : null;
+            const vR = x.valor !== null ? x.valor : vPts !== null ? vPts + (x.din || 0) : null;
+            return { ...x, vR, vPts, cpmUsado: cpm, fora: off.has(ik(x)) || DISP.test(x.status), foraLocal: off.has(ik(x)) };
+          });
           const ativos = items.filter(x => !x.fora);
+          const conta = ativos.filter(x => !x.receber);
+          const totR = conta.reduce((a, x) => a + (x.vR || 0), 0), ptsR = conta.reduce((a, x) => a + (x.vPts || 0), 0), ptsN = conta.reduce((a, x) => a + (x.vPts !== null ? x.pts : 0), 0);
+          const semValor = conta.filter(x => x.vR === null && x.status).length;
           const corte = items.filter(x => x.fora && !x.receber).reduce((a, x) => a + (x.valor || 0), 0);
           const txt = ativos.map(x => x.item + " " + x.emp).join(" ") + " " + adds.map(a => a.item).join(" ");
           const sug = SUG.filter(g => (!g.intl || intl(t)) && !skip.has(g.c) && !g.re.test(txt));
           const pend = ativos.filter(x => x.status && !x.receber && !PAGO.test(x.status)).length + adds.length;
-          return { t, ti, items, adds, sug, skipList: [...skip], total: (t.total || 0) - corte, corte, pend };
+          return { t, ti, items, adds, sug, skipList: [...skip], total: totR || ((t.total || 0) - corte), corte, pend, ptsR, ptsN, semValor };
         });
         const tot = tp.reduce((s, x) => s + x.total, 0), pend = tp.reduce((s, x) => s + x.pend, 0);
         el.innerHTML = `<section class="card"><div class="tiles">
             <div class="tile"><div class="k">Próximas viagens</div><div class="v">${tp.length}</div>${hid.size ? `<div class="d">${hid.size} oculta${hid.size > 1 ? "s" : ""}</div>` : ""}</div>
             <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div><div class="d">sem os itens tirados do plano</div></div>
             <div class="tile"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">não pagas + adicionadas por você</div></div></div></section>` +
-          tp.map(({ t, ti, items, adds, sug, skipList, total, corte }) => {
+          tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semValor }) => {
             const dd = days(new Date(t.y, t.m, 1));
             const btn = (a, label, extra = "") => B(ti, a, label, extra);
             return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>${btn("hide", "Ocultar")}</div>
-            <p class="sub">${P.brl(total)}${corte ? ` <span class="muted small">(planilha ${P.brl(t.total)}; ${P.brl(corte)} fora do plano)</span>` : ""}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}${t.items.some(x => x.receber) ? ` · <span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}</p>
+            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0"><span class="small muted">Total em R$</span><b style="font-size:22px">${P.brl(total, 2)}</b>${semValor ? `<span class="pill warn">${semValor} ${semValor > 1 ? "itens" : "item"} sem valor</span>` : ""}</div>
+            <p class="small muted" style="margin:0 0 6px">${ptsN ? `${P.brl(total - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pts (≈ ${P.brl(ptsR, 2)} pelo meu milheiro)` : "tudo em dinheiro"}${corte ? ` · ${P.brl(corte)} fora do plano` : ""}</p>
+            <p class="sub">${[t.pts && !ptsN ? `${P.fmt(t.pts)} pts` : "", dd > 0 ? `faltam ~${dd} dias` : "", t.items.some(x => x.receber) ? `<span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""].filter(Boolean).join(" · ")}</p>
             ${P.table(items.map((x, i) => ({ ...x, i })), [
               { h: "Item", f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${P.esc(x.item)}</span><div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs && !x.fora ? `<div class="small" style="margin-top:4px;color:var(--text-secondary)${/aten[çc][ãa]o/i.test(x.obs) ? ";border-left:3px solid var(--warn,#d28e05);padding-left:6px" : ""}">${P.esc(x.obs)}</div>` : ""}` },
               { h: "Valor", n: 1, f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${x.valor !== null ? P.brl(x.valor) : x.receber ? P.brl(x.receber) : "—"}</span>${x.ptxt && !x.fora && !/^(cart|pix|dinheiro)/i.test(x.ptxt) ? `<div class="muted small">${P.esc(x.ptxt.replace(/^A receber:\s*R\$\s*[\d.,]+\s*/i, ""))}</div>` : ""}` },
@@ -196,12 +278,16 @@
           <div class="list">${al.map(a => `<div class="item"><div class="t">${P.esc(a.orig)} → ${P.esc(a.dest)} ${recPill(a.rec)}</div>
             <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")} · ${a.milhas ? P.fmt(a.milhas) + " milhas I/V" : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
             <p>Milhas ${P.brl(a.custo)} × pagante ${P.brl(a.pag)} · <span class="${a.econ > 0 ? "up" : "down"}">${a.econ > 0 ? "economia" : "perde"} ${P.brl(Math.abs(a.econ || 0))}</span> ${link(a.link, "ver oferta")}</p>
-            ${a.det ? `<div class="m">${P.esc(a.det)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhum alerta.</p>'}</div></section>
+            ${a.det ? `<div class="m">${P.esc(a.det)}</div>` : ""}
+            ${janela(a.per) ? `<button class="btn small" data-cal="${M.alertas.indexOf(a)}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${M.alertas.indexOf(a)}"></div>` : ""}</div>`).join("") || '<p class="empty">Nenhum alerta.</p>'}</div></section>
           <section class="card"><h2>Promoções de pontos</h2><div class="list">${M.promos.slice(0, 15).map(p => `<div class="item"><div class="t">${P.esc(p.prog)} ${recPill(p.rec)}</div>
             <div class="m">${P.dm(p.d)} · ${P.esc(p.tipo)} · validade ${P.esc(p.val || "—")}${p.cpm && p.cpm !== "-" ? " · CPM " + P.esc(p.cpm) : ""}</div>
-            <p>${P.esc(p.oferta)} ${link(p.link)}</p>${p.det ? `<div class="m">${P.esc(p.det)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</div></section>
-          <section class="card"><h2>Seu custo do milheiro (CPM)</h2>${P.table(M.cpm, [
-            { h: "Programa", f: c => P.esc(c.prog) }, { h: "Base", n: 1, f: c => P.brl(c.base, 2) }, { h: "Histórico", f: c => `<span class="small muted">${P.esc(c.hist)}</span>` }])}</section>`;
+            <p>${P.esc(p.oferta)} ${link(p.link)}</p>${p.det ? `<div class="m">${P.esc(p.det)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</div></section>`;
+        el.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
+          const box = el.querySelector(`[data-calbox="${b.dataset.cal}"]`);
+          if (box.innerHTML) { box.innerHTML = ""; b.textContent = "📅 Ver no calendário"; return; }
+          b.textContent = "Fechar calendário"; calendario(box, M.alertas[+b.dataset.cal]);
+        });
         el.querySelector("#emit").onchange = e => { soEmitir = e.target.checked; sessionStorage.setItem("via_emit", soEmitir ? "1" : "0"); draw(); };
       };
       draw();
