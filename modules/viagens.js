@@ -17,10 +17,10 @@
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
     const [tripVals, pass, orl] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
-      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40"]),
+      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40", "Bonus_Tempo_Clube!A1:H500"]),
       P.batchGet(S.orlando, ["Ofertas!A1:M200", "Prazos!A1:E500"])
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
   }
 
   function model(raw) {
@@ -51,7 +51,8 @@
     });
     const histSaldos = (raw.histSaldos || []).slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], tit: r[2], saldo: P.num(r[3]) })).filter(h => h.d && h.saldo !== null);
     const clubes = (raw.clubes || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ tit: r[0], prog: r[1], clube: r[2] || "", mod: r[3] || "", ini: P.date(r[4]), desde: P.date(r[5]), renov: r[6] || "", meses: P.num(r[7]), bonus: r[8] || "", prox: P.date(r[9]), proxTxt: r[9] || "", sit: r[10] || "", fonte: r[11] || "", obs: r[12] || "" }));
-    return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos, clubes };
+    const bonusTempo = (raw.bonusTempo || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ ano: +r[0], tit: r[1], d: P.date(r[2]), op: r[3] || "", base: P.num(r[4]), pct: r[5] || "", bonus: P.num(r[6]) || 0, fonte: r[7] || "" }));
+    return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos, clubes, bonusTempo };
   }
 
   const recPill = r => {
@@ -173,7 +174,7 @@
         ${M.clubes.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("cracha")}Clubes e assinaturas</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
           <div class="list">${M.clubes.map(c => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px">${badge(/azul/i.test(c.prog) ? "Azul Fidelidade" : /livelo/i.test(c.prog) ? "Livelo" : /latam/i.test(c.prog) ? "LATAM Pass" : /esfera/i.test(c.prog) ? "Esfera" : c.prog, 24)}<span>${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></span></div>
             <div class="m">${c.ini ? `Desde ${P.dmy(c.ini)}${c.meses !== null ? ` · <b style="color:var(--text-primary)">${tempo(c.meses)} de clube</b>` : ""}` : '<span class="pill warn">data de adesão a confirmar</span>'}${c.desde && c.ini && +c.desde !== +c.ini ? ` · plano atual desde ${P.dmy(c.desde)}` : ""}${c.renov ? ` · renova ${P.esc(/^\d{4}-/.test(c.renov) ? P.dmy(P.date(c.renov)) : c.renov)}` : ""}</div>
-            ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span>${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
+            ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span> · usado em ${new Date().getFullYear()}: <b>${P.fmt(M.bonusTempo.filter(u => u.ano === new Date().getFullYear() && u.tit === c.tit).reduce((a, u) => a + u.bonus, 0))}</b> de 100 mil${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
             ${c.mod ? `<div class="m">${P.esc(c.mod)}</div>` : ""}
             ${c.obs ? `<div class="m"${/confirmar/i.test(c.obs) ? ' style="border-left:3px solid var(--warning);padding-left:6px"' : ""}>${P.esc(c.obs)}</div>` : ""}</div>`).join("")}</div>
 
@@ -221,10 +222,12 @@
           const quem = /azul/i.test(d) ? M.clubes.filter(cl => cl.bonus && /azul/i.test(cl.prog)) : [];
           simR.innerHTML = (quem.length ? quem : [{ tit: "", bonus: "0%" }]).map(cl => {
             const t = /azul/i.test(d) ? (parseFloat(String(cl.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0) : 0;
-            const bc = base * b / 100, bx = base * x / 100, bt = Math.min(base * t / 100, 100000), tot = base + bc + bx + bt, cpmF = tot ? custo / tot * 1000 : 0;
+            const ano = new Date().getFullYear(), usado = /azul/i.test(d) && cl.tit ? M.bonusTempo.filter(u => u.ano === ano && u.tit === cl.tit).reduce((a, u) => a + u.bonus, 0) : 0, resta = Math.max(0, 100000 - usado);
+            const btBruto = base * t / 100, bc = base * b / 100, bx = base * x / 100, bt = Math.min(btBruto, resta), tot = base + bc + bx + bt, cpmF = tot ? custo / tot * 1000 : 0;
+            const alerta = !t ? "" : resta === 0 ? `<span class="pill bad">limite anual de 100 mil já atingido em ${ano}</span>` : btBruto > resta ? `<span class="pill bad">esta transferência estoura o limite: só ${P.fmt(resta)} de bônus por tempo</span>` : resta - bt < 20000 ? `<span class="pill warn">perto do limite: sobram ${P.fmt(resta - bt)} depois desta</span>` : `<span class="pill good">bônus por tempo usado em ${ano}: ${P.fmt(usado)} de 100 mil</span>`;
             return `<div class="item"><div class="t">${cl.tit ? P.esc(cl.tit) + ": " : ""}<b>${P.fmt(tot)} ${unid}</b> · milheiro final <b>${P.brl(cpmF, 2)}</b></div>
               <div class="m">Custo ${P.brl(custo, 2)}: ${comp}</div>
-              <div class="m">${P.fmt(base)} na proporção ${r}:1 + ${P.fmt(bc)} da campanha (${b}%)${x ? ` + ${P.fmt(bx)} extra (${x}%)` : ""}${t ? ` + ${P.fmt(bt)} por tempo de Clube Azul (${t}%)` : ""} = ${P.pct(tot / base - 1, 0)} de bônus</div></div>`;
+              <div class="m">${P.fmt(base)} na proporção ${r}:1 + ${P.fmt(bc)} da campanha (${b}%)${x ? ` + ${P.fmt(bx)} extra (${x}%)` : ""}${t ? ` + ${P.fmt(bt)} por tempo de Clube Azul (${t}%)` : ""} = ${P.pct(tot / base - 1, 0)} de bônus</div>${alerta ? `<div class="m">${alerta}</div>` : ""}</div>`;
           }).join("");
         };
         ["#sE", "#sO", "#sD"].forEach(id => q(id).addEventListener("change", () => { if (id !== "#sE") defs(); calc(); }));
@@ -256,7 +259,7 @@
         const x0 = L + i * slot + (slot - gw) / 2;
         vis.forEach((s, j) => { const v = val(s, m); if (!v) return; const x = x0 + j * (bw + 2), y = sy(v), h = H - B - y, r = Math.min(4, bw / 2, h);
           g += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${s.color}" fill-opacity="${s.alpha}"><title>${P.esc(s.name)} · ${P.MES[m % 12]}/${Math.floor(m / 12)}: ${P.fmt(v)} pts</title></path>`;
-          if (so && i === meses.length - 1) g += `<text class="axis" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle">${P.fmt(v)}</text>`; });
+          if (i === meses.length - 1) { const tit = String(s.name).split(" · ")[1] || ""; g += `<text class="axis" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" style="font-weight:600">${P.esc(so ? tit + " " + P.fmt(v) : tit)}</text>`; } });
         g += `<text class="axis" x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${P.MES[m % 12]}/${String(Math.floor(m / 12)).slice(2)}</text>`;
       });
       const fams = [...new Set(todas.map(s => s.fam))];
