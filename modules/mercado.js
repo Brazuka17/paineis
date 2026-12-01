@@ -3,10 +3,11 @@
   const ID = PAINEIS_CONFIG.sheets.mercado;
 
   async function load() {
-    const [ind, hist, gf, videos, mencoes] = await P.batchGet(ID, [
-      "Indicadores!A1:K300", "Historico!A1:F20000", "Hist_GF!A1:CB3000", "Videos!A1:G1000", "Mencoes!A1:D5000"
+    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus] = await P.batchGet(ID, [
+      "Indicadores!A1:K300", "Historico!A1:F20000", "Hist_GF!A1:CB3000", "Videos!A1:G1000", "Mencoes!A1:D5000",
+      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000"
     ]);
-    return { ind, hist, gf, videos, mencoes };
+    return { ind, hist, gf, videos, mencoes, longo, bcb: { cdi, selic, ipcaM, ipca12, focus } };
   }
 
   const pctCell = v => {
@@ -24,6 +25,29 @@
       const code = h0[i]; if (!code) continue;
       raw.gf.slice(2).forEach(r => add(code, P.date(r[i]), P.num(r[i + 1])));
     }
+    // Histórico longo semanal (desde 2010): só antes do início da série diária
+    const daily = {}; Object.keys(series).forEach(k => daily[k] = series[k].length ? Math.min(...series[k].map(p => +p.x)) : Infinity);
+    const l0 = (raw.longo || [])[0] || [];
+    for (let i = 0; i < l0.length; i += 2) {
+      const code = l0[i]; if (!code) continue;
+      const lim = daily[code] === undefined ? Infinity : daily[code];
+      (raw.longo || []).slice(2).forEach(r => { const x = P.date(r[i]); if (x && +x < lim) add(code, x, P.num(r[i + 1])); });
+    }
+    // Banco Central
+    const B = raw.bcb || {};
+    const addB = (code, rows) => (rows || []).forEach(r => add(code, P.date(r[0]), P.num(r[1])));
+    addB("CDI", B.cdi); addB("SELIC", B.selic); addB("IPCA_MES", B.ipcaM); addB("IPCA12M", B.ipca12);
+    // Focus: valores vêm como "10,5" (texto) ou 10125 (vírgula lida como milhar)
+    const fnum = v => { if (typeof v === "number") return v > 100 ? v / Math.pow(10, String(Math.round(v)).length - 2) : v; const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : null; };
+    (B.focus || []).forEach(r => {
+      const x = P.date(r[0]), ref = P.num(r[1]), y = fnum(r[2]); if (!x || !ref || y === null) return;
+      if (ref === x.getFullYear()) add("FOCUS_SELIC", x, y);
+      if (ref === x.getFullYear() + 1) add("FOCUS_SELIC_PROX", x, y);
+    });
+    // CDI acumulado (índice 100 no início da série)
+    if (B.cdi && B.cdi.length) {
+      let v = 100; (B.cdi || []).forEach(r => { const x = P.date(r[0]), a = P.num(r[1]); if (!x || a === null) return; v *= Math.pow(1 + a / 100, 1 / 252); add("CDI_IDX", x, v); });
+    }
     const notes = [];
     raw.hist.slice(1).forEach(r => { const x = P.date(r[0]), y = P.num(r[2]); add(r[1], x, y); if (x) notes.push({ x, code: r[1], y, fonte: r[3], obs: r[5] }); });
     Object.values(series).forEach(s => {
@@ -38,6 +62,9 @@
       else if (last !== null && chg === null && prev) chg = last / prev - 1;
       return { code, nome: r[1], grupo: r[2] || "Outros", un: r[3] || "", last, prev, chg, when, live: P.num(r[5]) !== null, src, obs: r[10] || "" };
     });
+    const extra = [["CDI", "CDI (taxa anual)", "Juros locais", "% a.a.", "Banco Central, SGS 4389"], ["CDI_IDX", "CDI acumulado (índice)", "Juros locais", "pontos", "Calculado do CDI diário (BCB)"],
+      ["IPCA_MES", "IPCA no mês", "Inflação local", "%", "Banco Central, SGS 433"], ["FOCUS_SELIC_PROX", "Focus: Selic no fim do próximo ano", "Juros locais", "% a.a.", "Banco Central, Focus"]];
+    extra.forEach(([code, nome, grupo, un, src]) => { if (!ind.find(i => i.code === code) && (series[code] || []).length) { const s = series[code]; ind.push({ code, nome, grupo, un, last: s[s.length - 1].y, prev: s.length > 1 ? s[s.length - 2].y : null, chg: null, when: s[s.length - 1].x, live: false, src, obs: "", hidden: code === "CDI_IDX" }); } });
     const videos = raw.videos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], titulo: r[2], link: r[3], temas: r[4], resumo: r[5], base: r[6] })).sort((a, b) => (b.d || 0) - (a.d || 0));
     const mencoes = raw.mencoes.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), code: r[1], nome: r[2], txt: r[3] })).sort((a, b) => (b.d || 0) - (a.d || 0));
     return { series, ind, videos, mencoes, notes };
@@ -58,15 +85,16 @@
     P.tabs(root, [
       { id: "hoje", label: "Indicadores", render: el => hoje(el) },
       { id: "pablo", label: "Resumo do Pablo", render: el => pablo(el) },
-      { id: "hist", label: "Histórico", render: el => historico(el) }
+      { id: "hist", label: "Histórico", render: el => historico(el) },
+      { id: "cmp", label: "Comparar", render: el => comparar(el) }
     ], "mer");
 
     function hoje(el) {
-      const grupos = [...new Set(M.ind.map(i => i.grupo))];
+      const grupos = [...new Set(M.ind.filter(i => !i.hidden).map(i => i.grupo))];
       const lastV = M.videos[0];
       el.innerHTML = (lastV ? `<section class="card"><h2>${P.esc(lastV.prog || "Vídeo")} · ${P.dmy(lastV.d)}</h2>
           <p class="sub">${P.esc(lastV.titulo || "")}</p><p style="margin:0;font-size:14px;line-height:1.5">${P.esc(lastV.resumo || "")}</p></section>` : "") +
-        grupos.map(g => `<section class="card"><h2>${P.esc(g)}</h2>${P.table(M.ind.filter(i => i.grupo === g), [
+        grupos.map(g => `<section class="card"><h2>${P.esc(g)}</h2>${P.table(M.ind.filter(i => i.grupo === g && !i.hidden), [
           { h: "Indicador", f: i => `${P.esc(i.nome)}${i.live ? "" : ` <span class="muted small">${i.when ? P.dm(i.when) : "sem dado"}</span>`}` },
           { h: "Último", n: 1, f: i => `${valFmt(i.last, i.un)} <span class="muted small">${P.esc(i.un === "pontos" ? "" : i.un)}</span>` },
           { h: "Var.", n: 1, f: i => i.chg === null ? "—" : `<span class="${i.chg > 0 ? "up" : i.chg < 0 ? "down" : ""}">${P.arrow(i.chg)} ${P.pct(Math.abs(i.chg), 2)}</span>` }
@@ -88,11 +116,42 @@
         ], { empty: "Ainda sem menções registradas pela rotina." })}</section>`;
     }
 
+    function comparar(el) {
+      const opts = M.ind.filter(i => (M.series[i.code] || []).length > 20 && !["CDI", "SELIC", "IPCA12M", "IPCA_MES", "FOCUS_SELIC", "FOCUS_SELIC_PROX", "US10Y", "US3M", "VIX"].includes(i.code));
+      let sel = (sessionStorage.getItem("cmp_sel") || "IBOV,SPX,NASDAQ,USDBRL,CDI_IDX").split(",").filter(c => opts.find(o => o.code === c));
+      let rg = sessionStorage.getItem("cmp_rg") || "5A";
+      const R = { "1A": 366, "3A": 1096, "5A": 1827, "10A": 3653 };
+      const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
+      const draw = () => {
+        const cut = Date.now() - R[rg] * 86400000;
+        const ser = sel.slice(0, 6).map((c, i) => {
+          const pts = (M.series[c] || []).filter(p => +p.x >= cut);
+          const b = pts.length ? pts[0].y : null;
+          return { code: c, name: (opts.find(o => o.code === c) || {}).nome || c, color: cores[i], points: b ? pts.map(p => ({ x: p.x, y: p.y / b * 100 })) : [] };
+        }).filter(s => s.points.length > 1);
+        el.innerHTML = `<section class="card"><h2>Comparar em base 100</h2><p class="sub">Todos começam em 100 no início do período; o fim mostra quanto cada um rendeu. Até 6 séries. Índices sem dividendos; S&P e Nasdaq em dólar.</p>
+          <div class="filters">${Object.keys(R).map(r => `<button class="icon" data-r="${r}" ${r === rg ? 'style="border-color:var(--accent)"' : ""}>${r}</button>`).join(" ")}</div>
+          <div class="filters">${opts.map(o => `<label style="font-size:13px;color:var(--text-primary)"><input type="checkbox" data-c="${P.esc(o.code)}" ${sel.includes(o.code) ? "checked" : ""} style="min-height:auto"> ${P.esc(o.nome)}</label>`).join("")}</div>
+          <div id="cc"></div>
+          ${P.table(ser.map(s => ({ n: s.name, c: s.color, v: s.points[s.points.length - 1].y / 100 - 1, d0: s.points[0].x })).sort((a, b) => b.v - a.v), [
+            { h: "Série", f: r => `<span style="color:${r.c}">●</span> ${P.esc(r.n)}` },
+            { h: "No período", n: 1, f: r => `<span class="${r.v >= 0 ? "up" : "down"}">${P.arrow(r.v)} ${P.pct(Math.abs(r.v), 1)}</span>` },
+            { h: "Desde", n: 1, f: r => P.dmy(r.d0) }])}
+          <p class="muted small">Ibovespa no Google Finance só tem histórico desde 2020; CDI acumulado desde 2017 (Banco Central).</p></section>`;
+        P.lineChart(el.querySelector("#cc"), ser, { tipFmt: v => P.fmt(v, 1), xFmt: v => { const x = new Date(v); return P.MES[x.getMonth()] + "/" + String(x.getFullYear()).slice(2); }, label: "Comparação" });
+        el.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { rg = b.dataset.r; sessionStorage.setItem("cmp_rg", rg); draw(); });
+        el.querySelectorAll("[data-c]").forEach(cb => cb.onchange = () => {
+          sel = [...el.querySelectorAll("[data-c]:checked")].map(x => x.dataset.c).slice(0, 6); sessionStorage.setItem("cmp_sel", sel.join(",")); draw();
+        });
+      };
+      draw();
+    }
+
     function historico(el) {
       const opts = M.ind.filter(i => (M.series[i.code] || []).length);
       const i = M.ind.find(x => x.code === sel) || opts[0];
       const s = (i && M.series[i.code]) || [];
-      const ranges = { "1M": 31, "6M": 183, "1A": 366, "Tudo": 1e5 };
+      const ranges = { "1M": 31, "6M": 183, "1A": 366, "5A": 1827, "10A": 3653, "Tudo": 1e5 };
       const lastX = s.length ? +s[s.length - 1].x : Date.now();
       const cut = lastX - ranges[range] * 86400000;
       const pts = s.filter(p => +p.x >= cut);
@@ -109,7 +168,7 @@
           <div class="tile"><div class="k">Mínimo</div><div class="v">${valFmt(Math.min(...ys), i.un)}</div></div>
           <div class="tile"><div class="k">Máximo</div><div class="v">${valFmt(Math.max(...ys), i.un)}</div></div></div>` : ""}
         <details class="tbl"><summary>Ver dados</summary>${P.table(pts.slice().reverse().slice(0, 200), [{ h: "Data", f: p => P.dmy(p.x) }, { h: "Valor", n: 1, f: p => valFmt(p.y, i.un) }])}</details>
-        <p class="muted small">Fonte: ${P.esc(i ? i.src : "")}. Séries do Google Finance desde jan/2025; as demais crescem um ponto por dia com a rotina.</p></section>`;
+        <p class="muted small">Fonte: ${P.esc(i ? i.src : "")}. Google Finance: diário desde 2025 e semanal desde 2010 (Ibovespa desde 2020). Banco Central: CDI e Selic desde 2017, IPCA desde 2010, Focus desde 2020. As séries da rotina crescem um ponto por dia.</p></section>`;
       el.querySelector("#sel").onchange = e => { sel = e.target.value; sessionStorage.setItem("mer_sel", sel); historico(el); };
       el.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { range = b.dataset.r; sessionStorage.setItem("mer_range", range); historico(el); });
       const span = pts.length > 1 ? (pts[pts.length - 1].x - pts[0].x) / 86400000 : 0;
