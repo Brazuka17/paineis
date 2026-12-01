@@ -82,10 +82,10 @@
       ...["1a", "2a", "5a", "10a"].flatMap(v => [["PRE_" + v, "Pré " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"],
         ["REAL_" + v, "Cupom IPCA " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"], ["IMPL_" + v, "Inflação implícita " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"]])];
     extra.forEach(([code, nome, grupo, un, src]) => { if (!ind.find(i => i.code === code) && (series[code] || []).length) { const s = series[code]; ind.push({ code, nome, grupo, un, last: s[s.length - 1].y, prev: s.length > 1 ? s[s.length - 2].y : null, chg: null, when: s[s.length - 1].x, live: false, src, obs: "", hidden: code === "CDI_IDX" || grupo === "Curvas ANBIMA" }); } });
-    // Alerta de volatilidade: movimento do dia vs desvio-padrão histórico (últimas 252 variações diárias)
+    // Alerta de volatilidade: movimento do dia vs desvio-padrão histórico (últimas 504 variações diárias = 2 anos)
     // Taxas (% / % a.a.): variação em pontos; preços: retorno logarítmico.
     ind.forEach(i => {
-      const s = (series[i.code] || []).slice(-260); if (s.length < 60 || i.last === null || i.prev === null || !i.prev) return;
+      const s = (series[i.code] || []).slice(-510); if (s.length < 60 || i.last === null || i.prev === null || !i.prev) return;
       const gaps = []; for (let k = 1; k < s.length; k++) gaps.push((s[k].x - s[k - 1].x) / 864e5);
       gaps.sort((a, b) => a - b); if (gaps[gaps.length >> 1] > 4) return;          // só séries diárias
       const taxa = /%/.test(i.un), mv = (a, b) => taxa ? a - b : Math.log(a / b);
@@ -130,7 +130,7 @@
       const cv = M.curva, at = (du, k) => (cv.find(c => c.du === du) || {})[k];
       const al = M.ind.filter(i => i.z !== undefined && Math.abs(i.z) >= 1).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
       const movFmt = (i, v) => i.taxa ? (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 0) + " bps" : (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 2) + "%";
-      el.innerHTML = `<section class="card"><h2>Alertas de volatilidade (±1σ)</h2><p class="sub">Movimento do último dia maior que 1 desvio-padrão das últimas 252 variações diárias do próprio histórico. Taxas em bps; preços em retorno.</p>
+      el.innerHTML = `<section class="card"><h2>Alertas de volatilidade (±1σ)</h2><p class="sub">Movimento do último dia maior que 1 desvio-padrão das últimas 504 variações diárias (2 anos) do próprio histórico. Taxas em bps; preços em retorno.</p>
         ${al.length ? P.table(al, [
           { h: "Indicador", f: i => P.esc(i.nome) },
           { h: "Mov.", n: 1, f: i => `<span class="${i.mov > 0 ? "up" : "down"}">${movFmt(i, i.mov)}</span>` },
