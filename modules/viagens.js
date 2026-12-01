@@ -74,7 +74,7 @@
       const pend = S.filter(x => x.saldo === null);
       const velho = S.filter(x => x.saldo !== null && (!x.atual || days(x.atual) < -30));
       const vencPill = x => {
-        if (!x.venc) return '<span class="pill">validade: conferir</span>';
+        if (!x.venc) return /n[ãa]o vence/i.test(x.obs || "") ? '<span class="pill good">pontos normais não vencem</span>' : '<span class="pill">validade: conferir</span>';
         const n = days(x.venc);
         if (n < 0) return `<span class="pill bad">venceu ${P.dm(x.venc)}</span>`;
         if (n <= 30) return `<span class="pill bad">▲ vence em ${n} dias</span>`;
