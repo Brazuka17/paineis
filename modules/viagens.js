@@ -60,6 +60,18 @@
     return `<span class="pill ${cls}">${P.esc(r || "—")}</span>`;
   };
   const link = (u, t = "abrir") => P.safeUrl(u) ? `<a href="${P.esc(P.safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : "";
+  // Ícones genéricos (não são logos das marcas): avião para companhias, estrela para programas de pontos
+  const ICO = {
+    aviao: '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/>',
+    estrela: '<path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="currentColor"/>',
+    globo: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    mala: '<rect x="4" y="7" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12h16" fill="none" stroke="currentColor" stroke-width="2"/>',
+    cracha: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="11" r="2.2" fill="currentColor"/><path d="M5.5 16.5c.6-1.8 2-2.7 3.5-2.7s2.9.9 3.5 2.7M14 10h4M14 13h4" stroke="currentColor" stroke-width="1.6" fill="none"/>'
+  };
+  const FAMCOR = { "Esfera": ["estrela", "#e5484d"], "Livelo": ["estrela", "#d6409f"], "Azul Fidelidade": ["aviao", "#3e63dd"], "LATAM Pass": ["aviao", "#8e4ec6"], "Avios": ["globo", "#c2410c"] };
+  const badge = (nome, size = 34) => { const [ic, cor] = FAMCOR[nome] || (/azul|latam|gol|smiles|avios|iberia|qatar|finnair|british/i.test(nome) ? ["aviao", "#0d74ce"] : ["estrela", "#6e56cf"]);
+    return `<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, ${cor} 18%, transparent);color:${cor};flex:none"><svg viewBox="0 0 24 24" width="${Math.round(size * .55)}" height="${Math.round(size * .55)}">${ICO[ic]}</svg></span>`; };
+  const icone = (k, cor = "var(--accent)", size = 30) => `<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, ${cor} 16%, transparent);color:${cor};flex:none"><svg viewBox="0 0 24 24" width="${Math.round(size * .55)}" height="${Math.round(size * .55)}">${ICO[k]}</svg></span>`;
   const tempo = m => { const a = Math.floor(m / 12), r = m % 12; return [a ? a + (a > 1 ? " anos" : " ano") : "", r ? r + (r > 1 ? " meses" : " mês") : ""].filter(Boolean).join(" e ") || "menos de 1 mês"; };
   const days = d => d ? Math.round((d - new Date(new Date().toDateString())) / 86400000) : null;
 
@@ -144,7 +156,7 @@
           grupos.sort((a, b) => { const ia = FAM.findIndex(f => f[0] === a.f), ib = FAM.findIndex(f => f[0] === b.f); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
           const rot = x => x.f === "Avios" ? x.prog.replace(/\s*\(Avios\)/i, "") : x.tit;
           return grupos.map(g => { const pts = g.xs.reduce((a, x) => a + (x.saldo || 0), 0), val = g.xs.reduce((a, x) => a + (x.valor || 0), 0), falta = g.xs.filter(x => x.saldo === null).length;
-            return `<section class="card"><h2>${P.esc(g.f)}</h2><p class="sub"><b style="color:var(--text-primary)">${P.fmt(pts)} ${g.f === "Avios" ? "Avios no total" : "pts"}</b> · ${P.brl(val)}${g.xs.length > 1 ? ` · ${g.xs.length} contas` : ""}${falta ? ` · <span class="pill warn">${falta} saldo${falta > 1 ? "s" : ""} a informar</span>` : ""}</p>
+            return `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${badge(g.f)}${P.esc(g.f)}</h2><p class="sub"><b style="color:var(--text-primary)">${P.fmt(pts)} ${g.f === "Avios" ? "Avios no total" : "pts"}</b> · ${P.brl(val)}${g.xs.length > 1 ? ` · ${g.xs.length} contas` : ""}${falta ? ` · <span class="pill warn">${falta} saldo${falta > 1 ? "s" : ""} a informar</span>` : ""}</p>
               <div class="list">${g.xs.map(x0 => { const x = { ...x0, f: g.f }; return `<div class="item"><div class="t">${P.esc(rot(x))} <span class="muted small">${g.f === "Avios" ? P.esc(x.tit) : ""}</span></div>
             <div class="m">${x.saldo === null ? '<span class="pill warn">saldo a informar</span>' : `<b style="color:var(--text-primary)">${P.fmt(x.saldo)} pts</b> · ${P.brl(x.valor)}`} · ${vencPill(x)}${x.aVencer ? " · " + P.fmt(x.aVencer) + " pts a vencer" : ""}</div>
             <div class="m">${x.atual ? "Atualizado " + P.dmy(x.atual) + (days(x.atual) < -30 ? ' <span class="pill warn">desatualizado</span>' : "") : ""}${x.fonte ? " · " + P.esc(x.fonte) : ""}</div>
@@ -153,8 +165,8 @@
             ${x.obs ? `<div class="m">${P.esc(x.obs)}</div>` : ""}</div>`; }).join("")}</div></section>`; }).join("") || '<section class="card"><p class="empty">Nenhum programa cadastrado.</p></section>';
         })()}
         ${Object.keys(porProg).length ? `<section class="card"><h2>Onde está o valor</h2><div id="pv"></div></section>` : ""}
-        ${M.clubes.length ? `<section class="card"><h2>Clubes e assinaturas</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
-          <div class="list">${M.clubes.map(c => `<div class="item"><div class="t">${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></div>
+        ${M.clubes.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("cracha")}Clubes e assinaturas</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
+          <div class="list">${M.clubes.map(c => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px">${badge(/azul/i.test(c.prog) ? "Azul Fidelidade" : /livelo/i.test(c.prog) ? "Livelo" : /latam/i.test(c.prog) ? "LATAM Pass" : /esfera/i.test(c.prog) ? "Esfera" : c.prog, 24)}<span>${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></span></div>
             <div class="m">${c.ini ? `Desde ${P.dmy(c.ini)}${c.meses !== null ? ` · <b style="color:var(--text-primary)">${tempo(c.meses)} de clube</b>` : ""}` : '<span class="pill warn">data de adesão a confirmar</span>'}${c.desde && c.ini && +c.desde !== +c.ini ? ` · plano atual desde ${P.dmy(c.desde)}` : ""}${c.renov ? ` · renova ${P.esc(/^\d{4}-/.test(c.renov) ? P.dmy(P.date(c.renov)) : c.renov)}` : ""}</div>
             ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span>${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
             ${c.mod ? `<div class="m">${P.esc(c.mod)}</div>` : ""}
@@ -165,12 +177,12 @@
           <div id="simR" class="list" style="margin-top:8px"></div>
           <p class="muted small">Bônus por tempo de clube limitado a 100 mil pontos por ano por CPF (o app não sabe quanto já foi usado no ano). Confira a regra de cada campanha.</p>` : ""}
         </section>` : ""}
-        ${M.cpm.length ? `<section class="card"><h2>Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
+        ${M.cpm.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
           <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
             return `<div class="item"><div class="t">${P.esc(c.prog)}</div>
             <div class="m">Ponderado <b style="color:var(--text-primary)">${m ? "R$ " + P.esc(m[1]) : "—"}</b>${m && m[2] ? ` <span class="muted small">(${m[2]})</span>` : ""} · base ${P.brl(c.base, 2)}</div>
             ${m && m[3] ? `<details><summary class="muted small">Como foi calculado</summary><div class="m">${P.esc(m[3])}</div></details>` : c.hist ? `<div class="m small">${P.esc(c.hist)}</div>` : ""}</div>`; }).join("")}</div></section>` : ""}
-        <section class="card"><h2>Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
+        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
       if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
       const simR = el.querySelector("#simR");
       if (simR) {
@@ -256,7 +268,7 @@
           tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semValor }) => {
             const dd = days(new Date(t.y, t.m, 1));
             const btn = (a, label, extra = "") => B(ti, a, label, extra);
-            return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>${btn("hide", "Ocultar")}</div>
+            return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao")}${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>${btn("hide", "Ocultar")}</div>
             <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0"><span class="small muted">Total em R$</span><b style="font-size:22px">${P.brl(total, 2)}</b>${semValor ? `<span class="pill warn">${semValor} ${semValor > 1 ? "itens" : "item"} sem valor</span>` : ""}</div>
             <p class="small muted" style="margin:0 0 6px">${ptsN ? `${P.brl(total - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pts (≈ ${P.brl(ptsR, 2)} pelo meu milheiro)` : "tudo em dinheiro"}${corte ? ` · ${P.brl(corte)} fora do plano` : ""}</p>
             <p class="sub">${[t.pts && !ptsN ? `${P.fmt(t.pts)} pts` : "", dd > 0 ? `faltam ~${dd} dias` : "", t.items.some(x => x.receber) ? `<span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""].filter(Boolean).join(" · ")}</p>
@@ -301,7 +313,7 @@
         const al = M.alertas.filter(a => !soEmitir || /EMITIR/i.test(a.rec)).slice(0, 25);
         el.innerHTML = `<section class="card"><h2>Passagens saindo de SP</h2><p class="sub">Últimos alertas da rotina de milhas, mais recentes primeiro.</p>
           <div class="filters"><label><input type="checkbox" id="emit" ${soEmitir ? "checked" : ""} style="min-height:auto"> Só "emitir milhas"</label></div>
-          <div class="list">${al.map(a => `<div class="item"><div class="t">${P.esc(a.orig)} → ${P.esc(a.dest)} ${recPill(a.rec)}</div>
+          <div class="list">${al.map(a => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge(/azul/i.test(a.prog) ? "Azul Fidelidade" : /latam/i.test(a.prog) ? "LATAM Pass" : /avios|iberia|british|qatar/i.test(a.prog) ? "Avios" : a.prog, 24)}<span>${P.esc(a.orig)} → ${P.esc(a.dest)}</span> ${recPill(a.rec)}</div>
             <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")} · ${a.milhas ? P.fmt(a.milhas) + " milhas I/V" : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
             <p>Milhas ${P.brl(a.custo)} × pagante ${P.brl(a.pag)} · <span class="${a.econ > 0 ? "up" : "down"}">${a.econ > 0 ? "economia" : "perde"} ${P.brl(Math.abs(a.econ || 0))}</span> ${link(a.link, "ver oferta")}</p>
             ${a.det ? `<div class="m">${P.esc(a.det)}</div>` : ""}
