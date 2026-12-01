@@ -3,11 +3,11 @@
   const ID = PAINEIS_CONFIG.sheets.mercado;
 
   async function load() {
-    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus] = await P.batchGet(ID, [
+    const [ind, hist, gf, videos, mencoes, longo, cdi, selic, ipcaM, ipca12, focus, anb, anbData] = await P.batchGet(ID, [
       "Indicadores!A1:K300", "Historico!A1:F20000", "Hist_GF!A1:CB3000", "Videos!A1:G1000", "Mencoes!A1:D5000",
-      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000"
+      "Hist_Longo!A1:Z1200", "Hist_BCB!A3:B4000", "Hist_BCB!D3:E5000", "Hist_BCB!G3:H600", "Hist_BCB!J3:K600", "Hist_BCB!M3:O12000", "Hist_BCB!R2:U12", "Hist_BCB!W2"
     ]);
-    return { ind, hist, gf, videos, mencoes, longo, bcb: { cdi, selic, ipcaM, ipca12, focus } };
+    return { ind, hist, gf, videos, mencoes, longo, bcb: { cdi, selic, ipcaM, ipca12, focus }, anb, anbData: ((anbData || [])[0] || [])[0] || "" };
   }
 
   const pctCell = v => {
@@ -67,7 +67,13 @@
     extra.forEach(([code, nome, grupo, un, src]) => { if (!ind.find(i => i.code === code) && (series[code] || []).length) { const s = series[code]; ind.push({ code, nome, grupo, un, last: s[s.length - 1].y, prev: s.length > 1 ? s[s.length - 2].y : null, chg: null, when: s[s.length - 1].x, live: false, src, obs: "", hidden: code === "CDI_IDX" }); } });
     const videos = raw.videos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], titulo: r[2], link: r[3], temas: r[4], resumo: r[5], base: r[6] })).sort((a, b) => (b.d || 0) - (a.d || 0));
     const mencoes = raw.mencoes.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), code: r[1], nome: r[2], txt: r[3] })).sort((a, b) => (b.d || 0) - (a.d || 0));
-    return { series, ind, videos, mencoes, notes };
+    // Curva prefixada ANBIMA do dia (vértices em dias úteis; taxas vêm como "13,7529" ou 137529)
+    const anum = v => { if (typeof v === "number") return v > 100 ? v / Math.pow(10, String(Math.round(v)).length - 2) : v; const n = parseFloat(String(v || "").replace(/\./g, "").replace(",", ".")); return isFinite(n) ? n : null; };
+    const VL = [21, 42, 63, 126, 252], VR = [504, 756, 1008, 1260, 2520];
+    const curva = [];
+    (raw.anb || []).slice(2, 7).forEach((r, i) => { const a = anum(r[1]), b = anum(r[3]); if (a !== null && VL[i]) curva.push({ du: VL[i], y: a }); if (b !== null && VR[i]) curva.push({ du: VR[i], y: b }); });
+    curva.sort((a, b) => a.du - b.du);
+    return { series, ind, videos, mencoes, notes, curva, curvaData: raw.anbData };
   }
 
   function valFmt(v, un) {
@@ -92,14 +98,20 @@
     function hoje(el) {
       const grupos = [...new Set(M.ind.filter(i => !i.hidden).map(i => i.grupo))];
       const lastV = M.videos[0];
+      const cv = M.curva, at = du => (cv.find(c => c.du === du) || {}).y;
       el.innerHTML = (lastV ? `<section class="card"><h2>${P.esc(lastV.prog || "Vídeo")} · ${P.dmy(lastV.d)}</h2>
           <p class="sub">${P.esc(lastV.titulo || "")}</p><p style="margin:0;font-size:14px;line-height:1.5">${P.esc(lastV.resumo || "")}</p></section>` : "") +
+        (cv.length > 3 ? `<section class="card"><h2>Curva de juros prefixada (ANBIMA)</h2><p class="sub">Taxa pré por prazo${M.curvaData ? " em " + P.esc(M.curvaData) : ""}. Expectativa do mercado para o CDI acumulado em cada prazo.</p>
+          <div class="tiles"><div class="tile"><div class="k">1 ano</div><div class="v">${P.fmt(at(252), 2)}%</div></div><div class="tile"><div class="k">2 anos</div><div class="v">${P.fmt(at(504), 2)}%</div></div><div class="tile"><div class="k">5 anos</div><div class="v">${P.fmt(at(1260), 2)}%</div></div></div>
+          <div id="curva" style="margin-top:8px"></div></section>` : "") +
         grupos.map(g => `<section class="card"><h2>${P.esc(g)}</h2>${P.table(M.ind.filter(i => i.grupo === g && !i.hidden), [
           { h: "Indicador", f: i => `${P.esc(i.nome)}${i.live ? "" : ` <span class="muted small">${i.when ? P.dm(i.when) : "sem dado"}</span>`}` },
           { h: "Último", n: 1, f: i => `${valFmt(i.last, i.un)} <span class="muted small">${P.esc(i.un === "pontos" ? "" : i.un)}</span>` },
           { h: "Var.", n: 1, f: i => i.chg === null ? "—" : `<span class="${i.chg > 0 ? "up" : i.chg < 0 ? "down" : ""}">${P.arrow(i.chg)} ${P.pct(Math.abs(i.chg), 2)}</span>` }
         ], { rowAttr: i => `class="click" data-code="${P.esc(i.code)}"` })}</section>`).join("") +
         `<p class="muted small">Toque num indicador para ver o histórico. Var.: dia, ou último registro vs anterior quando vem da rotina.</p>`;
+      if (cv.length > 3) P.lineChart(el.querySelector("#curva"), [{ name: "Pré", color: "var(--series-1)", points: cv.map(c => ({ x: c.du / 252, y: c.y })) }],
+        { xFmt: v => v < 1 ? Math.round(v * 12) + "m" : P.fmt(v, 1) + "a", tipFmt: v => P.fmt(v, 2) + "% a.a.", yFmt: v => P.fmt(v, 1), label: "Curva pré" });
       el.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => {
         sel = tr.dataset.code; sessionStorage.setItem("mer_sel", sel);
         root.querySelector('nav.tabs button[data-t="hist"]').click();
