@@ -208,7 +208,7 @@
             <label>Bônus da campanha %<input id="sB" type="number" inputmode="decimal" value="90" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
             <label>Bônus extra %<input id="sX" type="number" inputmode="decimal" value="0" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
           </div>
-          <div id="simR" class="list" style="margin-top:10px"></div>
+          <div id="simLim" style="margin-top:10px"></div><div id="simR" class="list" style="margin-top:10px"></div>
           <p class="muted small">Pontos + dinheiro: você usa o mínimo exigido de pontos seus (geralmente 1%) e paga o resto em reais pelo preço do milheiro do checkout. Proporções usuais: 1:1 para Azul, LATAM e Smiles; 2:1 de Esfera para Iberia. O bônus por tempo de Clube Azul entra sozinho (limite de 100 mil pts/ano). Confira sempre o regulamento da campanha.</p>
         </section>
         <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
@@ -225,6 +225,20 @@
           const e = q("#sE").value, d = q("#sD").value, p = +q("#sP").value || 0, r = +q("#sR").value || 1, b = +q("#sB").value || 0, x = +q("#sX").value || 0;
           const min = (+q("#sMin").value || 0) / 100, pr = +q("#sPr").value || 0, c = +q("#sC").value || 0;
           el.querySelectorAll(".e-pd,.e-compra,.e-saldo").forEach(l => l.style.display = l.classList.contains("e-" + e) ? "" : "none");
+          const lim = q("#simLim"), anoL = new Date().getFullYear();
+          if (!/azul/i.test(d)) lim.innerHTML = "";
+          else {
+            const tits = M.clubes.filter(cl => cl.bonus && /azul/i.test(cl.prog));
+            lim.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="small">Bônus por tempo de Clube Azul em ${anoL}</b>${atualizar("bônus por tempo de Clube Azul já recebido em " + anoL + " pelo Rafa e pela Tati (aba Bonus_Tempo_Clube): vasculhe o Drive (planilhas e comprovantes de transferência para a Azul) e o Gmail (créditos de bônus da Azul), registre cada crédito e confira o total de cada um contra o limite de 100.000 por ano civil")}</div>` +
+              tits.map(cl => { const u = M.bonusTempo.filter(x => x.ano === anoL && x.tit === cl.tit).reduce((a, x) => a + x.bonus, 0), pc = Math.min(1, u / 100000);
+                const cor = pc >= 1 ? "var(--critical)" : pc >= 0.8 ? "var(--warning)" : "var(--good)";
+                const msg = pc >= 1 ? "⛔ limite atingido: não ganha mais bônus por tempo até 01/01/" + (anoL + 1) : pc >= 0.9 ? "⚠ 90% do limite usado" : pc >= 0.8 ? "⚠ 80% do limite usado" : "dentro do limite";
+                return `<div class="small" style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${P.esc(cl.tit)} · ${P.esc(cl.bonus)} por tempo</span><span><b>${P.fmt(u)}</b> de 100.000</span></div>
+                  <div style="height:8px;border-radius:4px;background:var(--surface-2,#333);overflow:hidden;margin:4px 0"><div style="height:100%;width:${(pc * 100).toFixed(1)}%;background:${cor}"></div></div>
+                  <span class="pill ${pc >= 0.9 ? "bad" : pc >= 0.8 ? "warn" : "good"}">${msg}</span></div>`; }).join("") +
+              `<p class="muted small" style="margin:4px 0 0">Regra: o adicional por tempo de clube soma todas as campanhas e tem limite de 100 mil pontos por ano civil (01/01 a 31/12), separado do limite de 300 mil da campanha. O Clube precisa estar ativo e em dia até o crédito.</p>`;
+            lim.querySelectorAll("a").forEach(a => a.addEventListener("click", ev => ev.stopPropagation()));
+          }
           let custo = 0, comp = "";
           if (e === "pd") { const meus = Math.ceil(p * min), din = (p - meus) / 1000 * pr; custo = meus / 1000 * c + din; comp = `${P.fmt(meus)} pts meus (${P.brl(meus / 1000 * c, 2)}) + ${P.fmt(p - meus)} pts comprados no checkout (${P.brl(din, 2)})`; }
           else if (e === "compra") { custo = p / 1000 * pr; comp = `${P.fmt(p)} pts comprados a ${P.brl(pr, 2)}/mil`; }
@@ -236,7 +250,7 @@
             const t = /azul/i.test(d) ? (parseFloat(String(cl.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0) : 0;
             const ano = new Date().getFullYear(), usado = /azul/i.test(d) && cl.tit ? M.bonusTempo.filter(u => u.ano === ano && u.tit === cl.tit).reduce((a, u) => a + u.bonus, 0) : 0, resta = Math.max(0, 100000 - usado);
             const btBruto = base * t / 100, bc = base * b / 100, bx = base * x / 100, bt = Math.min(btBruto, resta), tot = base + bc + bx + bt, cpmF = tot ? custo / tot * 1000 : 0;
-            const alerta = !t ? "" : resta === 0 ? `<span class="pill bad">limite anual de 100 mil já atingido em ${ano}</span>` : btBruto > resta ? `<span class="pill bad">esta transferência estoura o limite: só ${P.fmt(resta)} de bônus por tempo</span>` : resta - bt < 20000 ? `<span class="pill warn">perto do limite: sobram ${P.fmt(resta - bt)} depois desta</span>` : `<span class="pill good">bônus por tempo usado em ${ano}: ${P.fmt(usado)} de 100 mil</span>`;
+            const pDepois = (usado + bt) / 100000, alerta = !t ? "" : resta === 0 ? `<span class="pill bad">⛔ limite de 100 mil de ${ano} já atingido: esta transferência não ganha bônus por tempo</span>` : btBruto > resta ? `<span class="pill bad">⛔ estoura o limite: só ${P.fmt(resta)} de bônus por tempo; ${P.fmt(btBruto - resta)} ficam de fora</span>` : pDepois >= 0.9 ? `<span class="pill bad">depois desta: ${P.pct(pDepois, 0)} do limite anual usado</span>` : pDepois >= 0.8 ? `<span class="pill warn">depois desta: ${P.pct(pDepois, 0)} do limite anual usado</span>` : `<span class="pill good">depois desta: ${P.pct(pDepois, 0)} do limite anual usado</span>`;
             return `<div class="item"><div class="t">${cl.tit ? P.esc(cl.tit) + ": " : ""}<b>${P.fmt(tot)} ${unid}</b> · milheiro final <b>${P.brl(cpmF, 2)}</b></div>
               <div class="m">Custo ${P.brl(custo, 2)}: ${comp}</div>
               <div class="m">${P.fmt(base)} na proporção ${r}:1 + ${P.fmt(bc)} da campanha (${b}%)${x ? ` + ${P.fmt(bx)} extra (${x}%)` : ""}${t ? ` + ${P.fmt(bt)} por tempo de Clube Azul (${t}%)` : ""} = ${P.pct(tot / base - 1, 0)} de bônus</div>${alerta ? `<div class="m">${alerta}</div>` : ""}</div>`;
