@@ -312,7 +312,7 @@
         <h1>${P.esc(mod.title)}<span class="meta" id="meta">—</span></h1>
         <button class="icon" id="btnRefresh" aria-label="Atualizar">↻</button>
         <button class="icon" id="btnMenu" aria-label="Sair">Sair</button>
-      </div></header>
+      </div>${P.aiLinks()}</header>
       <main><div id="status"></div><div id="root"></div></main>`;
     const $status = document.getElementById("status"), $root = document.getElementById("root"), $meta = document.getElementById("meta");
     document.getElementById("btnMenu").onclick = () => { if (confirmLogout()) P.logout(); };
@@ -361,6 +361,16 @@
       if (document.visibilityState === "visible" && cached && Date.now() - cached.when > 30 * 60000 && P.getToken()) refresh();
     });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+  };
+
+  /* Atalhos para assistentes (abrem o app instalado no celular, se houver) */
+  P.aiLinks = function () {
+    const L = [
+      ["Claude", "https://claude.ai/new"],
+      ["Claude no notebook", "https://claude.ai/code"],
+      ["Gemini", "https://gemini.google.com/app"]
+    ];
+    return `<nav class="ai" aria-label="Assistentes">${L.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`).join("")}</nav>`;
   };
 
   /* Abas internas simples */
