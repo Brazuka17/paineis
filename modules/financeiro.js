@@ -5,11 +5,11 @@
   const EXCL = ["Transferências internas", "Investimentos e reservas"];
 
   async function load() {
-    const [resumo, renda, patAnual, metas, viagens, reservas] = await P.batchGet(ID, [
+    const [resumo, renda, patAnual, metas, viagens, reservas, bench] = await P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
-      "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300"
+      "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40"
     ]);
-    return { resumo, renda, patAnual, metas, viagens, reservas };
+    return { resumo, renda, patAnual, metas, viagens, reservas, bench };
   }
 
   function model(raw) {
@@ -39,7 +39,10 @@
     const viag = raw.viagens.slice(1).filter(r => r[0] && P.num(r[4]) !== null).map(r => ({ viagem: r[0], ano: P.num(r[1]), mes: P.num(r[2]), det: r[3], valor: P.num(r[4]), tipo: r[5] || "Outros" }));
     const resHdr = raw.reservas[0] || [];
     const reservas = raw.reservas.slice(1).map(r => { const mm = P.month(r[0]); return mm && { ...mm, a: P.num(r[1]), b: P.num(r[2]), t: P.num(r[3]) }; }).filter(Boolean);
-    return { months, renda, pat, metas, viag, reservas, resHdr };
+    const bench = (raw.bench || []).slice(1).filter(r => P.num(r[0])).map(r => ({
+      ano: P.num(r[0]), per: r[1] || "", cdi: P.num(r[2]), ipca: P.num(r[3]), ibov: P.num(r[7]), spxUsd: P.num(r[8]), spxBrl: P.num(r[9])
+    })).filter(b => b.per !== "base");
+    return { months, renda, pat, metas, viag, reservas, resHdr, bench };
   }
 
   const sum = a => a.reduce((s, v) => s + (v || 0), 0);
@@ -53,6 +56,7 @@
 
     P.tabs(root, [
       { id: "geral", label: "Visão geral", render: el => geral(el) },
+      { id: "mes", label: "Meta do mês", render: el => metaMes(el) },
       { id: "cat", label: "Categorias e metas", render: el => categorias(el) },
       { id: "pat", label: "Patrimônio", render: el => patrimonio(el) },
       { id: "viag", label: "Viagens", render: el => viagens(el) },
@@ -103,6 +107,41 @@
       ], { xFmt: v => P.MES[new Date(v).getMonth()], tipFmt: v => P.brl(v), zero: true, label: "Salários e gastos" });
     }
 
+    function metaMes(el) {
+      const ms = M.months.filter(m => m.total).sort((a, b) => b.key - a.key);
+      if (!ms.length || !M.metas.length) { el.innerHTML = '<p class="empty">Sem lançamentos ou metas.</p>'; return; }
+      let key = +(sessionStorage.getItem("fin_mes") || ms[0].key);
+      if (!ms.find(m => m.key === key)) key = ms[0].key;
+      const m = ms.find(x => x.key === key);
+      const now = new Date(), isCur = m.y === now.getFullYear() && m.m === now.getMonth();
+      const diasMes = new Date(m.y, m.m + 1, 0).getDate(), frac = isCur ? now.getDate() / diasMes : 1;
+      const rows = M.metas.map(t => ({ cat: t.cat, meta: t.meta, gasto: m.cats[t.cat] || 0 }));
+      const totMeta = rows.reduce((a, r) => a + r.meta, 0), totGasto = rows.reduce((a, r) => a + r.gasto, 0);
+      const outros = (m.total || 0) - totGasto;
+      const acima = rows.filter(r => r.gasto > r.meta * frac);
+      const bar = (g, meta) => {
+        const pct = meta ? g / meta : 0, w = Math.min(pct, 1.5) / 1.5 * 100, mk = 1 / 1.5 * 100, ft = frac / 1.5 * 100;
+        const col = pct > frac ? "var(--critical)" : pct > frac * 0.85 ? "var(--warning)" : "var(--good)";
+        return `<div style="position:relative;height:10px;background:var(--surface-2);border-radius:4px;margin-top:4px">
+          <div style="width:${w.toFixed(1)}%;height:100%;background:${col};border-radius:0 4px 4px 0"></div>
+          <div title="meta" style="position:absolute;left:${mk}%;top:-3px;bottom:-3px;width:2px;background:var(--text-primary)"></div>
+          ${isCur ? `<div title="ritmo do mês" style="position:absolute;left:${ft}%;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--text-secondary)"></div>` : ""}</div>`;
+      };
+      el.innerHTML = `<div class="filters"><label>Mês <select id="ms">${ms.map(x => `<option value="${x.key}" ${x.key === key ? "selected" : ""}>${P.MES[x.m]}/${x.y}</option>`).join("")}</select></label></div>
+        <section class="card"><h2>${P.MES[m.m]}/${m.y} × meta mensal 2027</h2>
+          <p class="sub">${isCur ? `Mês em andamento: dia ${now.getDate()} de ${diasMes}. A linha tracejada é onde o gasto deveria estar hoje.` : "Mês fechado. Último mês com lançamentos na planilha: " + P.MES[ms[0].m] + "/" + ms[0].y + "."}</p>
+          <div class="tiles">
+            <div class="tile"><div class="k">Gasto nas categorias com meta</div><div class="v ${totGasto > totMeta * frac ? "down" : "up"}">${P.brlK(totGasto)}</div><div class="d">meta ${P.brlK(totMeta)} · ${P.pct(totMeta ? totGasto / totMeta : 0, 0)}</div></div>
+            <div class="tile"><div class="k">Categorias acima</div><div class="v ${acima.length ? "down" : "up"}">${acima.length} de ${rows.length}</div><div class="d">${isCur ? "no ritmo do mês" : "no mês"}</div></div>
+            <div class="tile"><div class="k">Fora das metas</div><div class="v">${P.brlK(outros)}</div><div class="d">categorias sem meta (ex.: sem categoria)</div></div></div></section>
+        <section class="card"><h2>Por categoria</h2><p class="sub">Barra: gasto ÷ meta. Traço branco: 100% da meta. Verde dentro, amarelo perto, vermelho acima.</p>
+          ${rows.sort((a, b) => b.gasto / (b.meta || 1) - a.gasto / (a.meta || 1)).map(r => `<div style="margin:10px 0">
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${P.esc(r.cat)}</span>
+            <span style="font-variant-numeric:tabular-nums">${P.brl(r.gasto)} <span class="muted">/ ${P.brl(r.meta)}</span> · <b class="${r.gasto > r.meta * frac ? "down" : "up"}">${P.pct(r.meta ? r.gasto / r.meta : 0, 0)}</b></span></div>${bar(r.gasto, r.meta)}</div>`).join("")}
+        </section><p class="muted small">Metas da aba "Metas 2027". O mês só aparece quando a planilha de gastos tem lançamentos dele.</p>`;
+      el.querySelector("#ms").onchange = e => { sessionStorage.setItem("fin_mes", e.target.value); metaMes(el); };
+    }
+
     function categorias(el) {
       const s = yearStats(year);
       const cats = {};
@@ -133,9 +172,46 @@
             { h: "Var.", n: 1, f: (r) => { const i = M.pat.indexOf(r); return i > 0 ? P.pct(r.total / M.pat[i - 1].total - 1, 0, true) : "—"; } },
             { h: "Obs.", f: r => `<span class="muted small">${P.esc(r.obs)}</span>` }])}</details></section>
         <section class="card"><h2>Composição no fim de ${last ? last.ano : ""}</h2><div id="comp"></div></section>
+        ${M.bench.length ? `<section class="card"><h2>Patrimônio × CDI, IPCA, Ibovespa e S&P 500</h2>
+          <div class="filters"><label>Base (índice 100 no fim de) <select id="bb">${M.pat.slice(0, -1).map(p => `<option>${p.ano}</option>`).join("")}</select></label></div>
+          <p class="sub">S&P 500 convertido para reais (inclui o câmbio). Atenção: a linha do patrimônio inclui aportes e resgates, então mede crescimento do patrimônio, não rentabilidade da carteira.</p>
+          <div id="bx"></div><div id="btab"></div></section>` : ""}
         ${rl.length ? `<section class="card"><h2>Reservas dos filhos</h2><p class="sub">${P.esc(M.resHdr[1] || "")} e ${P.esc(M.resHdr[2] || "")}, mês a mês.</p><div id="res"></div></section>` : ""}`;
       P.barChart(el.querySelector("#pb"), M.pat.map(r => ({ label: String(r.ano), value: r.total })), { tipFmt: v => P.brl(v), color: "var(--series-3)", label: "Patrimônio por ano" });
       if (last) P.hbars(el.querySelector("#comp"), last.parts.filter(p => p.v).sort((a, b) => b.v - a.v).map(p => ({ label: p.h, value: p.v, note: P.pct(p.v / last.total, 0) })), { color: "var(--series-3)" });
+      const drawBench = () => {
+        const y0 = +(sessionStorage.getItem("fin_base") || M.pat[0].ano);
+        const sel = el.querySelector("#bb"); if (sel) sel.value = String(y0);
+        const PB = M.pat.filter(p => p.ano >= y0), base = PB[0];
+        const anos = PB.map(p => p.ano);
+        const idx = f => { let v = 100; return anos.map((a, i) => { if (i > 0) { const b = M.bench.find(x => x.ano === a); const r = b ? f(b) : null; v = r === null ? null : (v === null ? null : v * (1 + r)); } return { x: new Date(a, 11, 31), y: v }; }); };
+        const patIdx = PB.map(p => ({ x: new Date(p.ano, 11, 31), y: p.total / base.total * 100 }));
+        P.lineChart(el.querySelector("#bx"), [
+          { name: "Patrimônio", color: "var(--text-primary)", points: patIdx },
+          { name: "CDI", color: "var(--series-1)", points: idx(b => b.cdi) },
+          { name: "IPCA", color: "var(--text-secondary)", dash: true, points: idx(b => b.ipca) },
+          { name: "Ibovespa", color: "var(--series-2)", points: idx(b => b.ibov) },
+          { name: "S&P 500 (R$)", color: "var(--series-3)", points: idx(b => b.spxBrl) }
+        ], { xFmt: v => String(new Date(v).getFullYear()), tipFmt: v => P.fmt(v, 0), label: "Patrimônio contra benchmarks" });
+        const pv = a => { const i = M.pat.findIndex(p => p.ano === a); return i > 0 ? M.pat[i].total / M.pat[i - 1].total - 1 : null; };
+        const cell = (v, ref) => v === null || v === undefined ? "—" : `<span class="${ref !== undefined && ref !== null ? (v >= ref ? "up" : "down") : ""}">${P.pct(v, 1, true)}</span>`;
+        const linhas = M.bench.filter(b => b.ano > y0);
+        const acum = f => linhas.filter(b => PB.some(p => p.ano === b.ano)).reduce((a, b) => a * (1 + (f(b) || 0)), 1) - 1;
+        const last = PB[PB.length - 1];
+        el.querySelector("#btab").innerHTML = P.table([...linhas.slice().reverse(), { ano: `Acum. ${y0}–${last.ano}`, acum: true }], [
+          { h: "Ano", f: b => b.acum ? `<b>${b.ano}</b>` : `${b.ano}${b.per && b.per !== "ano" ? '<div class="muted small">parcial</div>' : ""}` },
+          { h: "Patrimônio", n: 1, f: b => b.acum ? `<b>${P.pct(last.total / base.total - 1, 0, true)}</b>` : cell(pv(b.ano)) },
+          { h: "CDI", n: 1, f: b => b.acum ? P.pct(acum(x => x.cdi), 0, true) : cell(b.cdi) },
+          { h: "IPCA", n: 1, f: b => b.acum ? P.pct(acum(x => x.ipca), 0, true) : cell(b.ipca) },
+          { h: "Ibovespa", n: 1, f: b => b.acum ? P.pct(acum(x => x.ibov), 0, true) : cell(b.ibov) },
+          { h: "S&P (R$)", n: 1, f: b => b.acum ? P.pct(acum(x => x.spxBrl), 0, true) : cell(b.spxBrl) },
+          { h: "S&P (US$)", n: 1, f: b => b.acum ? P.pct(acum(x => x.spxUsd), 0, true) : cell(b.spxUsd) }
+        ]) + '<p class="muted small">Fonte: aba "Benchmarks". CDI e IPCA oficiais (BCB/B3 e IBGE); Ibovespa, S&P 500 e dólar pelo Google Finance (fechamento de dezembro; ano corrente até hoje). Índices sem dividendos.</p>';
+      };
+      if (M.bench.length && M.pat.length > 1) {
+        drawBench();
+        el.querySelector("#bb").onchange = e => { sessionStorage.setItem("fin_base", e.target.value); drawBench(); };
+      }
       if (rl.length) P.lineChart(el.querySelector("#res"), [
         { name: M.resHdr[1] || "A", color: "var(--series-1)", points: rl.map(r => ({ x: d(r.y, r.m), y: r.a })) },
         { name: M.resHdr[2] || "B", color: "var(--series-2)", points: rl.map(r => ({ x: d(r.y, r.m), y: r.b })) }
