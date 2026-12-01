@@ -15,10 +15,10 @@
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
     const [tripVals, pass, orl] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
-      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40"]),
+      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:J200", "Hist_Saldos!A1:E5000"]),
       P.batchGet(S.orlando, ["Ofertas!A1:M200", "Prazos!A1:E500"])
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
   }
 
   function model(raw) {
@@ -40,7 +40,13 @@
     const cpm = raw.cpm.slice(1).filter(r => r[0]).map(r => ({ prog: r[0], base: P.num(r[1]), hist: r[2], cartoes: r[5] }));
     const ofertas = raw.ofertas.slice(1).filter(r => r[0]).map(r => ({ parque: r[1], ing: r[2], onde: r[3], usd: P.num(r[4]), brl: P.num(r[5]), dias: r[6], datas: r[8], cupom: r[9], ate: P.date(r[10]), ver: r[11], link: r[12] }));
     const prazos = raw.prazos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), cat: r[1], item: r[2], acao: r[3], ver: r[4] }));
-    return { trips, alertas, promos, cpm, ofertas, prazos };
+    const saldos = (raw.saldos || []).slice(1).filter(r => r[0]).map(r => {
+      const saldo = P.num(r[2]), cpmv = P.num(r[5]);
+      return { prog: r[0], tit: r[1] || "", saldo, venc: P.date(r[3]), aVencer: P.num(r[4]), cpm: cpmv,
+        valor: saldo !== null && cpmv !== null ? saldo / 1000 * cpmv : null, atual: P.date(r[7]), fonte: r[8] || "", obs: r[9] || "" };
+    });
+    const histSaldos = (raw.histSaldos || []).slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], tit: r[2], saldo: P.num(r[3]) })).filter(h => h.d && h.saldo !== null);
+    return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos };
   }
 
   const recPill = r => {
@@ -54,11 +60,46 @@
   function render(raw, root) {
     const M = model(raw);
     P.tabs(root, [
+      { id: "pts", label: "Pontos", render: el => pontos(el) },
       { id: "prox", label: "Próximas viagens", render: el => proximas(el) },
       { id: "opp", label: "Oportunidades", render: el => oportunidades(el) },
       { id: "orl", label: "Orlando 2027", render: el => orlando(el) },
       { id: "hist", label: "Histórico de preços", render: el => historico(el) }
     ], "via");
+
+    function pontos(el) {
+      const S = M.saldos;
+      const tot = S.reduce((a, x) => a + (x.valor || 0), 0);
+      const alertas = S.filter(x => x.venc && days(x.venc) <= 60).sort((a, b) => a.venc - b.venc);
+      const pend = S.filter(x => x.saldo === null);
+      const velho = S.filter(x => x.saldo !== null && (!x.atual || days(x.atual) < -30));
+      const vencPill = x => {
+        if (!x.venc) return '<span class="pill">validade: conferir</span>';
+        const n = days(x.venc);
+        if (n < 0) return `<span class="pill bad">venceu ${P.dm(x.venc)}</span>`;
+        if (n <= 30) return `<span class="pill bad">▲ vence em ${n} dias</span>`;
+        if (n <= 60) return `<span class="pill warn">vence em ${n} dias</span>`;
+        return `<span class="pill good">vence ${P.dmy(x.venc)}</span>`;
+      };
+      const porProg = {}; S.forEach(x => { if (x.saldo !== null) porProg[x.prog] = (porProg[x.prog] || 0) + x.valor; });
+      el.innerHTML = `<section class="card"><div class="tiles">
+          <div class="tile"><div class="k">Valor da carteira</div><div class="v">${P.brlK(tot)}</div><div class="d">saldo × seu CPM</div></div>
+          <div class="tile"><div class="k">Vencendo em 60 dias</div><div class="v ${alertas.length ? "down" : ""}">${alertas.length}</div><div class="d">${alertas.length ? alertas.map(a => P.esc(a.prog)).join(", ") : "nenhum"}</div></div>
+          <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div></section>
+        <section class="card"><h2>Saldos por programa</h2><p class="sub">Aba "Saldos_Pontos" da planilha de milhas. Aviso com 60 e 30 dias da validade.</p>
+          <div class="list">${S.map(x => `<div class="item"><div class="t">${P.esc(x.prog)} <span class="muted small">${P.esc(x.tit)}</span></div>
+            <div class="m">${x.saldo === null ? '<span class="pill warn">saldo a informar</span>' : `<b style="color:var(--text-primary)">${P.fmt(x.saldo)} pts</b> · ${P.brl(x.valor)} pelo CPM de ${P.brl(x.cpm, 2)}`} · ${vencPill(x)}${x.aVencer ? " · " + P.fmt(x.aVencer) + " pts a vencer" : ""}</div>
+            <div class="m">${x.atual ? "Atualizado " + P.dmy(x.atual) + (days(x.atual) < -30 ? ' <span class="pill warn">desatualizado</span>' : "") : ""}${x.fonte ? " · " + P.esc(x.fonte) : ""}</div>
+            ${x.obs ? `<div class="m">${P.esc(x.obs)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhum programa cadastrado.</p>'}</div></section>
+        ${Object.keys(porProg).length ? `<section class="card"><h2>Onde está o valor</h2><div id="pv"></div></section>` : ""}
+        <section class="card"><h2>Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
+      if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
+      const progs = [...new Set(M.histSaldos.map(h => h.prog + " · " + h.tit))];
+      const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
+      const ser = progs.map((k, i) => ({ name: k, color: cores[i % cores.length], points: M.histSaldos.filter(h => h.prog + " · " + h.tit === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }));
+      if (ser.some(s => s.points.length > 1)) P.lineChart(el.querySelector("#hs"), ser.slice(0, 6), { tipFmt: v => P.fmt(v) + " pts", label: "Saldos", zero: true });
+      else el.querySelector("#hs").innerHTML = '<p class="empty">O gráfico aparece quando houver duas ou mais atualizações do mesmo programa.</p>';
+    }
 
     function proximas(el) {
       const tot = M.trips.reduce((s, t) => s + (t.total || 0), 0);
