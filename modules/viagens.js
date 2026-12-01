@@ -17,7 +17,7 @@
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
     const [tripVals, pass, orl] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
-      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:N200", "Hist_Saldos!A1:E5000"]),
+      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000"]),
       P.batchGet(S.orlando, ["Ofertas!A1:M200", "Prazos!A1:E500"])
     ]);
     return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
@@ -47,7 +47,7 @@
       const saldo = P.num(r[2]), cpmv = P.num(r[5]);
       return { prog: r[0], tit: r[1] || "", saldo, venc: P.date(r[3]), aVencer: P.num(r[4]), cpm: cpmv,
         valor: saldo !== null && cpmv !== null ? saldo / 1000 * cpmv : null, atual: P.date(r[7]), fonte: r[8] || "", obs: r[9] || "",
-        merc: P.num(r[10]), valorMerc: saldo !== null && P.num(r[10]) !== null ? saldo / 1000 * P.num(r[10]) : null, fonteMerc: r[12] || "", comoMeu: r[13] || "" };
+        merc: P.num(r[10]), valorMerc: saldo !== null && P.num(r[10]) !== null ? saldo / 1000 * P.num(r[10]) : null, fonteMerc: r[12] || "", comoMeu: r[13] || "", dMeu: P.date(r[14]), dMerc: P.date(r[15]) };
     });
     const histSaldos = (raw.histSaldos || []).slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], tit: r[2], saldo: P.num(r[3]) })).filter(h => h.d && h.saldo !== null);
     return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos };
@@ -88,6 +88,7 @@
       const porProg = {}; S.forEach(x => { if (x.saldo !== null) porProg[x.prog] = (porProg[x.prog] || 0) + x.valor; });
       el.innerHTML = `<section class="card"><div class="tiles">
           <div class="tile"><div class="k">Valor da carteira</div><div class="v">${P.brlK(tot)}</div><div class="d">saldo × meu milheiro</div></div>
+          <div class="tile"><div class="k">Saldos atualizados</div><div class="v">${(() => { const ds = S.map(x => x.atual).filter(Boolean); return ds.length ? P.dmy(new Date(Math.max(...ds))) : "—"; })()}</div><div class="d">${(() => { const ds = S.map(x => x.atual).filter(Boolean); return ds.length ? "mais antigo: " + P.dmy(new Date(Math.min(...ds))) : ""; })()}</div></div>
           <div class="tile"><div class="k">Valor a mercado</div><div class="v">${P.brlK(S.reduce((a, x) => a + (x.valorMerc || 0), 0))}</div><div class="d">saldo × milheiro de mercado</div></div>
           <div class="tile"><div class="k">Vencendo em 60 dias</div><div class="v ${alertas.length ? "down" : ""}">${alertas.length}</div><div class="d">${alertas.length ? alertas.map(a => P.esc(a.prog)).join(", ") : "nenhum"}</div></div>
           <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div></section>
@@ -95,7 +96,7 @@
           <div class="list">${S.map(x => `<div class="item"><div class="t">${P.esc(x.prog)} <span class="muted small">${P.esc(x.tit)}</span></div>
             <div class="m">${x.saldo === null ? '<span class="pill warn">saldo a informar</span>' : `<b style="color:var(--text-primary)">${P.fmt(x.saldo)} pts</b> · ${P.brl(x.valor)}`} · ${vencPill(x)}${x.aVencer ? " · " + P.fmt(x.aVencer) + " pts a vencer" : ""}</div>
             <div class="m">${x.atual ? "Atualizado " + P.dmy(x.atual) + (days(x.atual) < -30 ? ' <span class="pill warn">desatualizado</span>' : "") : ""}${x.fonte ? " · " + P.esc(x.fonte) : ""}</div>
-            <div class="m">Meu milheiro <b>${x.cpm !== null ? P.brl(x.cpm, 2) : "—"}</b> · mercado <b>${x.merc !== null ? P.brl(x.merc, 2) : "—"}</b>${x.cpm && x.merc ? ` <span class="${x.cpm <= x.merc ? "up" : "down"}">(${P.pct(x.cpm / x.merc - 1, 0, true)} vs mercado)</span>` : ""}</div>
+            <div class="m">Meu milheiro <b>${x.cpm !== null ? P.brl(x.cpm, 2) : "—"}</b>${x.dMeu ? ` <span class="muted small">(${P.dmy(x.dMeu)})</span>` : ""} · mercado <b>${x.merc !== null ? P.brl(x.merc, 2) : "—"}</b>${x.dMerc ? ` <span class="muted small">(${P.dmy(x.dMerc)})</span>` : ""}${x.cpm && x.merc ? ` <span class="${x.cpm <= x.merc ? "up" : "down"}">(${P.pct(x.cpm / x.merc - 1, 0, true)} vs mercado)</span>` : ""}</div>
             ${x.comoMeu || x.fonteMerc ? `<details><summary class="muted small">Como cada milheiro foi calculado</summary><div class="m">Meu: ${P.esc(x.comoMeu)}</div><div class="m">Mercado: ${P.esc(x.fonteMerc)}</div></details>` : ""}
             ${x.obs ? `<div class="m">${P.esc(x.obs)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhum programa cadastrado.</p>'}</div></section>
         ${Object.keys(porProg).length ? `<section class="card"><h2>Onde está o valor</h2><div id="pv"></div></section>` : ""}
