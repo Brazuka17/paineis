@@ -82,6 +82,20 @@
       ...["1a", "2a", "5a", "10a"].flatMap(v => [["PRE_" + v, "Pré " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"],
         ["REAL_" + v, "Cupom IPCA " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"], ["IMPL_" + v, "Inflação implícita " + v + " (ANBIMA)", "Curvas ANBIMA", "% a.a.", "ANBIMA ETTJ, gravada todo dia útil"]])];
     extra.forEach(([code, nome, grupo, un, src]) => { if (!ind.find(i => i.code === code) && (series[code] || []).length) { const s = series[code]; ind.push({ code, nome, grupo, un, last: s[s.length - 1].y, prev: s.length > 1 ? s[s.length - 2].y : null, chg: null, when: s[s.length - 1].x, live: false, src, obs: "", hidden: code === "CDI_IDX" || grupo === "Curvas ANBIMA" }); } });
+    // Alerta de volatilidade: movimento do dia vs desvio-padrão histórico (últimas 252 variações diárias)
+    // Taxas (% / % a.a.): variação em pontos; preços: retorno logarítmico.
+    ind.forEach(i => {
+      const s = (series[i.code] || []).slice(-260); if (s.length < 60 || i.last === null || i.prev === null || !i.prev) return;
+      const gaps = []; for (let k = 1; k < s.length; k++) gaps.push((s[k].x - s[k - 1].x) / 864e5);
+      gaps.sort((a, b) => a - b); if (gaps[gaps.length >> 1] > 4) return;          // só séries diárias
+      const taxa = /%/.test(i.un), mv = (a, b) => taxa ? a - b : Math.log(a / b);
+      const d = []; for (let k = 1; k < s.length; k++) if (s[k - 1].y && s[k].y && (s[k].x - s[k - 1].x) / 864e5 <= 5) d.push(mv(s[k].y, s[k - 1].y));
+      if (d.length < 50 || i.hidden || d.filter(x => Math.abs(x) > 1e-12).length < d.length * 0.5) return; // ignora séries em degrau (CDI, Selic) e derivadas
+      const m = d.reduce((a, b) => a + b, 0) / d.length, sd = Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / (d.length - 1));
+      if (!sd || (taxa && sd < 0.005)) return;                                    // desvio desprezível (< 0,5 bp)
+      if (i.last <= 0 && !taxa) return;
+      i.taxa = taxa; i.mov = mv(i.last, i.prev); i.sd = sd; i.z = i.mov / sd;
+    });
     const videos = raw.videos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], titulo: r[2], link: r[3], temas: r[4], resumo: r[5], base: r[6] })).sort((a, b) => (b.d || 0) - (a.d || 0));
     const mencoes = raw.mencoes.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), code: r[1], nome: r[2], txt: r[3] })).sort((a, b) => (b.d || 0) - (a.d || 0));
     // ETTJ ANBIMA do dia: vértices de 126 em 126 dias úteis; taxas com 4 casas ("13,5550" chega como 135550)
@@ -114,7 +128,15 @@
       const grupos = [...new Set(M.ind.filter(i => !i.hidden).map(i => i.grupo))];
       const lastV = M.videos[0];
       const cv = M.curva, at = (du, k) => (cv.find(c => c.du === du) || {})[k];
-      el.innerHTML = (lastV ? `<section class="card"><h2>${P.esc(lastV.prog || "Vídeo")} · ${P.dmy(lastV.d)}</h2>
+      const al = M.ind.filter(i => i.z !== undefined && Math.abs(i.z) >= 1).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+      const movFmt = (i, v) => i.taxa ? (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 0) + " bps" : (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 2) + "%";
+      el.innerHTML = `<section class="card"><h2>Alertas de volatilidade (±1σ)</h2><p class="sub">Movimento do último dia maior que 1 desvio-padrão das últimas 252 variações diárias do próprio histórico. Taxas em bps; preços em retorno.</p>
+        ${al.length ? P.table(al, [
+          { h: "Indicador", f: i => P.esc(i.nome) },
+          { h: "Mov.", n: 1, f: i => `<span class="${i.mov > 0 ? "up" : "down"}">${movFmt(i, i.mov)}</span>` },
+          { h: "1σ", n: 1, f: i => movFmt(i, i.sd).replace("+", "") },
+          { h: "z", n: 1, f: i => `<b>${(i.z > 0 ? "+" : "−") + P.fmt(Math.abs(i.z), 1)}σ</b>` }
+        ], { rowAttr: i => `class="click" data-code="${P.esc(i.code)}"` }) : `<p class="muted" style="margin:0">Nenhum indicador passou de 1σ no último dia.</p>`}</section>` + (lastV ? `<section class="card"><h2>${P.esc(lastV.prog || "Vídeo")} · ${P.dmy(lastV.d)}</h2>
           <p class="sub">${P.esc(lastV.titulo || "")}</p><p style="margin:0;font-size:14px;line-height:1.5">${P.esc(lastV.resumo || "")}</p></section>` : "") +
         (cv.length > 3 ? `<section class="card"><h2>Curvas de juros (ANBIMA)</h2><p class="sub">${M.curvaData ? "Fechamento de " + P.esc(M.curvaData) + ". " : ""}Pré = taxa nominal (CDI esperado); cupom de IPCA = juro real; implícita = inflação esperada pelo mercado.</p>
           ${P.table([["Pré", "pre"], ["Cupom IPCA (real)", "real"], ["Inflação implícita", "impl"]], [
