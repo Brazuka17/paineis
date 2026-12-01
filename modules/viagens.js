@@ -149,6 +149,11 @@
           <div class="tile"><div class="k">Valor a mercado</div><div class="v">${P.brlK(S.reduce((a, x) => a + (x.valorMerc || 0), 0))}</div><div class="d">saldo × milheiro de mercado</div></div>
           <div class="tile"><div class="k">Vencendo em 60 dias</div><div class="v ${alertas.length ? "down" : ""}">${alertas.length}</div><div class="d">${alertas.length ? alertas.map(a => P.esc(a.prog)).join(", ") : "nenhum"}</div></div>
           <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div></section>
+        ${M.cpm.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
+          <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
+            return `<div class="item"><div class="t">${P.esc(c.prog)}</div>
+            <div class="m">Ponderado <b style="color:var(--text-primary)">${m ? "R$ " + P.esc(m[1]) : "—"}</b>${m && m[2] ? ` <span class="muted small">(${m[2]})</span>` : ""} · base ${P.brl(c.base, 2)}</div>
+            ${m && m[3] ? `<details><summary class="muted small">Como foi calculado</summary><div class="m">${P.esc(m[3])}</div></details>` : c.hist ? `<div class="m small">${P.esc(c.hist)}</div>` : ""}</div>`; }).join("")}</div></section>` : ""}
         ${(() => {
           const FAM = [["Esfera", /esfera/i], ["Livelo", /livelo/i], ["Azul Fidelidade", /azul/i], ["LATAM Pass", /latam/i], ["Avios", /avios|iberia|qatar|finnair|british/i]];
           const fam = x => (FAM.find(f => f[1].test(x.prog)) || [x.prog])[0];
@@ -193,11 +198,6 @@
           <div id="simR" class="list" style="margin-top:10px"></div>
           <p class="muted small">Pontos + dinheiro: você usa o mínimo exigido de pontos seus (geralmente 1%) e paga o resto em reais pelo preço do milheiro do checkout. Proporções usuais: 1:1 para Azul, LATAM e Smiles; 2:1 de Esfera para Iberia. O bônus por tempo de Clube Azul entra sozinho (limite de 100 mil pts/ano). Confira sempre o regulamento da campanha.</p>
         </section>
-        ${M.cpm.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
-          <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
-            return `<div class="item"><div class="t">${P.esc(c.prog)}</div>
-            <div class="m">Ponderado <b style="color:var(--text-primary)">${m ? "R$ " + P.esc(m[1]) : "—"}</b>${m && m[2] ? ` <span class="muted small">(${m[2]})</span>` : ""} · base ${P.brl(c.base, 2)}</div>
-            ${m && m[3] ? `<details><summary class="muted small">Como foi calculado</summary><div class="m">${P.esc(m[3])}</div></details>` : c.hist ? `<div class="m small">${P.esc(c.hist)}</div>` : ""}</div>`; }).join("")}</div></section>` : ""}
         <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
       if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
       const simR = el.querySelector("#simR");
