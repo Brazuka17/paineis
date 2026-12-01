@@ -126,7 +126,9 @@
       const intl = t => /orlando|cura[çc]ao|eua|europa|internac|disney|chile|argentin|portugal/i.test(t.nome);
       const draw = () => {
         const st = ld();
-        const tp = M.trips.map(t => {
+        const hid = new Set(st._ocultas || []);
+        const B = (ti, a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
+        const tp = M.trips.map((t, ti) => ({ t, ti })).filter(o => !hid.has(o.t.title)).map(({ t, ti }) => {
           const s = st[t.title] || {}, off = new Set(s.off || []), adds = s.add || [], skip = new Set(s.skip || []);
           const items = t.items.map(x => ({ ...x, fora: off.has(ik(x)) || DISP.test(x.status), foraLocal: off.has(ik(x)) }));
           const ativos = items.filter(x => !x.fora);
@@ -134,17 +136,17 @@
           const txt = ativos.map(x => x.item + " " + x.emp).join(" ") + " " + adds.map(a => a.item).join(" ");
           const sug = SUG.filter(g => (!g.intl || intl(t)) && !skip.has(g.c) && !g.re.test(txt));
           const pend = ativos.filter(x => x.status && !x.receber && !PAGO.test(x.status)).length + adds.length;
-          return { t, items, adds, sug, skipList: [...skip], total: (t.total || 0) - corte, corte, pend };
+          return { t, ti, items, adds, sug, skipList: [...skip], total: (t.total || 0) - corte, corte, pend };
         });
         const tot = tp.reduce((s, x) => s + x.total, 0), pend = tp.reduce((s, x) => s + x.pend, 0);
         el.innerHTML = `<section class="card"><div class="tiles">
-            <div class="tile"><div class="k">Próximas viagens</div><div class="v">${M.trips.length}</div></div>
+            <div class="tile"><div class="k">Próximas viagens</div><div class="v">${tp.length}</div>${hid.size ? `<div class="d">${hid.size} oculta${hid.size > 1 ? "s" : ""}</div>` : ""}</div>
             <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div><div class="d">sem os itens tirados do plano</div></div>
             <div class="tile"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">não pagas + adicionadas por você</div></div></div></section>` +
-          tp.map(({ t, items, adds, sug, skipList, total, corte }, ti) => {
+          tp.map(({ t, ti, items, adds, sug, skipList, total, corte }) => {
             const dd = days(new Date(t.y, t.m, 1));
-            const btn = (a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
-            return `<section class="card"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>
+            const btn = (a, label, extra = "") => B(ti, a, label, extra);
+            return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>${btn("hide", "Ocultar")}</div>
             <p class="sub">${P.brl(total)}${corte ? ` <span class="muted small">(planilha ${P.brl(t.total)}; ${P.brl(corte)} fora do plano)</span>` : ""}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}${t.items.some(x => x.receber) ? ` · <span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}</p>
             ${P.table(items.map((x, i) => ({ ...x, i })), [
               { h: "Item", f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${P.esc(x.item)}</span><div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs && !x.fora ? `<div class="small" style="margin-top:4px;color:var(--text-secondary)${/aten[çc][ãa]o/i.test(x.obs) ? ";border-left:3px solid var(--warn,#d28e05);padding-left:6px" : ""}">${P.esc(x.obs)}</div>` : ""}` },
@@ -157,7 +159,7 @@
             <div style="display:flex;gap:6px;margin-top:12px"><input data-in="${ti}" placeholder="Nova pendência (ex.: alugar carro)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border,#ccc);background:transparent;color:inherit">${btn("add", "+ Adicionar")}</div>
             ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
           </section>`;
-          }).join("") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). Itens tirados do plano, pendências e sugestões dispensadas ficam salvos neste aparelho; para valer também no celular da Tati, peça para marcar o status "Dispensado" na planilha. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
+          }).join("") + (hid.size ? `<section class="card"><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). Viagens ocultas saem dos totais. Itens tirados do plano, pendências e sugestões dispensadas ficam salvos neste aparelho; para valer também no celular da Tati, peça para marcar o status "Dispensado" na planilha. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
       };
       el.addEventListener("click", ev => {
         const b = ev.target.closest("[data-a]"); if (!b) return;
@@ -167,6 +169,7 @@
         s.off = s.off || []; s.add = s.add || []; s.skip = s.skip || [];
         const hoje = new Date().toLocaleDateString("pt-BR");
         const a = b.dataset.a;
+        if (a === "hide" || a === "show") { const o = new Set(st._ocultas || []); a === "hide" ? o.add(t.title) : o.delete(t.title); st._ocultas = [...o]; sv(st); draw(); return; }
         if (a === "off") s.off.push(b.dataset.k);
         if (a === "on") s.off = s.off.filter(k => k !== b.dataset.k);
         if (a === "rm") s.add.splice(+b.dataset.j, 1);
