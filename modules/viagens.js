@@ -1,0 +1,146 @@
+/* Módulo Radar de Viagens & Milhas — lê "Planejamento de Viagem", "Base Histórica de Passagens" e "Ingressos Orlando 2027". */
+(function () {
+  const S = PAINEIS_CONFIG.sheets;
+  const q = t => "'" + String(t).replace(/'/g, "''") + "'";
+
+  function parseTitle(t) {
+    const m = String(t).match(/^(.*?)[\s_]*_?\s*(\d{1,2})\/(\d{4})\s*$/);
+    if (!m) return null;
+    return { title: t, nome: m[1].replace(/[_\s]+$/, "").trim(), m: +m[2] - 1, y: +m[3] };
+  }
+
+  async function load() {
+    const now = new Date(), nowKey = now.getFullYear() * 12 + now.getMonth();
+    const titles = (await P.sheetTitles(S.planejamento)).map(parseTitle).filter(Boolean);
+    const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
+    const [tripVals, pass, orl] = await Promise.all([
+      up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
+      P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40"]),
+      P.batchGet(S.orlando, ["Ofertas!A1:M200", "Prazos!A1:E500"])
+    ]);
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
+  }
+
+  function model(raw) {
+    const trips = raw.up.map((t, i) => {
+      const v = raw.tripVals[i] || [];
+      const hi = v.findIndex(r => String(r[1] || "").toLowerCase().includes("gasto"));
+      const items = (hi >= 0 ? v.slice(hi + 1) : []).filter(r => r[1] || P.num(r[3])).map(r => ({
+        quem: r[0], item: r[1], emp: r[2], valor: P.num(r[3]), pts: P.num(r[4]), status: r[5] || "", obs: r[6] || "", din: P.num(r[7])
+      }));
+      const total = P.num((v[0] || [])[3]) ?? items.reduce((s, x) => s + (x.valor || 0), 0);
+      return { ...t, items, total, pts: items.reduce((s, x) => s + (x.pts || 0), 0), din: items.reduce((s, x) => s + (x.din || 0), 0) };
+    });
+    const alertas = raw.alertas.slice(1).filter(r => r[4]).map(r => ({
+      d: P.date(r[1]), fonte: r[2], orig: r[3], dest: r[4], prog: r[5], cab: r[6], milhas: P.num(r[7]), cpm: P.num(r[8]), taxas: P.num(r[9]),
+      custo: P.num(r[10]), pag: P.num(r[11]), econ: P.num(r[12]), desc: r[13], rec: String(r[14] || ""), det: r[15], link: r[16], per: r[17]
+    })).sort((a, b) => (b.d || 0) - (a.d || 0));
+    const promos = raw.promos.slice(1).filter(r => r[3]).map(r => ({ d: P.date(r[1]), fonte: r[2], prog: r[3], tipo: r[4], oferta: r[5], val: r[6], cpm: r[7], rec: String(r[8] || ""), det: r[9], link: r[10] }))
+      .sort((a, b) => (b.d || 0) - (a.d || 0));
+    const cpm = raw.cpm.slice(1).filter(r => r[0]).map(r => ({ prog: r[0], base: P.num(r[1]), hist: r[2], cartoes: r[5] }));
+    const ofertas = raw.ofertas.slice(1).filter(r => r[0]).map(r => ({ parque: r[1], ing: r[2], onde: r[3], usd: P.num(r[4]), brl: P.num(r[5]), dias: r[6], datas: r[8], cupom: r[9], ate: P.date(r[10]), ver: r[11], link: r[12] }));
+    const prazos = raw.prazos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), cat: r[1], item: r[2], acao: r[3], ver: r[4] }));
+    return { trips, alertas, promos, cpm, ofertas, prazos };
+  }
+
+  const recPill = r => {
+    const u = r.toUpperCase();
+    const cls = u.includes("EMITIR") || u.includes("COMPRAR") ? "good" : u.includes("PAGANTE") || u.includes("NÃO") ? "bad" : "warn";
+    return `<span class="pill ${cls}">${P.esc(r || "—")}</span>`;
+  };
+  const link = (u, t = "abrir") => P.safeUrl(u) ? `<a href="${P.esc(P.safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : "";
+  const days = d => d ? Math.round((d - new Date(new Date().toDateString())) / 86400000) : null;
+
+  function render(raw, root) {
+    const M = model(raw);
+    P.tabs(root, [
+      { id: "prox", label: "Próximas viagens", render: el => proximas(el) },
+      { id: "opp", label: "Oportunidades", render: el => oportunidades(el) },
+      { id: "orl", label: "Orlando 2027", render: el => orlando(el) },
+      { id: "hist", label: "Histórico de preços", render: el => historico(el) }
+    ], "via");
+
+    function proximas(el) {
+      const tot = M.trips.reduce((s, t) => s + (t.total || 0), 0);
+      const pend = M.trips.reduce((s, t) => s + t.items.filter(x => x.status && !/pago|ok|emitid|confirmad/i.test(x.status)).length, 0);
+      el.innerHTML = `<section class="card"><div class="tiles">
+          <div class="tile"><div class="k">Próximas viagens</div><div class="v">${M.trips.length}</div></div>
+          <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div></div>
+          <div class="tile"><div class="k">Itens não pagos</div><div class="v">${pend}</div><div class="d">status diferente de "Pago"</div></div></div></section>` +
+        M.trips.map(t => {
+          const start = new Date(t.y, t.m, 1), dd = days(start);
+          return `<section class="card"><h2>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>
+            <p class="sub">${P.brl(t.total)}${t.pts ? ` · ${P.fmt(t.pts)} pts` : ""}${t.din ? ` · ${P.brl(t.din)} em dinheiro/taxas` : ""}${dd > 0 ? ` · faltam ~${dd} dias` : ""}</p>
+            ${P.table(t.items, [
+              { h: "Item", f: x => `${P.esc(x.item)}<div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>` },
+              { h: "Valor", n: 1, f: x => P.brl(x.valor) },
+              { h: "Status", f: x => x.status ? `<span class="pill ${/pago|ok|emitid|confirmad/i.test(x.status) ? "good" : "warn"}">${P.esc(x.status)}</span>` : "" }
+            ], { empty: "Nada lançado ainda nesta viagem." })}
+            ${t.items.some(x => x.obs) ? `<details class="tbl"><summary>Observações e localizadores</summary><div class="list">${t.items.filter(x => x.obs).map(x => `<div class="item"><div class="t">${P.esc(x.item)}</div><p>${P.esc(x.obs)}</p></div>`).join("")}</div></details>` : ""}
+          </section>`;
+        }).join("") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
+    }
+
+    function oportunidades(el) {
+      let soEmitir = sessionStorage.getItem("via_emit") === "1";
+      const draw = () => {
+        const al = M.alertas.filter(a => !soEmitir || /EMITIR/i.test(a.rec)).slice(0, 25);
+        el.innerHTML = `<section class="card"><h2>Passagens saindo de SP</h2><p class="sub">Últimos alertas da rotina de milhas, mais recentes primeiro.</p>
+          <div class="filters"><label><input type="checkbox" id="emit" ${soEmitir ? "checked" : ""} style="min-height:auto"> Só "emitir milhas"</label></div>
+          <div class="list">${al.map(a => `<div class="item"><div class="t">${P.esc(a.orig)} → ${P.esc(a.dest)} ${recPill(a.rec)}</div>
+            <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")} · ${a.milhas ? P.fmt(a.milhas) + " milhas I/V" : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
+            <p>Milhas ${P.brl(a.custo)} × pagante ${P.brl(a.pag)} · <span class="${a.econ > 0 ? "up" : "down"}">${a.econ > 0 ? "economia" : "perde"} ${P.brl(Math.abs(a.econ || 0))}</span> ${link(a.link, "ver oferta")}</p>
+            ${a.det ? `<div class="m">${P.esc(a.det)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhum alerta.</p>'}</div></section>
+          <section class="card"><h2>Promoções de pontos</h2><div class="list">${M.promos.slice(0, 15).map(p => `<div class="item"><div class="t">${P.esc(p.prog)} ${recPill(p.rec)}</div>
+            <div class="m">${P.dm(p.d)} · ${P.esc(p.tipo)} · validade ${P.esc(p.val || "—")}${p.cpm && p.cpm !== "-" ? " · CPM " + P.esc(p.cpm) : ""}</div>
+            <p>${P.esc(p.oferta)} ${link(p.link)}</p>${p.det ? `<div class="m">${P.esc(p.det)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</div></section>
+          <section class="card"><h2>Seu custo do milheiro (CPM)</h2>${P.table(M.cpm, [
+            { h: "Programa", f: c => P.esc(c.prog) }, { h: "Base", n: 1, f: c => P.brl(c.base, 2) }, { h: "Histórico", f: c => `<span class="small muted">${P.esc(c.hist)}</span>` }])}</section>`;
+        el.querySelector("#emit").onchange = e => { soEmitir = e.target.checked; sessionStorage.setItem("via_emit", soEmitir ? "1" : "0"); draw(); };
+      };
+      draw();
+    }
+
+    function orlando(el) {
+      const hoje = new Date(new Date().toDateString());
+      const prox = M.prazos.filter(p => p.d && p.d >= hoje).sort((a, b) => a.d - b.d);
+      const trip = M.trips.find(t => /orlando/i.test(t.nome));
+      el.innerHTML = (trip ? `<section class="card"><h2>Viagem ${P.MES[trip.m]}/${trip.y}</h2><p class="sub">${P.brl(trip.total)} já lançado · ${trip.items.length} itens</p></section>` : "") +
+        `<section class="card"><h2>Prazos a partir de hoje</h2>${P.table(prox, [
+          { h: "Data", f: p => { const n = days(p.d); return `${P.dm(p.d)}<div class="small ${n <= 1 ? "down" : "muted"}">${n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias"}</div>`; } },
+          { h: "Item", f: p => `${P.esc(p.item)}<div class="muted small">${P.esc(p.cat)} · ${P.esc(p.acao)}</div>` },
+          { h: "", f: p => p.ver === "V" ? '<span class="pill good">verificado</span>' : '<span class="pill warn">não verificado</span>' }
+        ], { empty: "Nenhum prazo pela frente." })}</section>
+        <section class="card"><h2>Ofertas de ingressos</h2><div class="list">${M.ofertas.map(o => `<div class="item"><div class="t">${P.esc(o.parque)} ${o.ver === "V" ? '<span class="pill good">verificado</span>' : '<span class="pill warn">não verificado</span>'}</div>
+          <div class="m">${P.esc(o.onde)}${o.ate ? " · comprar até " + P.dmy(o.ate) : ""}</div>
+          <p>${P.esc(o.ing)}${o.usd ? ` · <b>US$ ${P.fmt(o.usd, 2)}</b>/adulto` : ""}${o.brl ? ` · <b>${P.brl(o.brl)}</b>` : ""}</p>
+          <div class="m">${P.esc(o.cupom || "")} ${link(o.link)}</div></div>`).join("")}</div></section>`;
+    }
+
+    function historico(el) {
+      const dests = {}; M.alertas.forEach(a => { const k = a.dest; (dests[k] = dests[k] || []).push(a); });
+      const keys = Object.keys(dests).sort((a, b) => dests[b].length - dests[a].length);
+      let sel = sessionStorage.getItem("via_dest"); if (!dests[sel]) sel = keys[0];
+      const pts = (dests[sel] || []).filter(a => a.d).slice().sort((a, b) => a.d - b.d);
+      el.innerHTML = `<section class="card"><div class="filters"><label>Destino <select id="ds">${keys.map(k => `<option ${k === sel ? "selected" : ""}>${P.esc(k)}</option>`).join("")}</select></label></div>
+        <h2>${P.esc(sel || "")}</h2><p class="sub">${pts.length} alertas · custo de emitir com milhas (pelo seu CPM) × preço pagante, ida e volta, 1 pessoa.</p><div id="hc"></div>
+        <details class="tbl"><summary>Ver alertas</summary>${P.table(pts.slice().reverse(), [
+          { h: "Data", f: a => P.dm(a.d) }, { h: "Programa", f: a => P.esc(a.prog) },
+          { h: "Milhas", n: 1, f: a => P.brl(a.custo) }, { h: "Pagante", n: 1, f: a => P.brl(a.pag) }])}</details></section>
+        <section class="card"><h2>Melhor preço já visto por destino</h2>${P.table(keys.map(k => {
+          const b = dests[k].filter(a => a.custo).reduce((m, a) => (!m || Math.min(a.custo, a.pag || 1e12) < Math.min(m.custo, m.pag || 1e12)) ? a : m, null);
+          return { k, n: dests[k].length, b };
+        }).filter(x => x.b).slice(0, 40), [
+          { h: "Destino", f: x => P.esc(x.k) }, { h: "Alertas", n: 1, f: x => x.n },
+          { h: "Melhor", n: 1, f: x => P.brl(Math.min(x.b.custo, x.b.pag || 1e12)) }, { h: "Quando", f: x => `${P.dm(x.b.d)}<div class="muted small">${P.esc(x.b.prog)}</div>` }
+        ])}</section>`;
+      el.querySelector("#ds").onchange = e => { sessionStorage.setItem("via_dest", e.target.value); historico(el); };
+      P.lineChart(el.querySelector("#hc"), [
+        { name: "Com milhas (R$)", color: "var(--series-1)", points: pts.map(a => ({ x: a.d, y: a.custo })) },
+        { name: "Pagante (R$)", color: "var(--series-2)", points: pts.map(a => ({ x: a.d, y: a.pag })) }
+      ], { tipFmt: v => P.brl(v), zero: true, label: "Preços por destino" });
+    }
+  }
+
+  P.start({ id: "viagens", title: "Viagens & Milhas", load, render });
+})();

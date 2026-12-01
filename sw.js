@@ -1,0 +1,21 @@
+/* Service worker: guarda só os arquivos do app (código, estilos, ícones) para abrir rápido e offline.
+   Nunca guarda respostas do Google (dados das planilhas ou login). */
+const VERSION = "paineis-v1";
+const SHELL = ["./", "launcher.js", "app.css", "config.js", "core.js", "manifest.webmanifest",
+  "financeiro/", "financeiro/manifest.webmanifest", "modules/financeiro.js",
+  "mercado/", "mercado/manifest.webmanifest", "modules/mercado.js",
+  "viagens/", "viagens/manifest.webmanifest", "modules/viagens.js",
+  "icons/financeiro-192.png", "icons/mercado-192.png", "icons/viagens-192.png", "icons/paineis-192.png"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return; // Google: sempre rede, nunca cache
+  // Rede primeiro (pega versões novas); cache só se estiver sem internet.
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); }
+    return r;
+  }).catch(() => caches.match(e.request)));
+});

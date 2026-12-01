@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://sheets.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111111">
+<title>Painéis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/paineis-192.png">
+<link rel="apple-touch-icon" href="icons/paineis-apple-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <h1 style="font-size:22px;margin:20px 0 4px">Painéis</h1>
+  <p class="muted" style="margin:0">Escolha um painel. Cada um pode virar um ícone próprio na tela inicial.</p>
+  <div class="apps">
+    <a class="app" href="financeiro/"><img src="icons/financeiro-192.png" alt=""><div><b>Painel Financeiro</b><span>Gastos, renda, patrimônio e metas</span></div></a>
+    <a class="app" href="mercado/"><img src="icons/mercado-192.png" alt=""><div><b>Radar de Mercado</b><span>Indicadores e resumo do Pablo Spyer</span></div></a>
+    <a class="app" href="viagens/"><img src="icons/viagens-192.png" alt=""><div><b>Viagens &amp; Milhas</b><span>Próximas viagens, milhas e Orlando</span></div></a>
+  </div>
+  <section class="card" style="margin-top:18px">
+    <h2>Como colocar cada painel na tela inicial (Android, Chrome)</h2>
+    <ol class="steps">
+      <li>Abra o painel desejado aqui em cima.</li>
+      <li>No menu ⋮ do Chrome, toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b> → <b>Instalar</b>).</li>
+      <li>Repita para os outros dois. Cada um ganha o seu ícone.</li>
+    </ol>
+    <p class="muted small">Os dados são lidos direto das suas planilhas do Google, só para leitura, com o seu login. Nada fica guardado no GitHub.</p>
+  </section>
+</main>
+<script src="launcher.js"></script>
+</body>
+</html>
