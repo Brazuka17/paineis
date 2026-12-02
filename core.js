@@ -339,14 +339,25 @@
         <button class="icon" id="btnRefresh" aria-label="Atualizar">↻</button>
         <button class="icon" id="btnMenu" aria-label="Sair">Sair</button>
       </div>${P.aiLinks()}</header>
-      <main><div id="status"></div><div id="root"></div></main>`;
+      <main><div id="fresh" class="fresh" hidden><span id="freshTxt" aria-live="polite"></span><button class="small" id="btnFresh">↻ Atualizar agora</button></div><div id="status"></div><div id="root"></div></main>`;
     const $status = document.getElementById("status"), $root = document.getElementById("root"), $meta = document.getElementById("meta");
     document.getElementById("btnMenu").onclick = () => { if (confirmLogout()) P.logout(); };
     function confirmLogout() { return window.confirm("Sair da conta Google e apagar os dados guardados neste aparelho?"); }
 
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
+    const $fresh = document.getElementById("fresh"), $freshTxt = document.getElementById("freshTxt"), $btnFresh = document.getElementById("btnFresh");
+    // Idade da última leitura; alerta depois de 30 min ou se as viagens vieram da aba importada (viagDireto === false)
+    const idade = () => {
+      if (!cached) return;
+      const min = Math.max(0, Math.floor((Date.now() - cached.when) / 60000)), aba = !!cached.data && cached.data.viagDireto === false;
+      const txt = min < 1 ? "agora" : min < 60 ? "há " + min + " min" : min < 1440 ? "há " + Math.floor(min / 60) + " h" : "há " + Math.floor(min / 1440) + (min < 2880 ? " dia" : " dias");
+      $freshTxt.textContent = "Planilhas lidas " + txt + (aba ? ". Viagens vieram da cópia do Painel e podem estar atrasadas" : "");
+      $fresh.classList.toggle("velho", min >= 30 || aba); $fresh.hidden = false;
+    };
+    setInterval(idade, 30000);
     const show = (data, when, fromCache) => {
+      idade();
       $meta.textContent = (fromCache ? "Guardado " : "Atualizado ") + new Date(when).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
       try { mod.render(data, $root); } catch (e) { console.error(e); $root.innerHTML = `<div class="banner err"><p>Erro ao montar o painel: ${P.esc(e.message)}</p></div>`; }
     };
@@ -362,7 +373,7 @@
         loginBanner(cached ? "Mostrando os dados guardados. Entre para atualizar." : "Entre com a sua conta Google para carregar o painel. O acesso é só de leitura.");
         return;
       }
-      const btn = document.getElementById("btnRefresh"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+      const btn = document.getElementById("btnRefresh"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; $btnFresh.disabled = true; $btnFresh.textContent = "Atualizando…";
       try {
         const data = await mod.load();
         const when = Date.now();
@@ -377,9 +388,17 @@
           $status.innerHTML = `<div class="banner err"><p>Não consegui ler as planilhas: ${P.esc(e.message)}</p><button id="btnRetry">Tentar de novo</button></div>`;
           document.getElementById("btnRetry").onclick = refresh;
         }
-      } finally { btn.disabled = false; btn.textContent = "↻"; }
+      } finally { btn.disabled = false; btn.textContent = "↻"; $btnFresh.disabled = false; $btnFresh.textContent = "↻ Atualizar agora"; }
     }
     document.getElementById("btnRefresh").onclick = refresh;
+    // Um toque só: se o acesso de 1 hora venceu, já abre o login e depois atualiza
+    $btnFresh.onclick = async () => {
+      if (!P.getToken()) {
+        try { await P.login(); $status.innerHTML = ""; }
+        catch (e) { loginBanner("Não consegui renovar o acesso: " + e.message); return; }
+      }
+      refresh();
+    };
     if (cached) show(cached.data, cached.when, true);
     else $root.innerHTML = '<p class="empty" style="margin-top:20px">Nenhum dado carregado ainda.</p>';
     refresh();
