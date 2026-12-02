@@ -5,12 +5,12 @@
   const EXCL = ["Transferências internas", "Investimentos e reservas"];
 
   async function load() {
-    const [[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto] = await Promise.all([P.batchGet(ID, [
+    const [[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto, falta] = await Promise.all([P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
       "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300", "Vencimentos!A1:J200", "'Cartões App'!A1:P8000"
-    ]), P.tripRows()]);
+    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(() => null)]);
     // Viagens direto do Planejamento, igual ao app de Viagens; a aba importada só entra se a leitura direta falhar
-    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart };
+    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart, falta };
   }
 
   function model(raw) {
@@ -53,7 +53,16 @@
     const cartCat = cr.map(r => ({ x: P.date(r[0]), cat: r[1] || "Outros", v: P.num(r[2]) })).filter(r => r.x && r.v !== null);
     const cartRank = cr.map(r => ({ ano: P.num(r[4]), est: r[5] || "", v: P.num(r[6]), n: P.num(r[7]) })).filter(r => r.ano && r.est && r.v !== null);
     const cartParc = cr.map(r => ({ cartao: r[9] || "", x: P.date(r[10]), est: r[11] || "", parc: r[12] || "", v: P.num(r[13]), rest: P.num(r[14]), tot: P.num(r[15]) })).filter(r => r.cartao && r.x && r.rest > 0);
-    return { months, renda, pat, metas, viag, reservas, resHdr, bench, posm, venc, cartCat, cartRank, cartParc };
+    // Dados faltando: lista da aba "Dados Faltando" + meses fechados sem aba de gastos ou sem saldo
+    const hoje = new Date(), fechado = hoje.getFullYear() * 12 + hoje.getMonth() - 1;
+    const nome = k => P.MES[k % 12] + "/" + String(Math.floor(k / 12)).slice(2);
+    const falta = (raw.falta || []).slice(1).map(r => ({ x: P.date(r[0]), dado: r[1] || "", obs: r[2] || "" })).filter(r => r.x && r.dado)
+      .map(r => ({ key: r.x.getFullYear() * 12 + r.x.getMonth(), dado: r.dado, obs: r.obs, cartao: true }));
+    const ultG = Math.max(...months.filter(m => m.total).map(m => m.key));
+    if (isFinite(ultG)) for (let k = ultG + 1; k <= fechado; k++) falta.push({ key: k, dado: "Aba de gastos de " + nome(k), obs: "Sem lançamentos" });
+    const ultP = posm.length ? posm[posm.length - 1].x : null, faltaPat = [];
+    if (ultP) for (let k = ultP.getFullYear() * 12 + ultP.getMonth() + 1; k <= fechado; k++) faltaPat.push({ key: k, dado: "Saldos de " + nome(k), obs: "" });
+    return { falta, faltaPat, faltaErro: raw.falta === null || raw.falta === undefined, months, renda, pat, metas, viag, reservas, resHdr, bench, posm, venc, cartCat, cartRank, cartParc };
   }
 
   const sum = a => a.reduce((s, v) => s + (v || 0), 0);
@@ -61,6 +70,11 @@
 
   function render(raw, root) {
     const M = model(raw);
+    const ast = (y, m, so) => M.falta.some(f => f.key === y * 12 + m && (!so || f.cartao)) ? "*" : "";
+    const astAno = (y, so) => M.falta.some(f => Math.floor(f.key / 12) === y && (!so || f.cartao)) ? "*" : "";
+    const rodape = l => (l.length ? `<section class="card"><p class="small"><b>* Dado zerado: precisamos verificar estas informações.</b></p>${l.slice().sort((a, b) => a.key - b.key).map(f => `<p class="muted small">* ${P.MES[f.key % 12]}/${Math.floor(f.key / 12)}: ${P.esc(f.dado)}${f.obs ? ". " + P.esc(f.obs) : ""}.</p>`).join("")}</section>` : "")
+      + (M.faltaErro ? '<p class="muted small">Não consegui ler a aba "Dados Faltando": pode haver dado faltando sem asterisco.</p>' : "");
+    const faltaAno = (y, so) => M.falta.filter(f => Math.floor(f.key / 12) === y && (!so || f.cartao));
     const years = [...new Set(M.months.filter(m => m.total).map(m => m.y))].sort((a, b) => b - a);
     let year = +(sessionStorage.getItem("fin_year") || years[0]);
     if (!years.includes(year)) year = years[0];
@@ -98,7 +112,7 @@
       el.innerHTML = `
         <section class="card"><h2>${year}</h2><p class="sub">Gastos de consumo, sem transferências internas e aplicações. ${s.n} ${s.n === 1 ? "mês" : "meses"} com lançamentos.</p>
           <div class="tiles">
-            <div class="tile"><div class="k">Gasto no ano</div><div class="v">${P.brlK(s.gasto)}</div></div>
+            <div class="tile"><div class="k">Gasto no ano${astAno(year)}</div><div class="v">${P.brlK(s.gasto)}</div></div>
             <div class="tile"><div class="k">Média mensal</div><div class="v">${P.brlK(s.media)}</div>
               <div class="d ${varMedia > 0 ? "down" : "up"}">${varMedia === null ? "" : P.arrow(varMedia) + " " + P.pct(Math.abs(varMedia)) + " vs " + (year - 1)}</div></div>
             <div class="tile"><div class="k">Salários no período</div><div class="v">${P.brlK(s.sal)}</div><div class="d">Renda total ${P.brlK(s.rendaTot)}</div></div>
@@ -108,9 +122,9 @@
               <div class="d">${patPrev ? P.pct(patLast.total / patPrev.total - 1, 0, true) + " no ano" : ""}</div></div>
           </div></section>
         <section class="card"><h2>Gastos por mês</h2><p class="sub">Linha tracejada: média mensal de ${year - 1}${p.media ? " (" + P.brlK(p.media) + ")" : ""}.</p><div id="c1"></div></section>
-        <section class="card"><h2>Salários × gastos no ano</h2><p class="sub">Por mês.</p><div id="c2"></div></section>`;
+        <section class="card"><h2>Salários × gastos no ano</h2><p class="sub">Por mês.</p><div id="c2"></div></section>${rodape(faltaAno(year))}`;
       yearSel(el, () => geral(el));
-      const bars = P.MES.map((lab, m) => { const x = s.ms.find(q => q.m === m); return { label: lab, value: x ? x.total : null, tip: lab + "/" + year }; });
+      const bars = P.MES.map((lab, m) => { const x = s.ms.find(q => q.m === m); return { label: lab + ast(year, m), value: x ? x.total : null, tip: lab + "/" + year + (ast(year, m) ? "* (dado a verificar)" : "") }; });
       P.barChart(el.querySelector("#c1"), bars, { tipFmt: v => P.brl(v), label: "Gastos por mês", ref: p.media || undefined });
       const r = M.renda.filter(x => x.y === year);
       P.lineChart(el.querySelector("#c2"), [
@@ -139,8 +153,8 @@
           <div title="meta" style="position:absolute;left:${mk}%;top:-3px;bottom:-3px;width:2px;background:var(--text-primary)"></div>
           ${isCur ? `<div title="ritmo do mês" style="position:absolute;left:${ft}%;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--text-secondary)"></div>` : ""}</div>`;
       };
-      el.innerHTML = `<div class="filters"><label>Mês <select id="ms">${ms.map(x => `<option value="${x.key}" ${x.key === key ? "selected" : ""}>${P.MES[x.m]}/${x.y}</option>`).join("")}</select></label></div>
-        <section class="card"><h2>${P.MES[m.m]}/${m.y} × meta mensal 2027</h2>
+      el.innerHTML = `<div class="filters"><label>Mês <select id="ms">${ms.map(x => `<option value="${x.key}" ${x.key === key ? "selected" : ""}>${P.MES[x.m]}/${x.y}${ast(x.y, x.m)}</option>`).join("")}</select></label></div>
+        <section class="card"><h2>${P.MES[m.m]}/${m.y}${ast(m.y, m.m)} × meta mensal 2027</h2>
           <p class="sub">${isCur ? `Mês em andamento: dia ${now.getDate()} de ${diasMes}. A linha tracejada é onde o gasto deveria estar hoje.` : "Mês fechado. Último mês com lançamentos na planilha: " + P.MES[ms[0].m] + "/" + ms[0].y + "."}</p>
           <div class="tiles">
             <div class="tile"><div class="k">Gasto nas categorias com meta</div><div class="v ${totGasto > totMeta * frac ? "down" : "up"}">${P.brlK(totGasto)}</div><div class="d">meta ${P.brlK(totMeta)} · ${P.pct(totMeta ? totGasto / totMeta : 0, 0)}</div></div>
@@ -150,7 +164,7 @@
           ${rows.sort((a, b) => b.gasto / (b.meta || 1) - a.gasto / (a.meta || 1)).map(r => `<div style="margin:10px 0">
             <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${P.esc(r.cat)}</span>
             <span style="font-variant-numeric:tabular-nums">${P.brl(r.gasto)} <span class="muted">/ ${P.brl(r.meta)}</span> · <b class="${r.gasto > r.meta * frac ? "down" : "up"}">${P.pct(r.meta ? r.gasto / r.meta : 0, 0)}</b></span></div>${bar(r.gasto, r.meta)}</div>`).join("")}
-        </section><p class="muted small">Metas da aba "Metas 2027". O mês só aparece quando a planilha de gastos tem lançamentos dele.</p>`;
+        </section><p class="muted small">Metas da aba "Metas 2027". O mês só aparece quando a planilha de gastos tem lançamentos dele.</p>${rodape(M.falta.filter(f => f.key === m.key || f.key > ms[0].key))}`;
       el.querySelector("#ms").onchange = e => { sessionStorage.setItem("fin_mes", e.target.value); metaMes(el); };
     }
 
@@ -161,7 +175,7 @@
       const rows = Object.entries(cats).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
       const metaMap = Object.fromEntries(M.metas.map(m => [m.cat, m]));
       el.innerHTML = `
-        <section class="card"><h2>Onde foi o dinheiro em ${year}</h2><p class="sub">Total do ano por categoria.</p><div id="hb"></div></section>
+        <section class="card"><h2>Onde foi o dinheiro em ${year}${astAno(year)}</h2><p class="sub">Total do ano por categoria.</p><div id="hb"></div></section>
         <section class="card"><h2>Média mensal × meta 2027</h2><p class="sub">Metas da aba "Metas 2027" (corte definido por você na coluna C).</p>
           ${P.table(rows.filter(([k]) => metaMap[k]), [
             { h: "Categoria", f: ([k]) => P.esc(k) },
@@ -169,7 +183,7 @@
             { h: "Meta/mês", n: 1, f: ([k]) => P.brl(metaMap[k].meta) },
             { h: "Status", f: ([k, v]) => { const ok = v / s.n <= metaMap[k].meta; return `<span class="pill ${ok ? "good" : "bad"}">${ok ? "● dentro" : "▲ acima"}</span>`; } }
           ])}
-        </section>`;
+        </section>${rodape(faltaAno(year))}`;
       yearSel(el, () => categorias(el));
       P.hbars(el.querySelector("#hb"), rows.map(([k, v]) => ({ label: k, value: v, note: P.pct(v / s.gasto, 0) })));
     }
@@ -178,7 +192,7 @@
       const last = M.pat[M.pat.length - 1];
       const rl = M.reservas.filter(r => r.t);
       const PM = M.posm, pmL = PM[PM.length - 1], pmR = PM.filter(r => r.rm !== null);
-      const rentCard = `<section class="card"><h2>Rentabilidade da carteira (mês a mês)</h2>
+      const rentCard = `<section class="card"><h2>Rentabilidade da carteira (mês a mês)${M.faltaPat.length ? "*" : ""}</h2>
         <p class="sub">Aba "Posição Mensal": saldo de cada aplicação no fim do mês e aportes/resgates. Retorno pelo método de Dietz (desconta o dinheiro que entrou e saiu), comparado com CDI e IPCA.</p>
         ${pmR.length ? `<div class="tiles">
           <div class="tile"><div class="k">Rentab. acumulada</div><div class="v">${P.pct(pmR[pmR.length - 1].ra, 2, true)}</div><div class="d">desde ${P.MES[PM[0].x.getMonth()]}/${String(PM[0].x.getFullYear()).slice(2)}</div></div>
@@ -210,7 +224,7 @@
           <div class="filters"><label>Base (índice 100 no fim de) <select id="bb">${M.pat.slice(0, -1).map(p => `<option>${p.ano}</option>`).join("")}</select></label></div>
           <p class="sub">S&P 500 convertido para reais (inclui o câmbio). Atenção: a linha do patrimônio inclui aportes e resgates, então mede crescimento do patrimônio, não rentabilidade da carteira.</p>
           <div id="bx"></div><div id="btab"></div></section>` : ""}
-        ${rl.length ? `<section class="card"><h2>Reservas dos filhos</h2><p class="sub">${P.esc(M.resHdr[1] || "")} e ${P.esc(M.resHdr[2] || "")}, mês a mês.</p><div id="res"></div></section>` : ""}`;
+        ${rl.length ? `<section class="card"><h2>Reservas dos filhos</h2><p class="sub">${P.esc(M.resHdr[1] || "")} e ${P.esc(M.resHdr[2] || "")}, mês a mês.</p><div id="res"></div></section>` : ""}${rodape(M.faltaPat)}`;
       if (pmR.length) {
         const base = PM.indexOf(pmR[0]) > 0 ? PM[PM.indexOf(pmR[0]) - 1].x : pmR[0].x;
         const ser = (f) => [{ x: base, y: 100 }].concat(pmR.filter(r => f(r) !== null).map(r => ({ x: r.x, y: 100 * (1 + f(r)) })));
@@ -279,12 +293,12 @@
       const totParc = sum(M.cartParc.map(p => p.tot));
       const ultFat = M.cartParc.length ? M.cartParc[0].x : null;
       el.innerHTML = `
-        <section class="card"><h2>Cartões em ${yc}</h2><p class="sub">${P.brl(tot)} em faturas detalhadas · ${meses.length} ${meses.length === 1 ? "mês" : "meses"} · fatura entra no mês anterior ao vencimento</p>
+        <section class="card"><h2>Cartões em ${yc}${astAno(yc, 1)}</h2><p class="sub">${P.brl(tot)} em faturas detalhadas · ${meses.length} ${meses.length === 1 ? "mês" : "meses"} · fatura entra no mês anterior ao vencimento</p>
           <div id="cm"></div></section>
         <section class="card"><h2>Por categoria (${yc})</h2><div id="cc"></div>
           <details class="tbl"><summary>Ver mês a mês</summary>${P.table(cats, [
             { h: "Categoria", f: c => P.esc(c) },
-            ...meses.map(m => ({ h: P.MES[m], n: 1, f: c => { const v = cel(m, c); return v ? P.brlK(v) : "—"; } })),
+            ...meses.map(m => ({ h: P.MES[m] + ast(yc, m, 1), n: 1, f: c => { const v = cel(m, c); return v ? P.brlK(v) : "—"; } })),
             { h: "Total", n: 1, f: c => P.brlK(porCat[c]) }
           ])}</details></section>
         <section class="card"><h2>Onde mais gastamos (${yc})</h2><p class="sub">Top 15 estabelecimentos, sem tarifas e ajustes.</p>
@@ -304,9 +318,9 @@
             { h: "Valor", n: 1, f: p => P.brl(p.v, 2) },
             { h: "Faltam", n: 1, f: p => p.rest },
             { h: "Restante", n: 1, f: p => P.brl(p.tot, 2) }
-          ], { empty: "Nenhuma compra parcelada em aberto." })}</section>`;
+          ], { empty: "Nenhuma compra parcelada em aberto." })}</section>${rodape(faltaAno(yc, 1))}`;
       yearSel(el, () => cartoes(el));
-      P.barChart(el.querySelector("#cm"), meses.map(m => ({ label: P.MES[m], value: sum(cy.filter(r => r.x.getMonth() === m).map(r => r.v)) })), { tipFmt: v => P.brl(v), color: "var(--series-1)" });
+      P.barChart(el.querySelector("#cm"), meses.map(m => ({ label: P.MES[m] + ast(yc, m, 1), value: sum(cy.filter(r => r.x.getMonth() === m).map(r => r.v)) })), { tipFmt: v => P.brl(v), color: "var(--series-1)" });
       P.hbars(el.querySelector("#cc"), cats.map(c => ({ label: c, value: porCat[c], note: tot ? P.pct(porCat[c] / tot, 0) : "" })), { color: "var(--series-1)" });
       if (projArr.length) P.barChart(el.querySelector("#cp"), projArr.map(p => ({ label: P.MES[p.x.getMonth()] + "/" + String(p.x.getFullYear()).slice(2), value: p.v })), { tipFmt: v => P.brl(v), color: "var(--series-2)", height: 160 });
     }
@@ -339,13 +353,13 @@
       el.innerHTML = `
         <section class="card"><h2>Gastos × salários desde ${anos[0]}</h2><p class="sub">Média móvel de 12 meses, para tirar o ruído de mês a mês.</p><div id="h1"></div></section>
         <section class="card"><h2>Ano a ano</h2>${P.table(anos.slice().reverse(), [
-          { h: "Ano", f: y => y },
+          { h: "Ano", f: y => y + astAno(y) },
           { h: "Gasto", n: 1, f: y => P.brlK(yearStats(y).gasto) },
           { h: "Média/mês", n: 1, f: y => P.brlK(yearStats(y).media) },
           { h: "Salários", n: 1, f: y => P.brlK(yearStats(y).sal) },
           { h: "Sal. − gasto", n: 1, f: y => { const s = yearStats(y); return s.sal ? `<span class="${s.sal - s.gasto < 0 ? "down" : "up"}">${P.brlK(s.sal - s.gasto)}</span>` : "—"; } },
           { h: "Patrimônio", n: 1, f: y => { const p = M.pat.find(q => q.ano === y); return p ? P.brlK(p.total) : "—"; } }
-        ])}<p class="muted small">Ano corrente parcial (só meses com lançamento).</p></section>`;
+        ])}<p class="muted small">Ano corrente parcial (só meses com lançamento).</p></section>${rodape(M.falta)}`;
       P.lineChart(el.querySelector("#h1"), [
         { name: "Salários (12m)", color: "var(--series-1)", points: roll(rs, r => r.salario) },
         { name: "Gastos (12m)", color: "var(--series-2)", points: roll(ms, m => m.total) }
