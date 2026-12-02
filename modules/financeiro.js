@@ -320,16 +320,9 @@
         <section class="card"><h2>Custo das viagens por ano</h2><p class="sub">Aba "Viagens" da planilha.</p><div id="va"></div></section>
         <section class="card"><h2>Viagens de ${year}</h2><p class="sub">${Object.keys(porViagem).length} viagens · ${P.brl(tot)}</p>
           ${Object.keys(porViagem).length ? Object.entries(porViagem).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
-            const itens = vy.filter(x => x.viagem === k && x.valor);
-            return `<details class="tbl"><summary style="display:flex;justify-content:space-between;gap:12px;cursor:pointer"><span>${P.esc(k)}</span><b style="font-variant-numeric:tabular-nums">${P.brl(v)}</b></summary>
-              ${P.table(itens.sort((a, b) => b.valor - a.valor), [
-                { h: "Item", f: x => P.esc(x.det) },
-                { h: "Tipo", f: x => P.esc(x.tipo) },
-                { h: "Valor", n: 1, f: x => P.brl(x.valor) },
-                { h: "%", n: 1, f: x => v ? P.pct(x.valor / v, 0) : "—" }
-              ], { empty: "Sem itens com valor." })}</details>`;
+            return `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)"><span>${P.esc(k)}</span><b style="font-variant-numeric:tabular-nums">${P.brl(v)}</b></div>`;
           }).join("") : '<p class="empty">Sem viagens lançadas no ano.</p>'}
-          <p class="muted small">Toque na viagem para ver passagem, hospedagem e os demais itens.</p></section>
+          <p class="muted small">Detalhe dos gastos: <a href="../viagens/">Viagens &amp; Milhas</a>. Viagens concluídas em "Histórico de viagens", futuras em "Próximas viagens".</p></section>
         <section class="card"><h2>Por tipo de gasto (${year})</h2><div id="vt"></div></section>`;
       yearSel(el, () => viagens(el));
       P.barChart(el.querySelector("#va"), anos.map(a => ({ label: String(a), value: sum(M.viag.filter(v => v.ano === a).map(v => v.valor)) })), { tipFmt: v => P.brl(v), color: "var(--series-2)", highlight: anos.indexOf(year) >= 0 ? anos.indexOf(year) : undefined });

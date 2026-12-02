@@ -1,4 +1,4 @@
-/* Módulo Radar de Viagens & Milhas — lê "Planejamento de Viagem", "Base Histórica de Passagens" e "Ingressos Orlando 2027". */
+/* Módulo Radar de Viagens & Milhas — lê "Planejamento de Viagem", "Base Histórica de Passagens" e a aba "Viagens" do Painel Financeiro. */
 (function () {
   // "11.900 Pontos Azul + R$ 98,44" -> 11900 ; número puro -> ele mesmo
   const ptsDe = v => { if (typeof v === "number") return v; const m = String(v || "").match(/([\d.]+)\s*(pontos|pts|milhas)/i); return m ? +m[1].replace(/\./g, "") : null; };
@@ -15,12 +15,13 @@
     const now = new Date(), nowKey = now.getFullYear() * 12 + now.getMonth();
     const titles = (await P.sheetTitles(S.planejamento)).map(parseTitle).filter(Boolean);
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
-    const [tripVals, pass, orl] = await Promise.all([
+    const [tripVals, pass, fin] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
       P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40", "Bonus_Tempo_Clube!A1:H500"]),
-      P.batchGet(S.orlando, ["Ofertas!A1:M200", "Prazos!A1:E500"])
+      // Sem acesso a esta planilha, o resto do app continua funcionando
+      P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError) throw e; return null; })
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], ofertas: orl[0], prazos: orl[1], pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, pastCount: titles.length - up.length };
   }
 
   function model(raw) {
@@ -41,8 +42,9 @@
     const promos = raw.promos.slice(1).filter(r => r[3]).map(r => ({ d: P.date(r[1]), fonte: r[2], prog: r[3], tipo: r[4], oferta: r[5], val: r[6], cpm: r[7], rec: String(r[8] || ""), det: r[9], link: r[10] }))
       .sort((a, b) => (b.d || 0) - (a.d || 0));
     const cpm = raw.cpm.slice(1).filter(r => r[0]).map(r => ({ prog: r[0], base: P.num(r[1]), hist: r[2], cartoes: r[5] }));
-    const ofertas = raw.ofertas.slice(1).filter(r => r[0]).map(r => ({ parque: r[1], ing: r[2], onde: r[3], usd: P.num(r[4]), brl: P.num(r[5]), dias: r[6], datas: r[8], cupom: r[9], ate: P.date(r[10]), ver: r[11], link: r[12] }));
-    const prazos = raw.prazos.slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), cat: r[1], item: r[2], acao: r[3], ver: r[4] }));
+    const nowK = new Date().getFullYear() * 12 + new Date().getMonth();
+    // Só viagens de meses já encerrados: as do mês atual em diante ficam em "Próximas viagens"
+    const feitas = (raw.viagens || []).slice(1).filter(r => r[0] && P.num(r[1]) && P.num(r[2])).map(r => ({ viagem: r[0], ano: P.num(r[1]), mes: P.num(r[2]), det: r[3] || "", valor: P.num(r[4]) || 0, tipo: r[5] || "Outros" })).filter(v => v.ano * 12 + v.mes - 1 < nowK);
     const saldos = (raw.saldos || []).slice(1).filter(r => r[0]).map(r => {
       const saldo = P.num(r[2]), cpmv = P.num(r[5]);
       return { prog: r[0], tit: r[1] || "", saldo, venc: P.date(r[3]), aVencer: P.num(r[4]), cpm: cpmv,
@@ -52,7 +54,7 @@
     const histSaldos = (raw.histSaldos || []).slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], tit: r[2], saldo: P.num(r[3]) })).filter(h => h.d && h.saldo !== null);
     const clubes = (raw.clubes || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ tit: r[0], prog: r[1], clube: r[2] || "", mod: r[3] || "", ini: P.date(r[4]), desde: P.date(r[5]), renov: r[6] || "", renovD: (() => { const d0 = P.date(r[6]); if (d0) return d0; const b = P.date(r[5]) || P.date(r[4]); if (!b) return null; const h = new Date(new Date().toDateString()); let d = new Date(h.getFullYear(), b.getMonth(), b.getDate()); if (d < h) d = new Date(h.getFullYear() + 1, b.getMonth(), b.getDate()); return d; })(), meses: P.num(r[7]), bonus: r[8] || "", prox: P.date(r[9]), proxTxt: r[9] || "", sit: r[10] || "", fonte: r[11] || "", obs: r[12] || "" }));
     const bonusTempo = (raw.bonusTempo || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ ano: +r[0], tit: r[1], d: P.date(r[2]), op: r[3] || "", base: P.num(r[4]), pct: r[5] || "", bonus: P.num(r[6]) || 0, fonte: r[7] || "" }));
-    return { trips, alertas, promos, cpm, ofertas, prazos, saldos, histSaldos, clubes, bonusTempo };
+    return { trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo };
   }
 
   const recPill = r => {
@@ -85,6 +87,11 @@
     if (n <= 90) return `<span class="pill warn">renova em ${n} dias (${dt}): faltam 3 meses para decidir</span>`;
     return `<span class="pill good">completa 1 ano / renova em ${dt} (${n} dias)</span>`; };
   const tempo = m => { const a = Math.floor(m / 12), r = m % 12; return [a ? a + (a > 1 ? " anos" : " ano") : "", r ? r + (r > 1 ? " meses" : " mês") : ""].filter(Boolean).join(" e ") || "menos de 1 mês"; };
+  // Texto longo vira "Saiba mais"; avisos importantes ficam sempre visíveis
+  const IMPORTANTE = /aten[çc][ãa]o|confirmar|conferir|pendente|venc|cancel|prazo|urgente|⚠/i;
+  const saiba = (txt, cls = "m") => { const s = String(txt || "").trim(); if (!s) return "";
+    if (IMPORTANTE.test(s.replace(/n[ãa]o vence[m]?/gi, ""))) return `<div class="${cls} aviso">${P.esc(s)}</div>`;
+    return s.length <= 70 ? `<div class="${cls}">${P.esc(s)}</div>` : `<details class="mais"><summary>Saiba mais</summary><div class="${cls}">${P.esc(s)}</div></details>`; };
   const days = d => d ? Math.round((d - new Date(new Date().toDateString())) / 86400000) : null;
 
   // "Mar/2027 a Jun/2027" -> {ini, fim}
@@ -133,10 +140,11 @@
     const M = model(raw);
     P.tabs(root, [
       { id: "pts", label: "Pontos", render: el => pontos(el) },
+      { id: "clubes", label: "Clubes", render: el => clubes(el) },
+      { id: "calc", label: "Calculadora", render: el => calculadora(el) },
       { id: "prox", label: "Próximas viagens", render: el => proximas(el) },
       { id: "opp", label: "Oportunidades", render: el => oportunidades(el) },
-      { id: "orl", label: "Orlando 2027", render: el => orlando(el) },
-      { id: "hist", label: "Histórico de preços", render: el => historico(el) }
+      { id: "feitas", label: "Histórico de viagens", render: el => viagensFeitas(el) }
     ], "via");
 
     function pontos(el) {
@@ -155,43 +163,98 @@
       };
       const famK = x => /esfera/i.test(x.prog) ? "Esfera" : /livelo/i.test(x.prog) ? "Livelo" : /azul/i.test(x.prog) ? "Azul Fidelidade" : /latam/i.test(x.prog) ? "LATAM Pass" : /avios|iberia|qatar|finnair|british/i.test(x.prog) ? "Avios" : x.prog;
       const porProg = {}; S.forEach(x => { if (x.saldo !== null) porProg[famK(x)] = (porProg[famK(x)] || 0) + x.valor; });
-      el.innerHTML = `<section class="card"><div style="display:flex;align-items:center;margin-bottom:8px"><span class="small muted">Todos os programas</span>${atualizar("todos os saldos, validades, milheiros, clubes e bônus por tempo de clube (todas as abas de pontos)")}</div><div class="tiles">
+      const FAM = ["Esfera", "Livelo", "Azul Fidelidade", "LATAM Pass", "Avios"];
+      const grupos = []; S.forEach(x => { const f = famK(x); let g = grupos.find(g => g.f === f); if (!g) grupos.push(g = { f, xs: [] }); g.xs.push(x); });
+      const ord = f => { const i = FAM.indexOf(f); return i < 0 ? 99 : i; };
+      grupos.sort((a, b) => ord(a.f) - ord(b.f));
+      const conta = (x, f) => `<div class="item"><div class="t">${P.esc(f === "Avios" ? x.prog.replace(/\s*\(Avios\)/i, "") : x.tit)} <span class="muted small">${f === "Avios" ? P.esc(x.tit) : ""}</span></div>
+            <div class="m">${x.saldo === null ? '<span class="pill warn">saldo a informar</span>' : `<b style="color:var(--text-primary)">${P.fmt(x.saldo)} pts</b> · ${P.brl(x.valor)}`} · ${vencPill(x)}${x.aVencer ? " · " + P.fmt(x.aVencer) + " pts a vencer" : ""}</div>
+            <div class="m">${x.atual ? "Atualizado " + P.dmy(x.atual) + (days(x.atual) < -30 ? ' <span class="pill warn">desatualizado</span>' : "") : ""}</div>
+            <div class="m">Meu milheiro <b>${x.cpm !== null ? P.brl(x.cpm, 2) : "—"}</b>${x.dMeu ? ` <span class="muted small">(${P.dmy(x.dMeu)})</span>` : ""} · mercado <b>${x.merc !== null ? P.brl(x.merc, 2) : "—"}</b>${x.dMerc ? ` <span class="muted small">(${P.dmy(x.dMerc)})</span>` : ""}${x.cpm && x.merc ? ` <span class="${x.cpm <= x.merc ? "up" : "down"}">(${P.pct(x.cpm / x.merc - 1, 0, true)} vs mercado)</span>` : ""}</div>
+            ${x.comoMeu || x.fonteMerc || x.fonte ? `<details class="mais"><summary>Saiba mais: fonte e cálculo</summary>${x.fonte ? `<div class="m">Saldo: ${P.esc(x.fonte)}</div>` : ""}${x.comoMeu ? `<div class="m">Meu: ${P.esc(x.comoMeu)}</div>` : ""}${x.fonteMerc ? `<div class="m">Mercado: ${P.esc(x.fonteMerc)}</div>` : ""}</details>` : ""}
+            ${saiba(x.obs)}</div>`;
+      const resumo = g => ({ pts: g.xs.reduce((a, x) => a + (x.saldo || 0), 0), val: g.xs.reduce((a, x) => a + (x.valor || 0), 0), falta: g.xs.filter(x => x.saldo === null).length, vence: g.xs.some(x => x.venc && days(x.venc) <= 60) });
+      const largo = window.matchMedia("(min-width: 1000px)").matches;
+      el.innerHTML = `<div class="comMenu"><details class="menuEmp" ${largo ? "open" : ""}><summary>Empresas (${grupos.length})</summary><nav aria-label="Empresas">${grupos.map((g, i) => { const r = resumo(g);
+          return `<button data-emp="${i}" aria-haspopup="dialog">${badge(g.f, 28)}<span><b>${P.esc(g.f)}</b><small>${P.fmt(r.pts)} pts · ${P.brlK(r.val)}</small>${r.vence ? '<small class="down">▲ pontos vencendo</small>' : ""}${r.falta ? '<small style="color:var(--warning)">saldo a informar</small>' : ""}</span></button>`; }).join("") || '<p class="empty">Nenhum programa cadastrado.</p>'}</nav></details>
+        <div class="conteudo"><section class="card"><div style="display:flex;align-items:center;margin-bottom:8px"><span class="small muted">Todos os programas</span>${atualizar("todos os saldos, validades, milheiros, clubes e bônus por tempo de clube (todas as abas de pontos)")}</div><div class="tiles">
           <div class="tile"><div class="k">Valor da carteira</div><div class="v">${P.brlK(tot)}</div><div class="d">saldo × meu milheiro</div></div>
           <div class="tile"><div class="k">Saldos atualizados</div><div class="v">${(() => { const ds = S.map(x => x.atual).filter(Boolean); return ds.length ? P.dmy(new Date(Math.max(...ds))) : "—"; })()}</div><div class="d">${(() => { const ds = S.map(x => x.atual).filter(Boolean); return ds.length ? "mais antigo: " + P.dmy(new Date(Math.min(...ds))) : ""; })()}</div></div>
           <div class="tile"><div class="k">Valor a mercado</div><div class="v">${P.brlK(S.reduce((a, x) => a + (x.valorMerc || 0), 0))}</div><div class="d">saldo × milheiro de mercado</div></div>
           <div class="tile"><div class="k">Vencendo em 60 dias</div><div class="v ${alertas.length ? "down" : ""}">${alertas.length}</div><div class="d">${alertas.length ? alertas.map(a => P.esc(a.prog)).join(", ") : "nenhum"}</div></div>
           ${(() => { const r = M.clubes.filter(c => c.renovD && days(c.renovD) >= 0 && days(c.renovD) <= 90); return `<div class="tile"><div class="k">Clubes renovando em 90 dias</div><div class="v ${r.some(c => days(c.renovD) <= 30) ? "down" : ""}">${r.length}</div><div class="d">${r.length ? r.map(c => P.esc(c.tit + " " + c.prog.replace(" Fidelidade", "")) + " " + P.dm(c.renovD)).join(", ") : "nenhum"}</div></div>`; })()}
-          <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div></section>
-        ${M.cpm.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro${atualizar("custo do milheiro ponderado de todos os programas (aba Parametros_CPM_e_Compras, coluna C, e colunas F, N e O de Saldos_Pontos), a partir das compras e transferências comprovadas no Drive e no Gmail")}</h2><p class="sub">Aba "Parametros_CPM_e_Compras". Base = referência para decidir compra; ponderado = o que as compras de fato custaram.</p>
-          <div class="list">${M.cpm.map(c => { const m = String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s);
-            return `<div class="item"><div class="t">${P.esc(c.prog)}</div>
-            <div class="m">Ponderado <b style="color:var(--text-primary)">${m ? "R$ " + P.esc(m[1]) : "—"}</b>${m && m[2] ? ` <span class="muted small">(${m[2]})</span>` : ""} · base ${P.brl(c.base, 2)}</div>
-            ${m && m[3] ? `<details><summary class="muted small">Como foi calculado</summary><div class="m">${P.esc(m[3])}</div></details>` : c.hist ? `<div class="m small">${P.esc(c.hist)}</div>` : ""}</div>`; }).join("")}</div></section>` : ""}
-        ${(() => {
-          const FAM = [["Esfera", /esfera/i], ["Livelo", /livelo/i], ["Azul Fidelidade", /azul/i], ["LATAM Pass", /latam/i], ["Avios", /avios|iberia|qatar|finnair|british/i]];
-          const fam = x => (FAM.find(f => f[1].test(x.prog)) || [x.prog])[0];
-          const grupos = []; S.forEach(x => { const f = fam(x); let g = grupos.find(g => g.f === f); if (!g) grupos.push(g = { f, xs: [] }); g.xs.push(x); });
-          grupos.sort((a, b) => { const ia = FAM.findIndex(f => f[0] === a.f), ib = FAM.findIndex(f => f[0] === b.f); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
-          const rot = x => x.f === "Avios" ? x.prog.replace(/\s*\(Avios\)/i, "") : x.tit;
-          return grupos.map(g => { const pts = g.xs.reduce((a, x) => a + (x.saldo || 0), 0), val = g.xs.reduce((a, x) => a + (x.valor || 0), 0), falta = g.xs.filter(x => x.saldo === null).length;
-            return `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${badge(g.f)}${P.esc(g.f)}${atualizar("saldos e validades de " + g.f + " (" + g.xs.map(x => x.prog + " " + x.tit).join(", ") + ")")}</h2><p class="sub"><b style="color:var(--text-primary)">${P.fmt(pts)} ${g.f === "Avios" ? "Avios no total" : "pts"}</b> · ${P.brl(val)}${g.xs.length > 1 ? ` · ${g.xs.length} contas` : ""}${falta ? ` · <span class="pill warn">${falta} saldo${falta > 1 ? "s" : ""} a informar</span>` : ""}</p>
-              <div class="list">${g.xs.map(x0 => { const x = { ...x0, f: g.f }; return `<div class="item"><div class="t">${P.esc(rot(x))} <span class="muted small">${g.f === "Avios" ? P.esc(x.tit) : ""}</span></div>
-            <div class="m">${x.saldo === null ? '<span class="pill warn">saldo a informar</span>' : `<b style="color:var(--text-primary)">${P.fmt(x.saldo)} pts</b> · ${P.brl(x.valor)}`} · ${vencPill(x)}${x.aVencer ? " · " + P.fmt(x.aVencer) + " pts a vencer" : ""}</div>
-            <div class="m">${x.atual ? "Atualizado " + P.dmy(x.atual) + (days(x.atual) < -30 ? ' <span class="pill warn">desatualizado</span>' : "") : ""}${x.fonte ? " · " + P.esc(x.fonte) : ""}</div>
-            <div class="m">Meu milheiro <b>${x.cpm !== null ? P.brl(x.cpm, 2) : "—"}</b>${x.dMeu ? ` <span class="muted small">(${P.dmy(x.dMeu)})</span>` : ""} · mercado <b>${x.merc !== null ? P.brl(x.merc, 2) : "—"}</b>${x.dMerc ? ` <span class="muted small">(${P.dmy(x.dMerc)})</span>` : ""}${x.cpm && x.merc ? ` <span class="${x.cpm <= x.merc ? "up" : "down"}">(${P.pct(x.cpm / x.merc - 1, 0, true)} vs mercado)</span>` : ""}</div>
-            ${x.comoMeu || x.fonteMerc ? `<details><summary class="muted small">Como cada milheiro foi calculado</summary><div class="m">Meu: ${P.esc(x.comoMeu)}</div><div class="m">Mercado: ${P.esc(x.fonteMerc)}</div></details>` : ""}
-            ${x.obs ? `<div class="m">${P.esc(x.obs)}</div>` : ""}</div>`; }).join("")}</div></section>`; }).join("") || '<section class="card"><p class="empty">Nenhum programa cadastrado.</p></section>';
-        })()}
-        ${Object.keys(porProg).length ? `<section class="card"><h2>Onde está o valor</h2><div id="pv"></div></section>` : ""}
-        ${M.clubes.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("cracha")}Clubes e assinaturas${atualizar("clubes e assinaturas (aba Clubes) e o bônus por tempo de Clube Azul usado no ano (aba Bonus_Tempo_Clube)")}</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
+          <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div>
+          <div class="duo">
+            ${M.cpm.length ? `<div><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro${atualizar("custo do milheiro ponderado de todos os programas (aba Parametros_CPM_e_Compras, coluna C, e colunas F, N e O de Saldos_Pontos), a partir das compras e transferências comprovadas no Drive e no Gmail")}</h2>
+              ${P.table(M.cpm.map(c => ({ ...c, x: String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s) })), [
+                { h: "Programa", f: c => P.esc(c.prog) },
+                { h: "Ponderado", n: 1, f: c => c.x ? `<b>R$ ${P.esc(c.x[1])}</b>${c.x[2] ? `<div class="muted small">${P.esc(c.x[2])}</div>` : ""}` : "—" },
+                { h: "Base", n: 1, f: c => P.brl(c.base, 2) }])}
+              <details class="mais"><summary>Saiba mais: como foi calculado</summary><div class="m">Base = referência para decidir compra. Ponderado = o que as compras de fato custaram.</div>${M.cpm.filter(c => c.hist).map(c => `<div class="m"><b>${P.esc(c.prog)}</b>: ${P.esc(c.hist)}</div>`).join("")}</details></div>` : ""}
+            ${Object.keys(porProg).length ? '<div><h2>Onde está o valor</h2><div id="pv"></div></div>' : ""}
+          </div></section>
+        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section></div></div><dialog class="modalEmp" aria-label="Dados da empresa"></dialog>`;
+      const dlg = el.querySelector(".modalEmp");
+      el.querySelectorAll("[data-emp]").forEach(b => b.onclick = () => { const g = grupos[+b.dataset.emp], r = resumo(g);
+        dlg.innerHTML = `<div class="cab">${badge(g.f)}<h2>${P.esc(g.f)}</h2><button data-fecha aria-label="Fechar">✕</button></div>
+          <p class="sub"><b style="color:var(--text-primary)">${P.fmt(r.pts)} ${g.f === "Avios" ? "Avios no total" : "pts"}</b> · ${P.brl(r.val)}${g.xs.length > 1 ? ` · ${g.xs.length} contas` : ""}</p>
+          <div class="list">${g.xs.map(x => conta(x, g.f)).join("")}</div><div style="display:flex;margin-top:10px">${atualizar("saldos e validades de " + g.f + " (" + g.xs.map(x => x.prog + " " + x.tit).join(", ") + ")")}</div>`;
+        dlg.querySelector("[data-fecha]").onclick = () => dlg.close(); dlg.showModal(); dlg.scrollTop = 0; });
+      dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+      if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
+      const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
+      const progs = [...new Set(M.histSaldos.map(nm))];
+      const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
+      const famH = k => /esfera/i.test(k) ? "Esfera" : /livelo/i.test(k) ? "Livelo" : /azul/i.test(k) ? "Azul Fidelidade" : /latam/i.test(k) ? "LATAM Pass" : /avios|iberia|qatar|finnair|british/i.test(k) ? "Avios" : k;
+      const vistos = {};
+      const ser = progs.map((k, i) => { const f = famH(k); vistos[f] = (vistos[f] || 0) + 1; return { name: k, fam: f, alpha: vistos[f] > 1 ? 0.5 : 1, color: (FAMCOR[f] || [0, cores[i % cores.length]])[1], points: M.histSaldos.filter(h => nm(h) === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }; });
+      // Um único gráfico de barras agrupadas: por mês, o último saldo conhecido de cada conta
+      const box = el.querySelector("#hs"), todas = ser.filter(s => s.points.length).slice(0, 10);
+      if (!todas.length) { box.innerHTML = '<p class="empty">Sem atualizações registradas ainda.</p>'; return; }
+      let so = null; // programa selecionado (null = todos)
+      const desenha = () => {
+      const vis = so ? todas.filter(s => s.fam === so) : todas;
+      const mk = d => d.getFullYear() * 12 + d.getMonth();
+      const all = vis.flatMap(s => s.points.map(p => mk(p.x))), m1 = Math.max(...all), m0 = Math.max(Math.min(...all), m1 - 11);
+      const meses = []; for (let m = m0; m <= m1; m++) meses.push(m);
+      const val = (s, m) => { const pts = s.points.filter(p => mk(p.x) <= m); return pts.length ? pts[pts.length - 1].y : null; };
+      const W = 640, H = 230, L = 46, R = 6, T = 18, B = 24, maxV = Math.max(1, ...vis.flatMap(s => meses.map(m => val(s, m) || 0)));
+      const step = Math.pow(10, Math.floor(Math.log10(maxV))), top = Math.ceil(maxV / step) * step, ticks = [0, top / 4, top / 2, top * 3 / 4, top];
+      const sy = v => T + (1 - v / top) * (H - T - B), slot = (W - L - R) / meses.length, gw = slot * 0.8, bw = Math.max(2, gw / vis.length - 2);
+      const kf = v => v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
+      let g = ticks.map(t => `<line class="gridline" x1="${L}" x2="${W - R}" y1="${sy(t)}" y2="${sy(t)}"/><text class="axis" x="${L - 6}" y="${sy(t) + 3}" text-anchor="end">${kf(t)}</text>`).join("");
+      meses.forEach((m, i) => {
+        const x0 = L + i * slot + (slot - gw) / 2;
+        vis.forEach((s, j) => { const v = val(s, m); if (!v) return; const x = x0 + j * (bw + 2), y = sy(v), h = H - B - y, r = Math.min(4, bw / 2, h);
+          g += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${s.color}" fill-opacity="${s.alpha}"><title>${P.esc(s.name)} · ${P.MES[m % 12]}/${Math.floor(m / 12)}: ${P.fmt(v)} pts</title></path>`;
+          if (i === meses.length - 1) { const tit = String(s.name).split(" · ")[1] || ""; g += `<text class="axis" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" style="font-weight:600">${P.esc(so ? tit + " " + P.fmt(v) : tit)}</text>`; } });
+        g += `<text class="axis" x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${P.MES[m % 12]}/${String(Math.floor(m / 12)).slice(2)}</text>`;
+      });
+      const fams = [...new Set(todas.map(s => s.fam))];
+      box.classList.add("chart");
+      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[null, ...fams].map(f => `<button class="btn small" data-fam="${f || ""}" style="display:inline-flex;align-items:center;gap:6px;${(so || null) === f ? "background:var(--accent);border-color:var(--accent);color:#fff" : ""}">${f ? badge(f, 20) : ""}${f ? P.esc(f) : "Todos"}</button>`).join("")}</div>
+        <div class="list" style="margin-bottom:6px">${vis.map(s => `<div style="display:flex;align-items:center;gap:8px" class="small">${badge(s.fam, 22)}<span style="display:inline-block;width:14px;height:10px;border-radius:3px;background:${s.color};opacity:${s.alpha}"></span><span>${P.esc(s.name)}</span><b style="margin-left:auto">${P.fmt(s.points[s.points.length - 1].y)}</b></div>`).join("")}</div>
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histórico de saldos por mês">${g}</svg>
+        <p class="muted small">Último saldo conhecido de cada conta no mês. Toque num programa para ver só ele, com a escala própria. Barra mais clara = segunda conta do mesmo programa (ex.: Tati).</p>`;
+      box.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { so = b.dataset.fam || null; desenha(); });
+      };
+      desenha();
+    }
+
+    function clubes(el) {
+      el.innerHTML = `${M.clubes.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("cracha")}Clubes e assinaturas${atualizar("clubes e assinaturas (aba Clubes) e o bônus por tempo de Clube Azul usado no ano (aba Bonus_Tempo_Clube)")}</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
           <div class="list">${M.clubes.map(c => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px">${badge(/azul/i.test(c.prog) ? "Azul Fidelidade" : /livelo/i.test(c.prog) ? "Livelo" : /latam/i.test(c.prog) ? "LATAM Pass" : /esfera/i.test(c.prog) ? "Esfera" : c.prog, 24)}<span>${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></span></div>
             <div class="m">${c.ini ? `Desde ${P.dmy(c.ini)}${c.meses !== null ? ` · <b style="color:var(--text-primary)">${tempo(c.meses)} de clube</b>` : ""}` : '<span class="pill warn">data de adesão a confirmar</span>'}${c.desde && c.ini && +c.desde !== +c.ini ? ` · plano atual desde ${P.dmy(c.desde)}` : ""}</div>${c.renovD ? `<div class="m">${renovPill(c)}</div>` : ""}
             ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span> · usado em ${new Date().getFullYear()}: <b>${P.fmt(M.bonusTempo.filter(u => u.ano === new Date().getFullYear() && u.tit === c.tit).reduce((a, u) => a + u.bonus, 0))}</b> de 100 mil${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
-            ${c.mod ? `<div class="m">${P.esc(c.mod)}</div>` : ""}
-            ${c.obs ? `<div class="m"${/confirmar/i.test(c.obs) ? ' style="border-left:3px solid var(--warning);padding-left:6px"' : ""}>${P.esc(c.obs)}</div>` : ""}</div>`).join("")}</div>
+            ${saiba(c.mod)}
+            ${saiba(c.obs)}</div>`).join("")}</div>
 
-        </section>` : ""}
-        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Calculadora de transferência</h2><p class="sub">Só simula: não altera nenhum saldo. Os saldos mudam depois que a operação é feita e o comprovante vai para o Drive.</p>
+        </section>` : '<section class="card"><p class="empty">Nenhum clube cadastrado.</p></section>'}`;
+    }
+
+
+    function calculadora(el) {
+      el.innerHTML = `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Calculadora de transferência</h2><p class="sub">Só simula: não altera nenhum saldo. Os saldos mudam depois que a operação é feita e o comprovante vai para o Drive.</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="small">
             <label style="grid-column:1/-1">Estratégia<select id="sE" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit">
               <option value="pd">Pontos + dinheiro (checkout com % mínimo de pontos)</option>
@@ -210,9 +273,7 @@
           </div>
           <div id="simLim" style="margin-top:10px"></div><div id="simR" class="list" style="margin-top:10px"></div>
           <p class="muted small">Pontos + dinheiro: você usa o mínimo exigido de pontos seus (geralmente 1%) e paga o resto em reais pelo preço do milheiro do checkout. Proporções usuais: 1:1 para Azul, LATAM e Smiles; 2:1 de Esfera para Iberia. O bônus por tempo de Clube Azul entra sozinho (limite de 100 mil pts/ano). Confira sempre o regulamento da campanha.</p>
-        </section>
-        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section>`;
-      if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
+        </section>`;
       const simR = el.querySelector("#simR");
       if (simR) {
         const q = id => el.querySelector(id), cpmProg = re => (M.saldos.find(x => re.test(x.prog) && x.cpm !== null) || {}).cpm;
@@ -260,43 +321,6 @@
         ["#sP", "#sR", "#sMin", "#sPr", "#sC", "#sB", "#sX"].forEach(id => q(id).addEventListener("input", calc));
         defs(); calc();
       }
-      const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
-      const progs = [...new Set(M.histSaldos.map(nm))];
-      const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
-      const famH = k => /esfera/i.test(k) ? "Esfera" : /livelo/i.test(k) ? "Livelo" : /azul/i.test(k) ? "Azul Fidelidade" : /latam/i.test(k) ? "LATAM Pass" : /avios|iberia|qatar|finnair|british/i.test(k) ? "Avios" : k;
-      const vistos = {};
-      const ser = progs.map((k, i) => { const f = famH(k); vistos[f] = (vistos[f] || 0) + 1; return { name: k, fam: f, alpha: vistos[f] > 1 ? 0.5 : 1, color: (FAMCOR[f] || [0, cores[i % cores.length]])[1], points: M.histSaldos.filter(h => nm(h) === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }; });
-      // Um único gráfico de barras agrupadas: por mês, o último saldo conhecido de cada conta
-      const box = el.querySelector("#hs"), todas = ser.filter(s => s.points.length).slice(0, 10);
-      if (!todas.length) { box.innerHTML = '<p class="empty">Sem atualizações registradas ainda.</p>'; return; }
-      let so = null; // programa selecionado (null = todos)
-      const desenha = () => {
-      const vis = so ? todas.filter(s => s.fam === so) : todas;
-      const mk = d => d.getFullYear() * 12 + d.getMonth();
-      const all = vis.flatMap(s => s.points.map(p => mk(p.x))), m1 = Math.max(...all), m0 = Math.max(Math.min(...all), m1 - 11);
-      const meses = []; for (let m = m0; m <= m1; m++) meses.push(m);
-      const val = (s, m) => { const pts = s.points.filter(p => mk(p.x) <= m); return pts.length ? pts[pts.length - 1].y : null; };
-      const W = 640, H = 230, L = 46, R = 6, T = 18, B = 24, maxV = Math.max(1, ...vis.flatMap(s => meses.map(m => val(s, m) || 0)));
-      const step = Math.pow(10, Math.floor(Math.log10(maxV))), top = Math.ceil(maxV / step) * step, ticks = [0, top / 4, top / 2, top * 3 / 4, top];
-      const sy = v => T + (1 - v / top) * (H - T - B), slot = (W - L - R) / meses.length, gw = slot * 0.8, bw = Math.max(2, gw / vis.length - 2);
-      const kf = v => v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
-      let g = ticks.map(t => `<line class="gridline" x1="${L}" x2="${W - R}" y1="${sy(t)}" y2="${sy(t)}"/><text class="axis" x="${L - 6}" y="${sy(t) + 3}" text-anchor="end">${kf(t)}</text>`).join("");
-      meses.forEach((m, i) => {
-        const x0 = L + i * slot + (slot - gw) / 2;
-        vis.forEach((s, j) => { const v = val(s, m); if (!v) return; const x = x0 + j * (bw + 2), y = sy(v), h = H - B - y, r = Math.min(4, bw / 2, h);
-          g += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${s.color}" fill-opacity="${s.alpha}"><title>${P.esc(s.name)} · ${P.MES[m % 12]}/${Math.floor(m / 12)}: ${P.fmt(v)} pts</title></path>`;
-          if (i === meses.length - 1) { const tit = String(s.name).split(" · ")[1] || ""; g += `<text class="axis" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" style="font-weight:600">${P.esc(so ? tit + " " + P.fmt(v) : tit)}</text>`; } });
-        g += `<text class="axis" x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${P.MES[m % 12]}/${String(Math.floor(m / 12)).slice(2)}</text>`;
-      });
-      const fams = [...new Set(todas.map(s => s.fam))];
-      box.classList.add("chart");
-      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[null, ...fams].map(f => `<button class="btn small" data-fam="${f || ""}" style="display:inline-flex;align-items:center;gap:6px;${(so || null) === f ? "background:var(--accent);border-color:var(--accent);color:#fff" : ""}">${f ? badge(f, 20) : ""}${f ? P.esc(f) : "Todos"}</button>`).join("")}</div>
-        <div class="list" style="margin-bottom:6px">${vis.map(s => `<div style="display:flex;align-items:center;gap:8px" class="small">${badge(s.fam, 22)}<span style="display:inline-block;width:14px;height:10px;border-radius:3px;background:${s.color};opacity:${s.alpha}"></span><span>${P.esc(s.name)}</span><b style="margin-left:auto">${P.fmt(s.points[s.points.length - 1].y)}</b></div>`).join("")}</div>
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histórico de saldos por mês">${g}</svg>
-        <p class="muted small">Último saldo conhecido de cada conta no mês. Toque num programa para ver só ele, com a escala própria. Barra mais clara = segunda conta do mesmo programa (ex.: Tati).</p>`;
-      box.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { so = b.dataset.fam || null; desenha(); });
-      };
-      desenha();
     }
 
     function proximas(el) {
@@ -342,7 +366,7 @@
             <div class="tile"><div class="k">Próximas viagens</div><div class="v">${tp.length}</div>${hid.size ? `<div class="d">${hid.size} oculta${hid.size > 1 ? "s" : ""}</div>` : ""}</div>
             <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div><div class="d">sem os itens tirados do plano</div></div>
             <div class="tile"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">não pagas + adicionadas por você</div></div></div></section>` +
-          tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semValor }) => {
+          '<div class="cols">' + tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semValor }) => {
             const dd = days(new Date(t.y, t.m, 1));
             const btn = (a, label, extra = "") => B(ti, a, label, extra);
             return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao")}${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>${btn("hide", "Ocultar")}</div>
@@ -350,7 +374,7 @@
             <p class="small muted" style="margin:0 0 6px">${ptsN ? `${P.brl(total - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pts (≈ ${P.brl(ptsR, 2)} pelo meu milheiro)` : "tudo em dinheiro"}${corte ? ` · ${P.brl(corte)} fora do plano` : ""}</p>
             <p class="sub">${[t.pts && !ptsN ? `${P.fmt(t.pts)} pts` : "", dd > 0 ? `faltam ~${dd} dias` : "", t.items.some(x => x.receber) ? `<span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""].filter(Boolean).join(" · ")}</p>
             ${P.table(items.map((x, i) => ({ ...x, i })), [
-              { h: "Item", f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${P.esc(x.item)}</span><div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs && !x.fora ? `<div class="small" style="margin-top:4px;color:var(--text-secondary)${/aten[çc][ãa]o/i.test(x.obs) ? ";border-left:3px solid var(--warn,#d28e05);padding-left:6px" : ""}">${P.esc(x.obs)}</div>` : ""}` },
+              { h: "Item", f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${P.esc(x.item)}</span><div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs && !x.fora ? saiba(x.obs, "small") : ""}` },
               { h: "Valor", n: 1, f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${x.valor !== null ? P.brl(x.valor) : x.receber ? P.brl(x.receber) : "—"}</span>${x.ptxt && !x.fora && !/^(cart|pix|dinheiro)/i.test(x.ptxt) ? `<div class="muted small">${P.esc(x.ptxt.replace(/^A receber:\s*R\$\s*[\d.,]+\s*/i, ""))}</div>` : ""}` },
               { h: "Status", f: x => x.fora ? `<span class="pill">Fora do plano</span>` : x.status ? `<span class="pill ${PAGO.test(x.status) ? "good" : "warn"}">${P.esc(x.status.replace(/\s*\(.*\)$/, ""))}</span>` : "" },
               { h: "", f: x => x.receber ? "" : x.foraLocal ? btn("on", "Voltar", `data-k="${P.esc(ik(x))}"`) : x.fora ? "" : PAGO.test(x.status) ? "" : btn("off", "Tirar", `data-k="${P.esc(ik(x))}"`) }
@@ -360,7 +384,7 @@
             <div style="display:flex;gap:6px;margin-top:12px"><input data-in="${ti}" placeholder="Nova pendência (ex.: alugar carro)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border,#ccc);background:transparent;color:inherit">${btn("add", "+ Adicionar")}</div>
             ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
           </section>`;
-          }).join("") + (hid.size ? `<section class="card"><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") + `<p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). Viagens ocultas saem dos totais. Itens tirados do plano, pendências e sugestões dispensadas ficam salvos neste aparelho; para valer também no celular da Tati, peça para marcar o status "Dispensado" na planilha. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} no Painel Financeiro.</p>`;
+          }).join("") + "</div>" + (hid.size ? `<section class="card"><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") + `<details class="mais"><summary>Saiba mais: de onde vêm os dados</summary><p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). Viagens ocultas saem dos totais. Itens tirados do plano, pendências e sugestões dispensadas ficam salvos neste aparelho; para valer também no celular da Tati, peça para marcar o status "Dispensado" na planilha. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} na aba Histórico de viagens.</p></details>`;
       };
       el.addEventListener("click", ev => {
         const b = ev.target.closest("[data-a]"); if (!b) return;
@@ -385,6 +409,16 @@
     }
 
     function oportunidades(el) {
+      const T = [["pass", "Passagens", passagens], ["promo", "Promoções de pontos", promocoes], ["hist", "Histórico de preços", historico]];
+      let sub = sessionStorage.getItem("via_opp"); if (!T.some(t => t[0] === sub)) sub = "pass";
+      el.innerHTML = `<div class="subtabs" role="group" aria-label="Tópicos">${T.map(t => `<button data-s="${t[0]}">${t[1]}</button>`).join("")}</div><div id="opBody"></div>`;
+      const body = el.querySelector("#opBody");
+      const go = s => { sub = s; sessionStorage.setItem("via_opp", s); el.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s)); body.innerHTML = ""; T.find(t => t[0] === s)[2](body); };
+      el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => go(b.dataset.s));
+      go(sub);
+    }
+
+    function passagens(el) {
       let soEmitir = sessionStorage.getItem("via_emit") === "1";
       const draw = () => {
         const al = M.alertas.filter(a => !soEmitir || /EMITIR/i.test(a.rec)).slice(0, 25);
@@ -393,11 +427,8 @@
           <div class="list">${al.map(a => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge(/azul/i.test(a.prog) ? "Azul Fidelidade" : /latam/i.test(a.prog) ? "LATAM Pass" : /avios|iberia|british|qatar/i.test(a.prog) ? "Avios" : a.prog, 24)}<span>${P.esc(a.orig)} → ${P.esc(a.dest)}</span> ${recPill(a.rec)}</div>
             <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")} · ${a.milhas ? P.fmt(a.milhas) + " milhas I/V" : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
             <p>Milhas ${P.brl(a.custo)} × pagante ${P.brl(a.pag)} · <span class="${a.econ > 0 ? "up" : "down"}">${a.econ > 0 ? "economia" : "perde"} ${P.brl(Math.abs(a.econ || 0))}</span> ${link(a.link, "ver oferta")}</p>
-            ${a.det ? `<div class="m">${P.esc(a.det)}</div>` : ""}
-            ${janela(a.per) ? `<button class="btn small" data-cal="${M.alertas.indexOf(a)}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${M.alertas.indexOf(a)}"></div>` : ""}</div>`).join("") || '<p class="empty">Nenhum alerta.</p>'}</div></section>
-          <section class="card"><h2>Promoções de pontos</h2><div class="list">${M.promos.slice(0, 15).map(p => `<div class="item"><div class="t">${P.esc(p.prog)} ${recPill(p.rec)}</div>
-            <div class="m">${P.dm(p.d)} · ${P.esc(p.tipo)} · validade ${P.esc(p.val || "—")}${p.cpm && p.cpm !== "-" ? " · CPM " + P.esc(p.cpm) : ""}</div>
-            <p>${P.esc(p.oferta)} ${link(p.link)}</p>${p.det ? `<div class="m">${P.esc(p.det)}</div>` : ""}</div>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</div></section>`;
+            ${saiba(a.det)}
+            ${janela(a.per) ? `<button class="btn small" data-cal="${M.alertas.indexOf(a)}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${M.alertas.indexOf(a)}"></div>` : ""}</div>`).join("") || '<p class="empty">Nenhum alerta.</p>'}</div></section>`;
         el.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
           const box = el.querySelector(`[data-calbox="${b.dataset.cal}"]`);
           if (box.innerHTML) { box.innerHTML = ""; b.textContent = "📅 Ver no calendário"; return; }
@@ -408,20 +439,10 @@
       draw();
     }
 
-    function orlando(el) {
-      const hoje = new Date(new Date().toDateString());
-      const prox = M.prazos.filter(p => p.d && p.d >= hoje).sort((a, b) => a.d - b.d);
-      const trip = M.trips.find(t => /orlando/i.test(t.nome));
-      el.innerHTML = (trip ? `<section class="card"><h2>Viagem ${P.MES[trip.m]}/${trip.y}</h2><p class="sub">${P.brl(trip.total)} já lançado · ${trip.items.length} itens</p></section>` : "") +
-        `<section class="card"><h2>Prazos a partir de hoje</h2>${P.table(prox, [
-          { h: "Data", f: p => { const n = days(p.d); return `${P.dm(p.d)}<div class="small ${n <= 1 ? "down" : "muted"}">${n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias"}</div>`; } },
-          { h: "Item", f: p => `${P.esc(p.item)}<div class="muted small">${P.esc(p.cat)} · ${P.esc(p.acao)}</div>` },
-          { h: "", f: p => p.ver === "V" ? '<span class="pill good">verificado</span>' : '<span class="pill warn">não verificado</span>' }
-        ], { empty: "Nenhum prazo pela frente." })}</section>
-        <section class="card"><h2>Ofertas de ingressos</h2><div class="list">${M.ofertas.map(o => `<div class="item"><div class="t">${P.esc(o.parque)} ${o.ver === "V" ? '<span class="pill good">verificado</span>' : '<span class="pill warn">não verificado</span>'}</div>
-          <div class="m">${P.esc(o.onde)}${o.ate ? " · comprar até " + P.dmy(o.ate) : ""}</div>
-          <p>${P.esc(o.ing)}${o.usd ? ` · <b>US$ ${P.fmt(o.usd, 2)}</b>/adulto` : ""}${o.brl ? ` · <b>${P.brl(o.brl)}</b>` : ""}</p>
-          <div class="m">${P.esc(o.cupom || "")} ${link(o.link)}</div></div>`).join("")}</div></section>`;
+    function promocoes(el) {
+      el.innerHTML = `<section class="card"><h2>Promoções de pontos</h2><div class="list">${M.promos.slice(0, 15).map(p => `<div class="item"><div class="t">${P.esc(p.prog)} ${recPill(p.rec)}</div>
+            <div class="m">${P.dm(p.d)} · ${P.esc(p.tipo)} · validade ${P.esc(p.val || "—")}${p.cpm && p.cpm !== "-" ? " · CPM " + P.esc(p.cpm) : ""}</div>
+            <p>${P.esc(p.oferta)} ${link(p.link)}</p>${saiba(p.det)}</div>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</div></section>`;
     }
 
     function historico(el) {
@@ -447,6 +468,32 @@
         { name: "Pagante (R$)", color: "var(--series-2)", points: pts.map(a => ({ x: a.d, y: a.pag })) }
       ], { tipFmt: v => P.brl(v), zero: true, label: "Preços por destino" });
     }
+
+    function viagensFeitas(el) {
+      if (!raw.viagens) { el.innerHTML = '<section class="card"><p class="empty">Sem dados. Toque em ↻ para atualizar; se continuar assim, esta conta Google não tem acesso à planilha do Painel Financeiro.</p></section>'; return; }
+      const F = M.feitas, anos = [...new Set(F.map(v => v.ano))].sort((a, b) => b - a);
+      if (!anos.length) { el.innerHTML = '<section class="card"><p class="empty">Nenhuma viagem concluída.</p></section>'; return; }
+      let ano = +sessionStorage.getItem("via_ano"); if (!anos.includes(ano)) ano = anos[0];
+      const soma = xs => xs.reduce((a, x) => a + x.valor, 0);
+      const draw = () => {
+        const vy = F.filter(v => v.ano === ano), g = {}; vy.forEach(v => (g[v.viagem] = g[v.viagem] || []).push(v));
+        const vs = Object.entries(g).map(([k, xs]) => ({ k, xs, mes: xs[0].mes, tot: soma(xs) })).sort((a, b) => b.mes - a.mes);
+        const tot = soma(vy), com = vs.filter(v => v.tot > 0), sem = vs.length - com.length, maior = com.slice().sort((a, b) => b.tot - a.tot)[0];
+        el.innerHTML = `<section class="card"><div class="filters"><label>Ano <select id="fa">${anos.map(a => `<option ${a === ano ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
+          <div class="tiles"><div class="tile"><div class="k">Viagens em ${ano}</div><div class="v">${vs.length}</div><div class="d">${sem ? sem + " sem gasto lançado" : "todas com gasto lançado"}</div></div>
+            <div class="tile"><div class="k">Total gasto</div><div class="v">${P.brlK(tot)}</div><div class="d">${P.brl(tot, 2)}</div></div>
+            <div class="tile"><div class="k">Média por viagem</div><div class="v">${com.length ? P.brlK(tot / com.length) : "—"}</div><div class="d">só as com gasto</div></div>
+            <div class="tile"><div class="k">Maior gasto</div><div class="v">${maior ? P.brlK(maior.tot) : "—"}</div><div class="d">${maior ? P.esc(maior.k) : ""}</div></div></div></section>
+          <div class="duo"><section class="card"><h2>Viagens de ${ano}</h2><p class="sub">Toque na viagem para ver os gastos.</p>${vs.map(v => `<details class="viagem"><summary><span>${P.esc(v.k)}</span>${v.tot ? `<b>${P.brl(v.tot)}</b>` : '<span class="pill warn">sem gasto lançado</span>'}</summary>${P.table(v.xs.filter(x => x.valor).sort((a, b) => b.valor - a.valor), [
+            { h: "Item", f: x => P.esc(x.det) }, { h: "Tipo", f: x => P.esc(x.tipo) }, { h: "Valor", n: 1, f: x => P.brl(x.valor, 2) }], { empty: "Nenhum gasto lançado na planilha." })}</details>`).join("")}</section>
+          <section class="card"><h2>Gasto por ano</h2><p class="sub">Só viagens concluídas.</p><div id="fg"></div></section></div>`;
+        el.querySelector("#fa").onchange = e => { ano = +e.target.value; sessionStorage.setItem("via_ano", ano); draw(); };
+        const asc = anos.slice().reverse();
+        P.barChart(el.querySelector("#fg"), asc.map(a => ({ label: String(a), value: soma(F.filter(v => v.ano === a)) })), { tipFmt: v => P.brl(v), color: "var(--series-2)", highlight: asc.indexOf(ano) });
+      };
+      draw();
+    }
+
   }
 
   P.start({ id: "viagens", title: "Viagens & Milhas", load, render });
