@@ -112,3 +112,26 @@ nav.ai { max-width: 980px; margin: 0 auto; padding: 0 14px 8px; display: flex; g
 nav.ai a { font-size: 12px; white-space: nowrap; text-decoration: none; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; }
 nav.ai a::after { content: " ↗"; color: var(--text-secondary); }
 button.small { font-size: 12px; padding: 4px 10px; min-height: 30px; border-radius: 999px; white-space: nowrap; }
+
+/* Viagens & Milhas: tela larga, menu de empresas, janela e "Saiba mais" */
+[data-mod="viagens"] main, [data-mod="viagens"] header.top .bar, [data-mod="viagens"] nav.ai { max-width: 1360px; }
+.duo, .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; align-items: start; }
+.duo h2 { font-size: 15px; margin: 14px 0 6px; } .duo > section.card > h2 { margin: 0 0 2px; }
+@media (min-width: 900px) { .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+details.mais { margin-top: 4px; } details.mais > summary { font-size: 12px; color: var(--accent); cursor: pointer; padding: 4px 0; }
+details.mais .m { font-size: 12px; color: var(--text-secondary); margin-top: 4px; overflow-wrap: anywhere; }
+.aviso { border-left: 3px solid var(--warning); padding-left: 6px; margin-top: 4px; }
+.subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.subtabs button { font-size: 13px; padding: 6px 12px; } .subtabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+details.viagem { border-bottom: 1px solid var(--border); } details.viagem > summary { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; cursor: pointer; font-size: 14px; }
+.menuEmp { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; margin: 12px 0 0; }
+.menuEmp > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px; }
+.menuEmp nav { display: grid; gap: 6px; margin-top: 8px; }
+.menuEmp nav button { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; }
+.menuEmp nav b { font-size: 13px; } .menuEmp nav small { display: block; font-size: 11px; color: var(--text-secondary); } .menuEmp nav small.down { color: var(--critical); }
+@media (min-width: 1000px) { .comMenu { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; align-items: start; } .menuEmp { position: sticky; top: 110px; } }
+dialog.modalEmp { width: min(640px, calc(100vw - 24px)); max-height: 85vh; overflow: auto; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+dialog.modalEmp::backdrop { background: #000a; }
+dialog.modalEmp .cab { display: flex; align-items: center; gap: 10px; } dialog.modalEmp .cab h2 { flex: 1; margin: 0; font-size: 17px; }
+dialog.modalEmp .sub { font-size: 13px; color: var(--text-secondary); }
