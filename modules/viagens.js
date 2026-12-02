@@ -1,9 +1,16 @@
 /* Módulo Radar de Viagens & Milhas — lê "Planejamento de Viagem", "Base Histórica de Passagens" e a aba "Viagens" do Painel Financeiro. */
 (function () {
   // "11.900 Pontos Azul + R$ 98,44" -> 11900 ; número puro -> ele mesmo
-  const ptsDe = v => { if (typeof v === "number") return v; const m = String(v || "").match(/([\d.]+)\s*(pontos|pts|milhas)/i); return m ? +m[1].replace(/\./g, "") : null; };
+  const ptsDe = v => { if (typeof v === "number") return v; if (/^\d{1,3}(\.\d{3})+$/.test(String(v || "").trim())) return +String(v).replace(/\./g, ""); const m = String(v || "").match(/([\d.]+)\s*(pontos|pts|milhas)/i); return m ? +m[1].replace(/\./g, "") : null; };
+  // Milhas em texto: "8.000" é oito mil (P.num leria 8)
+  const milh = v => typeof v === "string" && /^\d{1,3}(\.\d{3})+$/.test(v.trim()) ? +v.replace(/\./g, "") : P.num(v);
+  // Taxa em "57.300 Pontos Azul + R$ 295,32"
+  const taxaDe = v => { const m = String(v || "").match(/\+\s*R\$\s*([\d.]+,\d{2})/); return m ? P.num(m[1]) : null; };
   const S = PAINEIS_CONFIG.sheets;
   const q = t => "'" + String(t).replace(/'/g, "''") + "'";
+
+  const dth = v => { if (typeof v === "number") { const d = P.date(v); return d ? new Date(Math.round(+d / 60000) * 60000) : null; } const d = P.date(v), m = String(v || "").match(/\s(\d{1,2}):(\d{2})/); return d && m ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), +m[1], +m[2]) : d; };
+  const semFalha = p => p.catch(e => { if (e instanceof P.AuthError) throw e; return []; });
 
   function parseTitle(t) {
     const m = String(t).match(/^(.*?)[\s_]*_?\s*(\d{1,2})\/(\d{4})\s*$/);
@@ -16,13 +23,16 @@
     const abas = await P.sheetTitles(S.planejamento);
     const titles = abas.map(parseTitle).filter(Boolean);
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
-    const [tripVals, pass, fin] = await Promise.all([
+    const [tripVals, pass, fin, ext, fx] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
       P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40", "Bonus_Tempo_Clube!A1:H500"]),
       // Direto do Planejamento; se falhar, a aba importada do Painel (pode estar atrasada); sem nenhuma, o resto do app continua
-      P.tripRows(abas).then(v => v ? [v, true] : P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError) throw e; return null; }))
+      P.tripRows(abas).then(v => v ? [v, true] : P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError) throw e; return null; })),
+      // Abas novas (v38) e dólar do Radar de Mercado: se faltarem, o resto do app continua
+      semFalha(P.batchGet(S.passagens, ["Agenda_Viagens!A1:M300", "Cartoes_Beneficiarios!A1:I100", "Beneficios_Aeroporto!A1:L300", "Beneficios_Usados!A1:M500", "Anuidades_Clubes!A1:G200"])),
+      semFalha(P.batchGet(S.mercado, ["Hist_GF!A3:B3000"]))
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), agenda: ext[0] || [], cartoes: ext[1] || [], benef: ext[2] || [], usados: ext[3] || [], anuid: ext[4] || [], fx: fx[0] || [], pastCount: titles.length - up.length };
   }
 
   function model(raw) {
@@ -37,7 +47,7 @@
       return { ...t, items, total, pts: items.reduce((s, x) => s + (x.receber ? 0 : (x.pts || 0)), 0), din: items.reduce((s, x) => s + (x.din || 0), 0) };
     });
     const alertas = raw.alertas.slice(1).filter(r => r[4]).map(r => ({
-      d: P.date(r[1]), fonte: r[2], orig: r[3], dest: r[4], prog: r[5], cab: r[6], milhas: P.num(r[7]), cpm: P.num(r[8]), taxas: P.num(r[9]),
+      d: P.date(r[1]), fonte: r[2], orig: r[3], dest: r[4], prog: r[5], cab: r[6], milhas: milh(r[7]), cpm: P.num(r[8]), taxas: P.num(r[9]),
       custo: P.num(r[10]), pag: P.num(r[11]), econ: P.num(r[12]), desc: r[13], rec: String(r[14] || ""), det: r[15], link: r[16], per: r[17]
     })).sort((a, b) => (b.d || 0) - (a.d || 0));
     const promos = raw.promos.slice(1).filter(r => r[3]).map(r => ({ d: P.date(r[1]), fonte: r[2], prog: r[3], tipo: r[4], oferta: r[5], val: r[6], cpm: r[7], rec: String(r[8] || ""), det: r[9], link: r[10] }))
@@ -55,7 +65,14 @@
     const histSaldos = (raw.histSaldos || []).slice(1).filter(r => r[0]).map(r => ({ d: P.date(r[0]), prog: r[1], tit: r[2], saldo: P.num(r[3]) })).filter(h => h.d && h.saldo !== null);
     const clubes = (raw.clubes || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ tit: r[0], prog: r[1], clube: r[2] || "", mod: r[3] || "", ini: P.date(r[4]), desde: P.date(r[5]), renov: r[6] || "", renovD: (() => { const d0 = P.date(r[6]); if (d0) return d0; const b = P.date(r[5]) || P.date(r[4]); if (!b) return null; const h = new Date(new Date().toDateString()); let d = new Date(h.getFullYear(), b.getMonth(), b.getDate()); if (d < h) d = new Date(h.getFullYear() + 1, b.getMonth(), b.getDate()); return d; })(), meses: P.num(r[7]), bonus: r[8] || "", prox: P.date(r[9]), proxTxt: r[9] || "", sit: r[10] || "", fonte: r[11] || "", obs: r[12] || "" }));
     const bonusTempo = (raw.bonusTempo || []).slice(1).filter(r => r[0] && r[1]).map(r => ({ ano: +r[0], tit: r[1], d: P.date(r[2]), op: r[3] || "", base: P.num(r[4]), pct: r[5] || "", bonus: P.num(r[6]) || 0, fonte: r[7] || "" }));
-    return { trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo };
+    const T = x => String(x ?? "").trim(), corpo = x => (x || []).slice(1).filter(r => r[0]);
+    const agenda = corpo(raw.agenda).map(r => ({ tk: norm(r[0]), tipo: T(r[1]).toLowerCase(), res: T(r[2]), quem: T(r[3]), sent: T(r[4]).toLowerCase(), de: T(r[5]), para: T(r[6]), voo: T(r[7]), op: T(r[8]), ini: dth(r[9]), fim: dth(r[10]), obs: T(r[12]) }));
+    const cartoes = corpo(raw.cartoes).map(r => ({ cartao: T(r[0]), prog: T(r[2]), pessoa: T(r[3]), papel: T(r[4]), sit: T(r[5]), regra: T(r[6]) }));
+    const benef = corpo(raw.benef).map(r => ({ aps: T(r[0]).split(/[,;\s]+/), progs: T(r[1]).split(/\s*;\s*/), tipo: T(r[2]), nome: T(r[3]), onde: T(r[4]), quando: T(r[5]).toLowerCase(), hora: T(r[6]), regra: T(r[7]), link: T(r[8]), fonte: T(r[9]), data: P.date(r[10]), sit: T(r[11]) }));
+    const usados = corpo(raw.usados).map(r => ({ d: P.date(r[0]), viagem: T(r[1]), ap: T(r[2]), sent: T(r[3]), ben: T(r[4]), quem: T(r[5]), cartao: T(r[6]), tipo: /d[óo]lar/i.test(T(r[7])) ? "dólar" : "conta", conta: P.num(r[8]), usd: P.num(r[9]), cambio: P.num(r[10]), econ: P.num(r[11]) }));
+    const anuid = corpo(raw.anuid).map(r => ({ ano: P.num(r[0]), nome: T(r[1]), tipo: T(r[2]), custo: P.num(r[4]), sit: T(r[5]), obs: T(r[6]) }));
+    const fx = (raw.fx || []).map(r => ({ d: P.date(r[0]), v: P.num(r[1]) })).filter(x => x.d && x.v).map(x => ({ ...x, d: dia0(x.d) })).sort((a, b) => a.d - b.d);
+    return { trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo, agenda, cartoes, benef, usados, anuid, fx };
   }
 
   const recPill = r => {
@@ -98,10 +115,12 @@
   // "Mar/2027 a Jun/2027" -> {ini, fim}
   const MM = { jan: 0, fev: 1, feb: 1, mar: 2, abr: 3, apr: 3, mai: 4, may: 4, jun: 5, jul: 6, ago: 7, aug: 7, set: 8, sep: 8, out: 9, oct: 9, nov: 10, dez: 11, dec: 11 };
   function janela(per) {
-    const ms = [...String(per || "").toLowerCase().matchAll(/(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)[a-zç]*\.?\s*\/?\s*(\d{4})/g)];
+    const ms = [...String(per || "").toLowerCase().replace(/março/g, "mar").matchAll(/\b(jan(?:eiro)?|fev(?:ereiro)?|feb|mar|abr(?:il)?|apr|mai(?:o)?|may|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|aug|set(?:embro)?|sep|out(?:ubro)?|oct|nov(?:embro)?|dez(?:embro)?|dec)\b\.?\s*(?:\/?\s*(\d{4}))?/g)].map(m => ({ m: MM[m[1].slice(0, 3)], y: m[2] ? +m[2] : null }));
+    while (ms.length && !ms[ms.length - 1].y) ms.pop();
     if (!ms.length) return null;
-    const a = ms[0], b = ms[ms.length - 1];
-    return { ini: new Date(+a[2], MM[a[1]], 1), fim: new Date(+b[2], MM[b[1]] + 1, 0) };
+    for (let i = ms.length - 2; i >= 0; i--) if (!ms[i].y) ms[i].y = ms[i + 1].y - (ms[i].m > ms[i + 1].m ? 1 : 0);
+    const a = ms[0], b = ms.reduce((x, y) => y.y * 12 + y.m > x.y * 12 + x.m ? y : x);
+    return { ini: new Date(a.y, a.m, 1), fim: new Date(b.y, b.m + 1, 0) };
   }
   const iata = t => (String(t || "").match(/\b([A-Z]{3})\b/) || [])[1] || String(t || "").replace(/\s*\(.*\)/, "");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -137,6 +156,89 @@
     draw();
   }
 
+  /* ---------- Apoios da v38 ---------- */
+  const DIA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const p2 = n => String(n).padStart(2, "0"), hm = d => p2(d.getHours()) + ":" + p2(d.getMinutes()), dma = d => p2(d.getDate()) + "/" + p2(d.getMonth() + 1);
+  const dia0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()), mais = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const mediana = xs => { const s = xs.filter(x => x !== null && isFinite(x)).sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+  const media = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  const curto = v => v === null ? "" : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : Math.abs(v) >= 1e4 ? Math.round(v / 1e3) + " mil" : P.fmt(v);
+  const lerLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
+  const lerSS = (k, d) => { try { return { ...d, ...JSON.parse(sessionStorage.getItem(k) || "{}") }; } catch (e) { return d; } };
+  const gravaLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  // Programa citado primeiro no texto
+  const FAMS = [["Azul Fidelidade", /azul/i], ["LATAM Pass", /latam/i], ["Livelo", /livelo/i], ["Esfera", /esfera/i], ["Smiles", /smiles|\bgol\b/i], ["Avios", /avios|privilege club|iberia|british|qatar|finnair/i], ["TAP Miles&Go", /\btap\b/i], ["ALL Accor", /accor/i], ["AAdvantage", /aadvantage|american/i]];
+  const famDe = t => { let m = null; FAMS.forEach(([f, re]) => { const i = String(t || "").search(re); if (i >= 0 && (!m || i < m.i)) m = { f, i }; }); return m ? m.f : "Outros"; };
+  // Destinos: código do aeroporto -> região
+  const REG = {
+    "América do Norte": "MCO MIA FLL TPA ATL JFK EWR NYC LAX LAS SFO DFW ORD CHI BOS WAS IAD HNL YYZ YUL MEX CUN",
+    "América Central e Caribe": "CUR MBJ PUJ AUA SXM BGI SJO ADZ PTY HAV",
+    "América do Sul": "BOG CTG LIM CUZ SCL PMC PUQ CJC IPC AEP EZE BUE BRC MDZ USH MVD PDP ASU",
+    "Europa": "LIS OPO MAD BCN IBZ BRU FRA BER MUC CDG ORY PAR FCO ROM MXP MIL VCE NAP ZRH GVA LHR LON EDI DUB AMS VIE KEF HEL ARN CPH PRG LUX ATH",
+    "África": "CMN RAK JNB CPT LOS CAI",
+    "Ásia e Oriente Médio": "DOH DXB PEK NRT TYO ICN DEL MLE IST",
+    "Oceania": "SYD AKL",
+    "Brasil": "REC CNF CWB SDU FLN VIX GIG RIO FOR POA SSA MCZ UDI BSB NAT CXJ NVT BPS AJU JPA IGU CGR GYN RAO JJD PFB CLV CMG JDO XAP MGF JOI CAC FEN PNZ BYO CGB PPB SJP JDF IOS SLZ CFB BHZ MAO PVH PMW IZA SPU GRU CGH VCP SAO BEL"
+  };
+  const REGDE = {}; Object.entries(REG).forEach(([r, s]) => s.split(" ").forEach(c => REGDE[c] = r));
+  const codigos = t => [...new Set((String(t || "").match(/\b[A-Z]{3}\b/g) || []).filter(c => REGDE[c]))];
+  const destK = t => codigos(t).sort().join("/") || String(t || "").trim();
+  const regiao = t => { const rs = [...new Set(codigos(t).map(c => REGDE[c]))]; return !rs.length ? "Outros" : rs.length === 1 ? rs[0] : rs.find(r => r !== "Brasil"); };
+  const exec = a => /executiva|primeira/i.test(a.cab || "");
+  const soIda = a => /(somente|s[óo]|apenas) ida(?! e volta)/i.test([a.cab, a.per].join(" ")) || /SOMENTE IDA/.test(a.det || "");
+  const agrupa = (xs, f) => { const g = {}; xs.forEach(x => { const k = f(x); (g[k] = g[k] || []).push(x); }); return g; };
+  // Barras agrupadas com o valor em cima; rola para o lado se não couber
+  function barrasG(el, grupos, series, o = {}) {
+    const ns = series.length, slot0 = ns * 38 + 8, H = 230, T = 26, B = 34, vals = grupos.flatMap(g => g.vals).filter(v => v !== null && isFinite(v));
+    if (!vals.length) { el.innerHTML = '<p class="empty">Sem dados para mostrar.</p>'; return; }
+    const W = Math.max(Math.floor(el.clientWidth || 320), grupos.length * slot0 + 8), slot = (W - 8) / grupos.length, bw = Math.min(38, (slot - 8) / ns - 3), gw = ns * (bw + 4) - 4;
+    const top = Math.max(...vals, o.ref || 0) * 1.05 || 1, sy = v => T + (1 - v / top) * (H - T - B);
+    let s = `<line class="gridline" x1="4" x2="${W - 4}" y1="${H - B}" y2="${H - B}"/>`;
+    grupos.forEach((g, i) => { const x0 = 4 + i * slot + (slot - gw) / 2;
+      g.vals.forEach((v, j) => { if (v === null || !isFinite(v)) { s += `<text class="axis" x="${x0 + j * (bw + 4) + bw / 2}" y="${H - B - 5}" text-anchor="middle">s/d</text>`; return; }
+        const x = x0 + j * (bw + 4), y = sy(Math.max(0, v)), h = H - B - y, r = Math.min(4, h), cor = g.color || series[j].color;
+        s += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${cor}" fill-opacity="${series[j].alpha || 1}"><title>${P.esc(g.label + " · " + series[j].name + ": " + P.fmt(v))}</title></path>
+          <text class="axis" x="${x + bw / 2}" y="${y - 5}" text-anchor="middle" style="fill:var(--text-primary);font-weight:600">${P.esc(curto(v))}${g.marca && g.marca[j] ? "*" : ""}</text>`; });
+      s += `<text class="axis" x="${4 + i * slot + slot / 2}" y="${H - 18}" text-anchor="middle">${P.esc(g.label)}</text>${g.sub ? `<text class="axis" x="${4 + i * slot + slot / 2}" y="${H - 5}" text-anchor="middle">${P.esc(g.sub)}</text>` : ""}`; });
+    if (o.ref) s += `<line x1="4" x2="${W - 4}" y1="${sy(o.ref)}" y2="${sy(o.ref)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    el.classList.add("chart");
+    el.innerHTML = `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px" role="img" aria-label="${P.esc(o.label || "Gráfico de barras")}">${s}</svg></div>
+      <div class="legend">${series.map(x => `<span><i style="height:10px;background:${x.legenda || x.color};opacity:${x.alpha || 1}"></i>${P.esc(x.name)}</span>`).join("")}${o.ref ? `<span><i style="height:0;border-top:2px dashed var(--warning)"></i>${P.esc(o.refNome || "Mediana")}: ${P.brl(o.ref)}</span>` : ""}</div>`;
+    const sc = el.querySelector(".scroll"); if (!o.inicio) sc.scrollLeft = sc.scrollWidth;
+  }
+  // Próxima cobrança e mensalidade de um clube, a partir do texto da aba Clubes
+  function cobranca(c) {
+    const t = c.mod, v = re => { const m = t.match(re); return m ? P.num(m[1]) : null; }, anual = /[àa] vista/i.test(t);
+    const valor = v(/12x\s*R\$\s*([\d.,]*\d)/i) ?? v(/R\$\s*([\d.,]*\d)/i), m = (t.match(/todo dia (\d{1,2})/i) || t.match(/dia (\d{1,2})/i) || [])[1];
+    if (valor === null) return null;
+    if (anual) return { valor, anual, d: c.renovD, est: false };
+    const base = c.desde || c.ini, dia = m ? +m : base ? base.getDate() : null; if (!dia) return { valor, d: null };
+    const h = dia0(new Date()), em = k => { const u = new Date(h.getFullYear(), h.getMonth() + k + 1, 0).getDate(); return new Date(h.getFullYear(), h.getMonth() + k, Math.min(dia, u)); };
+    return { valor, d: em(0) >= h ? em(0) : em(1), est: !/todo dia/i.test(t) };
+  }
+  // Promoções: prazo, se acabou e o que dá para levar à calculadora
+  const fimPromo = p => P.date(p.val) || P.date((String(p.val || "").match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [])[0]);
+  const acabou = p => /expirad|encerrad/i.test(p.rec) || (fimPromo(p) && days(fimPromo(p)) < 0);
+  const daSimular = p => /compra de (pontos|milhas)|transfer[êe]ncia/i.test(p.tipo) || /pontos \+ dinheiro/i.test(p.oferta + " " + p.prog);
+  function simDaPromo(p) {
+    const tx = String(p.prog || ""), [o, d] = tx.split("→").map(s => s.trim()), tudo = tx + " " + p.oferta, av = [];
+    const limpa = s => { const f = famDe(s); return f !== "Outros" ? f : String(s || "").replace(/\s*\(.*\)/, "").trim(); };
+    const DEST = { "Azul Fidelidade": "Azul Fidelidade", "LATAM Pass": "LATAM Pass", "Avios": "Iberia (Avios)", "Smiles": "Smiles" };
+    const compra = /compra de/i.test(p.tipo), pd = /pontos \+ dinheiro/i.test(tudo);
+    const r = { e: pd ? "pd" : compra ? "compra" : "saldo", o: limpa(o), d: "", bonus: null, preco: null, av };
+    const alvo = d ? limpa(d.split("/")[0]) : DEST[limpa(o)] ? limpa(o) : "";
+    r.d = DEST[alvo] || alvo;
+    if (compra && !d && DEST[alvo]) { r.o = "Compra direta"; r.bonus = 0; av.push("Compra direta no programa: o preço informado já é o milheiro final, então o bônus fica em 0%."); }
+    if (!r.d) av.push("A promoção não diz o destino da transferência: escolha na calculadora.");
+    if (d && d.includes("/")) av.push("A promoção cita mais de um destino (" + d + "): confira o escolhido.");
+    if (r.bonus === null && !/hipot[ée]tic/i.test(p.oferta)) { const m = p.oferta.match(/(\d{1,3})%\s*(?:de\s+)?(?:b[ôo]nus|milhas extras|pontos extras)/i); if (m) { r.bonus = +m[1]; if (/at[ée]\s+$/i.test(p.oferta.slice(0, m.index))) av.push("O bônus é de ATÉ " + m[1] + "%: confira o seu."); } }
+    if (r.bonus === null) av.push("O % de bônus não está na promoção: preencha na calculadora.");
+    if (compra) { const m = p.oferta.match(/milheiro\s+(?:a partir de|a|sai a)\s*R\$\s*([\d.,]*\d)/i); r.preco = m ? P.num(m[1]) : P.num(p.cpm); }
+    if (r.e !== "saldo" && r.preco === null) av.push("O preço do milheiro no checkout não está na promoção" + (P.num(p.cpm) ? " (o milheiro final anunciado é " + P.brl(P.num(p.cpm), 2) + ")" : "") + ": preencha na calculadora.");
+    return r;
+  }
+
   function render(raw, root) {
     const M = model(raw);
     P.tabs(root, [
@@ -145,7 +247,7 @@
       { id: "calc", label: "Calculadora", render: el => calculadora(el) },
       { id: "prox", label: "Próximas viagens", render: el => proximas(el) },
       { id: "opp", label: "Oportunidades", render: el => oportunidades(el) },
-      { id: "feitas", label: "Histórico de viagens", render: el => viagensFeitas(el) }
+      { id: "feitas", label: "Histórico de viagens", render: el => historicoViagens(el) }
     ], "via");
 
     function pontos(el) {
@@ -176,22 +278,21 @@
             ${saiba(x.obs)}</div>`;
       const resumo = g => ({ pts: g.xs.reduce((a, x) => a + (x.saldo || 0), 0), val: g.xs.reduce((a, x) => a + (x.valor || 0), 0), falta: g.xs.filter(x => x.saldo === null).length, vence: g.xs.some(x => x.venc && days(x.venc) <= 60) });
       const largo = window.matchMedia("(min-width: 1000px)").matches;
-      el.innerHTML = `<div class="comMenu"><details class="menuEmp" ${largo ? "open" : ""}><summary>Empresas (${grupos.length})</summary><nav aria-label="Empresas">${grupos.map((g, i) => { const r = resumo(g);
+      const ds = S.map(x => x.atual).filter(Boolean), dm = S.map(x => x.dMerc).filter(Boolean), mercT = S.reduce((a, x) => a + (x.valorMerc || 0), 0);
+      const linhasCpm = M.cpm.map(c => ({ ...c, x: String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s) })).concat({ saldo: 1 });
+      el.innerHTML = `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro${atualizar("custo do milheiro ponderado de todos os programas (aba Parametros_CPM_e_Compras, coluna C, e colunas F, N e O de Saldos_Pontos), a partir das compras e transferências comprovadas no Drive e no Gmail")}</h2>
+          ${P.table(linhasCpm, [
+            { h: "Programa", f: c => c.saldo ? "<b>Saldos</b><div class=\"muted small\">todos os programas</div>" : P.esc(c.prog) },
+            { h: "Ponderado", n: 1, f: c => c.saldo ? `<b>${P.brl(tot, 2)}</b><div class="muted small">carteira</div><div class="muted small">${ds.length ? P.dmy(new Date(Math.max(...ds))) : "—"}</div>` : c.x ? `<b>R$ ${P.esc(c.x[1])}</b>${c.x[2] ? `<div class="muted small">${P.esc(c.x[2])}</div>` : ""}` : "—" },
+            { h: "Base", n: 1, f: c => c.saldo ? `${P.brl(mercT, 2)}<div class="muted small">mercado</div>${dm.length ? `<div class="muted small">${P.dmy(new Date(Math.max(...dm)))}</div>` : ""}` : P.brl(c.base, 2) }], { rowAttr: c => c.saldo ? 'style="background:var(--surface-2)"' : "" })}
+          <details class="mais"><summary>Saiba mais: como foi calculado</summary><div class="m">Base = referência para decidir compra. Ponderado = o que as compras de fato custaram. Carteira = saldo × meu milheiro. Mercado = saldo × milheiro de mercado.${ds.length ? " Saldo mais antigo: " + P.dmy(new Date(Math.min(...ds))) + "." : ""}</div>${M.cpm.filter(c => c.hist).map(c => `<div class="m"><b>${P.esc(c.prog)}</b>: ${P.esc(c.hist)}</div>`).join("")}</details></section>
+        <div class="comMenu"><details class="menuEmp" ${largo ? "open" : ""}><summary>Empresas (${grupos.length})</summary><nav aria-label="Empresas">${grupos.map((g, i) => { const r = resumo(g);
           return `<button data-emp="${i}" aria-haspopup="dialog">${badge(g.f, 28)}<span><b>${P.esc(g.f)}</b><small>${P.fmt(r.pts)} pts · ${P.brlK(r.val)}</small>${r.vence ? '<small class="down">▲ pontos vencendo</small>' : ""}${r.falta ? '<small style="color:var(--warning)">saldo a informar</small>' : ""}</span></button>`; }).join("") || '<p class="empty">Nenhum programa cadastrado.</p>'}</nav></details>
         <div class="conteudo"><section class="card"><div style="display:flex;align-items:center;margin-bottom:8px"><span class="small muted">Todos os programas</span>${atualizar("todos os saldos, validades, milheiros, clubes e bônus por tempo de clube (todas as abas de pontos)")}</div><div class="tiles">
-          <div class="tile"><div class="k">Valor da carteira</div><div class="v">${P.brlK(tot)}</div><div class="d">saldo × meu milheiro</div></div>
-          <div class="tile"><div class="k">Saldos atualizados</div><div class="v">${(() => { const ds = S.map(x => x.atual).filter(Boolean); return ds.length ? P.dmy(new Date(Math.max(...ds))) : "—"; })()}</div><div class="d">${(() => { const ds = S.map(x => x.atual).filter(Boolean); return ds.length ? "mais antigo: " + P.dmy(new Date(Math.min(...ds))) : ""; })()}</div></div>
-          <div class="tile"><div class="k">Valor a mercado</div><div class="v">${P.brlK(S.reduce((a, x) => a + (x.valorMerc || 0), 0))}</div><div class="d">saldo × milheiro de mercado</div></div>
           <div class="tile"><div class="k">Vencendo em 60 dias</div><div class="v ${alertas.length ? "down" : ""}">${alertas.length}</div><div class="d">${alertas.length ? alertas.map(a => P.esc(a.prog)).join(", ") : "nenhum"}</div></div>
           ${(() => { const r = M.clubes.filter(c => c.renovD && days(c.renovD) >= 0 && days(c.renovD) <= 90); return `<div class="tile"><div class="k">Clubes renovando em 90 dias</div><div class="v ${r.some(c => days(c.renovD) <= 30) ? "down" : ""}">${r.length}</div><div class="d">${r.length ? r.map(c => P.esc(c.tit + " " + c.prog.replace(" Fidelidade", "")) + " " + P.dm(c.renovD)).join(", ") : "nenhum"}</div></div>`; })()}
           <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div>
           <div class="duo">
-            ${M.cpm.length ? `<div><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Custo do milheiro${atualizar("custo do milheiro ponderado de todos os programas (aba Parametros_CPM_e_Compras, coluna C, e colunas F, N e O de Saldos_Pontos), a partir das compras e transferências comprovadas no Drive e no Gmail")}</h2>
-              ${P.table(M.cpm.map(c => ({ ...c, x: String(c.hist || "").match(/^R\$\s*([\d.,]+)(?:\s*em\s*(\d{2}\/\d{2}\/\d{4}))?[:\s]*(.*)$/s) })), [
-                { h: "Programa", f: c => P.esc(c.prog) },
-                { h: "Ponderado", n: 1, f: c => c.x ? `<b>R$ ${P.esc(c.x[1])}</b>${c.x[2] ? `<div class="muted small">${P.esc(c.x[2])}</div>` : ""}` : "—" },
-                { h: "Base", n: 1, f: c => P.brl(c.base, 2) }])}
-              <details class="mais"><summary>Saiba mais: como foi calculado</summary><div class="m">Base = referência para decidir compra. Ponderado = o que as compras de fato custaram.</div>${M.cpm.filter(c => c.hist).map(c => `<div class="m"><b>${P.esc(c.prog)}</b>: ${P.esc(c.hist)}</div>`).join("")}</details></div>` : ""}
             ${Object.keys(porProg).length ? '<div><h2>Onde está o valor</h2><div id="pv"></div></div>' : ""}
           </div></section>
         <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section></div></div><dialog class="modalEmp" aria-label="Dados da empresa"></dialog>`;
@@ -203,66 +304,55 @@
         dlg.querySelector("[data-fecha]").onclick = () => dlg.close(); dlg.showModal(); dlg.scrollTop = 0; });
       dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
       if (Object.keys(porProg).length) P.hbars(el.querySelector("#pv"), Object.entries(porProg).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
-      const nm = h => [h.prog, h.tit].filter(Boolean).join(" · ");
-      const progs = [...new Set(M.histSaldos.map(nm))];
-      const cores = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "#d28e05", "#e24d8b", "#9887ef"];
-      const famH = k => /esfera/i.test(k) ? "Esfera" : /livelo/i.test(k) ? "Livelo" : /azul/i.test(k) ? "Azul Fidelidade" : /latam/i.test(k) ? "LATAM Pass" : /avios|iberia|qatar|finnair|british/i.test(k) ? "Avios" : k;
-      const vistos = {};
-      const ser = progs.map((k, i) => { const f = famH(k); vistos[f] = (vistos[f] || 0) + 1; return { name: k, fam: f, alpha: vistos[f] > 1 ? 0.5 : 1, color: (FAMCOR[f] || [0, cores[i % cores.length]])[1], points: M.histSaldos.filter(h => nm(h) === k).sort((a, b) => a.d - b.d).map(h => ({ x: h.d, y: h.saldo })) }; });
-      // Um único gráfico de barras agrupadas: por mês, o último saldo conhecido de cada conta
-      const box = el.querySelector("#hs"), todas = ser.filter(s => s.points.length).slice(0, 10);
-      if (!todas.length) { box.innerHTML = '<p class="empty">Sem atualizações registradas ainda.</p>'; return; }
-      let so = null; // programa selecionado (null = todos)
+      const box = el.querySelector("#hs"), mk = d => d.getFullYear() * 12 + d.getMonth(), H = M.histSaldos;
+      if (!H.length) { box.innerHTML = '<p class="empty">Sem atualizações registradas ainda.</p>'; return; }
+      const m1 = mk(new Date()), m0 = m1 - 1, nomeM = m => P.MES[m % 12] + "/" + Math.floor(m / 12);
+      const contas = Object.entries(agrupa(H, h => h.prog + "§" + h.tit)).map(([k, xs]) => { const [prog, tit] = k.split("§"); xs = xs.map((x, i) => ({ ...x, i })).sort((a, b) => a.d - b.d || a.i - b.i);
+        const ult = m => xs.filter(x => mk(x.d) <= m).pop() || null; return { f: famK({ prog }), prog, tit, a: ult(m0), b: ult(m1), novo: xs.some(x => mk(x.d) === m1) }; });
+      let so = null;
       const desenha = () => {
-      const vis = so ? todas.filter(s => s.fam === so) : todas;
-      const mk = d => d.getFullYear() * 12 + d.getMonth();
-      const all = vis.flatMap(s => s.points.map(p => mk(p.x))), m1 = Math.max(...all), m0 = Math.max(Math.min(...all), m1 - 11);
-      const meses = []; for (let m = m0; m <= m1; m++) meses.push(m);
-      const val = (s, m) => { const pts = s.points.filter(p => mk(p.x) <= m); return pts.length ? pts[pts.length - 1].y : null; };
-      const W = 640, H = 230, L = 46, R = 6, T = 18, B = 24, maxV = Math.max(1, ...vis.flatMap(s => meses.map(m => val(s, m) || 0)));
-      const step = Math.pow(10, Math.floor(Math.log10(maxV))), top = Math.ceil(maxV / step) * step, ticks = [0, top / 4, top / 2, top * 3 / 4, top];
-      const sy = v => T + (1 - v / top) * (H - T - B), slot = (W - L - R) / meses.length, gw = slot * 0.8, bw = Math.max(2, gw / vis.length - 2);
-      const kf = v => v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
-      let g = ticks.map(t => `<line class="gridline" x1="${L}" x2="${W - R}" y1="${sy(t)}" y2="${sy(t)}"/><text class="axis" x="${L - 6}" y="${sy(t) + 3}" text-anchor="end">${kf(t)}</text>`).join("");
-      meses.forEach((m, i) => {
-        const x0 = L + i * slot + (slot - gw) / 2;
-        vis.forEach((s, j) => { const v = val(s, m); if (!v) return; const x = x0 + j * (bw + 2), y = sy(v), h = H - B - y, r = Math.min(4, bw / 2, h);
-          g += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${s.color}" fill-opacity="${s.alpha}"><title>${P.esc(s.name)} · ${P.MES[m % 12]}/${Math.floor(m / 12)}: ${P.fmt(v)} pts</title></path>`;
-          if (i === meses.length - 1) { const tit = String(s.name).split(" · ")[1] || ""; g += `<text class="axis" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" style="font-weight:600">${P.esc(so ? tit + " " + P.fmt(v) : tit)}</text>`; } });
-        g += `<text class="axis" x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${P.MES[m % 12]}/${String(Math.floor(m / 12)).slice(2)}</text>`;
-      });
-      const fams = [...new Set(todas.map(s => s.fam))];
-      box.classList.add("chart");
-      box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[null, ...fams].map(f => `<button class="btn small" data-fam="${f || ""}" style="display:inline-flex;align-items:center;gap:6px;${(so || null) === f ? "background:var(--accent);border-color:var(--accent);color:#fff" : ""}">${f ? badge(f, 20) : ""}${f ? P.esc(f) : "Todos"}</button>`).join("")}</div>
-        <div class="list" style="margin-bottom:6px">${vis.map(s => `<div style="display:flex;align-items:center;gap:8px" class="small">${badge(s.fam, 22)}<span style="display:inline-block;width:14px;height:10px;border-radius:3px;background:${s.color};opacity:${s.alpha}"></span><span>${P.esc(s.name)}</span><b style="margin-left:auto">${P.fmt(s.points[s.points.length - 1].y)}</b></div>`).join("")}</div>
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histórico de saldos por mês">${g}</svg>
-        <p class="muted small">Último saldo conhecido de cada conta no mês. Toque num programa para ver só ele, com a escala própria. Barra mais clara = segunda conta do mesmo programa (ex.: Tati).</p>`;
-      box.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { so = b.dataset.fam || null; desenha(); });
+        const fams = [...new Set(contas.map(c => c.f))].sort((a, b) => ord(a) - ord(b)), vis = so ? contas.filter(c => c.f === so) : contas;
+        const gs = Object.entries(agrupa(vis, c => so ? c.prog + "§" + c.tit : c.f)).map(([k, xs]) => { const s = j => xs.some(x => x[j]) ? xs.reduce((t, x) => t + (x[j] ? x[j].saldo : 0), 0) : null;
+          return { xs, label: so ? (so === "Avios" ? k.split("§")[0].replace(/\s*\(Avios\)| Club| Privilege| Plus| Airways/gi, "") : k.split("§")[1]) : k.replace(" Fidelidade", "").replace(" Pass", ""), vals: [s("a"), s("b")], color: (FAMCOR[xs[0].f] || [0, "var(--series-1)"])[1], marca: [xs.some(x => !x.a) && xs.some(x => x.a), xs.some(x => !x.novo)] }; }).sort((a, b) => (b.vals[1] || 0) - (a.vals[1] || 0));
+        box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[null, ...fams].map(f => `<button class="btn small" data-fam="${f || ""}" style="display:inline-flex;align-items:center;gap:6px;${so === f ? "background:var(--accent);border-color:var(--accent);color:#fff" : ""}">${f ? badge(f, 20) : ""}${f ? P.esc(f) : "Todos"}</button>`).join("")}</div><div id="hsg"></div>
+          ${gs.some(g => g.marca[0] || g.marca[1]) ? `<p class="muted small">* ${gs.some(g => g.marca[0]) ? "Mês anterior parcial: faltava o saldo de alguma conta (" + P.esc(vis.filter(c => !c.a).map(c => c.prog.replace(" Fidelidade", "") + " " + c.tit).join(", ")) + "). " : ""}${gs.some(g => g.marca[1]) ? "Sem leitura neste mês: vale o último saldo conhecido (" + P.esc(vis.filter(c => !c.novo).map(c => c.prog.replace(" Fidelidade", "") + " " + c.tit).join(", ")) + ")." : ""}</p>` : ""}
+          <p class="muted small">Último saldo conhecido no fim de cada mês. s/d = sem dado. Toque num programa para ver as contas separadas.</p>`;
+        barrasG(box.querySelector("#hsg"), gs, [{ name: nomeM(m0), color: "var(--series-1)", legenda: "var(--text-secondary)", alpha: 0.4 }, { name: nomeM(m1) + " (atual)", color: "var(--series-1)", legenda: "var(--text-primary)" }], { inicio: 1, label: "Saldos: mês anterior e mês atual" });
+        box.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { so = b.dataset.fam || null; desenha(); });
       };
       desenha();
     }
 
     function clubes(el) {
       el.innerHTML = `${M.clubes.length ? `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("cracha")}Clubes e assinaturas${atualizar("clubes e assinaturas (aba Clubes) e o bônus por tempo de Clube Azul usado no ano (aba Bonus_Tempo_Clube)")}</h2><p class="sub">Aba "Clubes". O tempo de clube conta desde a adesão contínua; trocar de plano não zera.</p>
-          <div class="list">${M.clubes.map(c => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px">${badge(/azul/i.test(c.prog) ? "Azul Fidelidade" : /livelo/i.test(c.prog) ? "Livelo" : /latam/i.test(c.prog) ? "LATAM Pass" : /esfera/i.test(c.prog) ? "Esfera" : c.prog, 24)}<span>${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></span></div>
+          ${Object.entries(agrupa(M.clubes, c => famDe(c.prog))).sort((a, b) => ["Azul Fidelidade", "Livelo", "LATAM Pass", "Esfera"].indexOf(a[0]) - ["Azul Fidelidade", "Livelo", "LATAM Pass", "Esfera"].indexOf(b[0])).map(([f, cs]) => { const co = cs.map(c => ({ c, k: cobranca(c) })).filter(x => x.k), px = co.filter(x => x.k.d).sort((a, b) => a.k.d - b.k.d)[0]; return `<details class="viagem"><summary><span class="lin">${badge(f, 30)}<span><b>Clube ${P.esc(f.replace(" Fidelidade", "").replace(" Pass", ""))}</b>${co.map(x => `<span class="small muted" style="display:block">${P.esc(x.c.tit)}: ${P.brl(x.k.valor, 2)}${x.k.anual ? " por ano" : "/mês"}</span>`).join("") || '<span class="small muted" style="display:block">sem mensalidade informada</span>'}</span></span><span class="small" style="text-align:right"><span class="muted">próxima cobrança</span><br><b>${px ? (px.k.est ? "~" : "") + P.dmy(px.k.d) : "a confirmar"}</b>${px && co.length > 1 ? `<br><span class="muted">${P.esc(px.c.tit)}</span>` : ""}</span></summary><div class="list dentro">${cs.map(c => { const k = cobranca(c); return `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px">${badge(/azul/i.test(c.prog) ? "Azul Fidelidade" : /livelo/i.test(c.prog) ? "Livelo" : /latam/i.test(c.prog) ? "LATAM Pass" : /esfera/i.test(c.prog) ? "Esfera" : c.prog, 24)}<span>${P.esc(c.clube)} <span class="muted small">${P.esc(c.tit)} · ${P.esc(c.prog)}</span></span></div>
             <div class="m">${c.ini ? `Desde ${P.dmy(c.ini)}${c.meses !== null ? ` · <b style="color:var(--text-primary)">${tempo(c.meses)} de clube</b>` : ""}` : '<span class="pill warn">data de adesão a confirmar</span>'}${c.desde && c.ini && +c.desde !== +c.ini ? ` · plano atual desde ${P.dmy(c.desde)}` : ""}</div>${c.renovD ? `<div class="m">${renovPill(c)}</div>` : ""}
             ${c.bonus ? `<div class="m">Bônus por tempo de Clube Azul: <span class="pill good">${P.esc(c.bonus)}</span> · usado em ${new Date().getFullYear()}: <b>${P.fmt(M.bonusTempo.filter(u => u.ano === new Date().getFullYear() && u.tit === c.tit).reduce((a, u) => a + u.bonus, 0))}</b> de 100 mil${c.prox ? ` · próxima faixa em ${P.dmy(c.prox)} (${days(c.prox)} dias)` : c.proxTxt ? " · " + P.esc(c.proxTxt) : ""}</div>` : ""}
-            ${saiba(c.mod)}
-            ${saiba(c.obs)}</div>`).join("")}</div>
+            ${k ? `<div class="m">${k.anual ? "Anuidade" : "Mensalidade"} <b>${P.brl(k.valor, 2)}</b> · próxima cobrança ${k.d ? (k.est ? "por volta de " : "") + P.dmy(k.d) : "a confirmar"}</div>` : ""}
+            ${c.mod ? `<div class="m">${P.esc(c.mod)}</div>` : ""}${c.sit ? `<div class="m">Situação: ${P.esc(c.sit)}</div>` : ""}
+            ${c.obs ? `<div class="m">${P.esc(c.obs)}</div>` : ""}${c.fonte ? `<div class="m">Fonte: ${P.esc(c.fonte)}</div>` : ""}</div>`; }).join("")}</div></details>`; }).join("")}
+          <p class="muted small">~ = data estimada pelo dia da adesão ou da última cobrança conhecida.</p>
 
         </section>` : '<section class="card"><p class="empty">Nenhum clube cadastrado.</p></section>'}`;
     }
 
 
     function calculadora(el) {
-      el.innerHTML = `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Calculadora de transferência</h2><p class="sub">Só simula: não altera nenhum saldo. Os saldos mudam depois que a operação é feita e o comprovante vai para o Drive.</p>
+      const AN = new Date().getFullYear(), sim = (() => { try { return JSON.parse(sessionStorage.getItem("via_sim") || "null"); } catch (e) { return null; } })();
+      // Perfil: planilha, com ajuste opcional guardado neste aparelho (vale só no ano)
+      const perfil = tit => { const c = M.clubes.find(x => x.tit === tit && /azul/i.test(x.prog) && x.bonus), bs = M.bonusTempo.filter(u => u.ano === AN && u.tit === tit), aj = (lerLS("via_perfil", {})[tit] || {}), l = aj.ano === AN ? aj : {};
+        const pl = c ? parseFloat(String(c.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) : NaN, pct = typeof c?.bonus === "number" ? c.bonus * (c.bonus < 1 ? 100 : 1) : pl;
+        return { c, ini: c && c.ini, meses: c ? c.meses : null, pct: l.pct ?? (isFinite(pct) ? pct : null), usado: l.usado ?? bs.reduce((a, u) => a + u.bonus, 0), base: bs.reduce((a, u) => a + (u.base || 0), 0), ops: bs.length, semBase: bs.filter(u => u.base === null).length, local: l.pct !== undefined || l.usado !== undefined }; };
+      const tits = [...new Set(M.clubes.map(c => c.tit))];
+      el.innerHTML = `${sim ? `<section class="card"><h2>🧮 Simulando uma promoção · ${P.esc(sim.quem)}</h2><p style="font-size:13px;margin:6px 0"><b>${P.esc(sim.prog)}</b>: ${P.esc(sim.oferta)} ${link(sim.link)}</p><div class="small">Prazo: <b>${P.esc(sim.val || "não informado")}</b></div>${sim.av.map(a => `<div class="aviso small">${P.esc(a)}</div>`).join("")}${sim.det ? `<details class="mais"><summary>Regras e observações</summary><div class="m">${P.esc(sim.det)}</div></details>` : ""}<button class="btn small" id="simX" style="margin-top:8px">Limpar simulação</button></section>` : ""}
+        <section class="card"><h2>Perfil de quem transfere</h2><div class="filters" role="group" aria-label="Quem vai transferir">${tits.map(t => `<button class="btn small" data-tit="${P.esc(t)}">${P.esc(t)}</button>`).join("")}</div><div id="perf"></div></section><section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao", "#0d74ce")}Calculadora de transferência</h2><p class="sub">Só simula: não altera nenhum saldo. Os saldos mudam depois que a operação é feita e o comprovante vai para o Drive.</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="small">
             <label style="grid-column:1/-1">Estratégia<select id="sE" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit">
               <option value="pd">Pontos + dinheiro (checkout com % mínimo de pontos)</option>
               <option value="org">Transferir pontos orgânicos (cartão, custo zero)</option>
               <option value="compra">Comprar pontos com desconto e transferir</option>
               <option value="saldo">Transferir saldo que já tenho (meu milheiro)</option></select></label>
-            <label>Origem<select id="sO" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Esfera</option><option>Livelo</option><option>Outro</option></select></label>
+            <label>Origem<select id="sO" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Esfera</option><option>Livelo</option><option>Compra direta</option><option>Outro</option></select></label>
             <label>Destino<select id="sD" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"><option>Azul Fidelidade</option><option>LATAM Pass</option><option>Iberia (Avios)</option><option>Smiles</option></select></label>
             <label>Pontos a transferir<input id="sP" type="number" inputmode="numeric" value="100000" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
             <label>Proporção (pts por milha)<input id="sR" type="number" inputmode="decimal" value="1" step="0.5" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit"></label>
@@ -278,6 +368,14 @@
       const simR = el.querySelector("#simR");
       if (simR) {
         const q = id => el.querySelector(id), cpmProg = re => (M.saldos.find(x => re.test(x.prog) && x.cpm !== null) || {}).cpm;
+        let quem = sim ? sim.quem : sessionStorage.getItem("via_quem") || ""; if (!tits.includes(quem)) quem = "";
+        const perf = () => { el.querySelectorAll("[data-tit]").forEach(b => { const on = b.dataset.tit === quem; b.setAttribute("aria-pressed", on); b.style.cssText = on ? "background:var(--accent);border-color:var(--accent);color:#fff" : ""; });
+          const bx = q("#perf"); if (!quem) { bx.innerHTML = '<p class="small muted">Escolha uma pessoa ou veja as duas no resultado.</p>'; return; }
+          const p = perfil(quem), falta = p.pct === null || !p.ini;
+          bx.innerHTML = `<div class="small" style="line-height:1.7">Clube Azul: <b>${p.ini ? "desde " + P.dmy(p.ini) + (p.meses !== null ? ", " + tempo(p.meses) : "") : "data de adesão não informada"}</b><br>Bônus por tempo: <b>${p.pct === null ? "não informado" : p.pct + "%"}</b>${p.c && p.c.prox && days(p.c.prox) >= 0 ? " · próxima faixa em " + P.dmy(p.c.prox) : ""}<br>Transferido em ${AN}: <b>${P.fmt(p.base)} pts</b> em ${p.ops} ${p.ops === 1 ? "operação" : "operações"}${p.semBase ? ` <span class="pill warn">${p.semBase} sem a quantidade na planilha</span>` : ""}<br>Bônus por tempo já recebido: <b>${P.fmt(p.usado)}</b> · resta <b>${P.fmt(Math.max(0, 100000 - p.usado))}</b> de 100.000${p.local ? ' <span class="pill warn">ajustado neste aparelho</span>' : ""}</div>
+            <details class="mais" ${falta ? "open" : ""}><summary>${falta ? "Completar o perfil" : "Ajustar o perfil neste aparelho"}</summary><div class="formb"><label>Bônus por tempo (%)<input id="pfP" type="number" inputmode="decimal" min="0" max="100" value="${p.pct ?? ""}"></label><label>Bônus já recebido em ${AN}<input id="pfU" type="number" inputmode="numeric" min="0" value="${p.usado}"></label><button class="btn" id="pfS">Salvar</button>${p.local ? '<button class="btn" id="pfV">Voltar ao da planilha</button>' : ""}</div></details>`;
+          q("#pfS").onclick = () => { const a = lerLS("via_perfil", {}), x = q("#pfP").value, u = q("#pfU").value; a[quem] = { ano: AN }; if (x !== "") a[quem].pct = +x; if (u !== "") a[quem].usado = +u; gravaLS("via_perfil", a); perf(); calc(); };
+          if (q("#pfV")) q("#pfV").onclick = () => { const a = lerLS("via_perfil", {}); delete a[quem]; gravaLS("via_perfil", a); perf(); calc(); }; };
         const defs = () => {
           const o = q("#sO").value, d = q("#sD").value;
           q("#sR").value = /iberia/i.test(d) && o === "Esfera" ? 2 : 1;
@@ -290,9 +388,9 @@
           const lim = q("#simLim"), anoL = new Date().getFullYear();
           if (!/azul/i.test(d)) lim.innerHTML = "";
           else {
-            const tits = M.clubes.filter(cl => cl.bonus && /azul/i.test(cl.prog));
+            const alvoT = tits.filter(t => (!quem || t === quem) && perfil(t).pct !== null);
             lim.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="small">Bônus por tempo de Clube Azul em ${anoL}</b>${atualizar("bônus por tempo de Clube Azul já recebido em " + anoL + " pelo Rafa e pela Tati (aba Bonus_Tempo_Clube): vasculhe o Drive (planilhas e comprovantes de transferência para a Azul) e o Gmail (créditos de bônus da Azul), registre cada crédito e confira o total de cada um contra o limite de 100.000 por ano civil")}</div>` +
-              tits.map(cl => { const u = M.bonusTempo.filter(x => x.ano === anoL && x.tit === cl.tit).reduce((a, x) => a + x.bonus, 0), pc = Math.min(1, u / 100000);
+              alvoT.map(t => { const cl = { tit: t, bonus: perfil(t).pct + "%" }, u = perfil(t).usado, pc = Math.min(1, u / 100000);
                 const cor = pc >= 1 ? "var(--critical)" : pc >= 0.8 ? "var(--warning)" : "var(--good)";
                 const msg = pc >= 1 ? "⛔ limite atingido: não ganha mais bônus por tempo até 01/01/" + (anoL + 1) : pc >= 0.9 ? "⚠ 90% do limite usado" : pc >= 0.8 ? "⚠ 80% do limite usado" : "dentro do limite";
                 return `<div class="small" style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${P.esc(cl.tit)} · ${P.esc(cl.bonus)} por tempo</span><span><b>${P.fmt(u)}</b> de 100.000</span></div>
@@ -306,11 +404,14 @@
           else if (e === "compra") { custo = p / 1000 * pr; comp = `${P.fmt(p)} pts comprados a ${P.brl(pr, 2)}/mil`; }
           else if (e === "saldo") { custo = p / 1000 * c; comp = `${P.fmt(p)} pts do saldo a ${P.brl(c, 2)}/mil`; }
           else comp = "pontos orgânicos, custo zero";
-          const base = p / r, unid = /iberia/i.test(d) ? "Avios" : /latam/i.test(d) ? "milhas LATAM" : /smiles/i.test(d) ? "milhas Smiles" : "pts Azul";
-          const quem = /azul/i.test(d) ? M.clubes.filter(cl => cl.bonus && /azul/i.test(cl.prog)) : [];
-          simR.innerHTML = (quem.length ? quem : [{ tit: "", bonus: "0%" }]).map(cl => {
-            const t = /azul/i.test(d) ? (parseFloat(String(cl.bonus).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0) : 0;
-            const ano = new Date().getFullYear(), usado = /azul/i.test(d) && cl.tit ? M.bonusTempo.filter(u => u.ano === ano && u.tit === cl.tit).reduce((a, u) => a + u.bonus, 0) : 0, resta = Math.max(0, 100000 - usado);
+          const base = p / r, unid = /iberia/i.test(d) ? "Avios" : /latam/i.test(d) ? "milhas LATAM" : /smiles/i.test(d) ? "milhas Smiles" : /azul/i.test(d) ? "pts Azul" : "pts";
+          const qs = quem ? [{ tit: quem }] : /azul/i.test(d) ? tits.filter(t => perfil(t).pct !== null).map(t => ({ tit: t })) : [];
+          const falta = [["#sB", "% de bônus"]].concat(e === "pd" || e === "compra" ? [["#sPr", "preço do milheiro"]] : [], e === "saldo" || e === "pd" ? [["#sC", "meu milheiro da origem"]] : []).filter(x => q(x[0]).value === "").map(x => x[1]);
+          if (!d) falta.push("destino");
+          if (falta.length) { simR.innerHTML = `<div class="aviso small">Para calcular, preencha: ${falta.join(", ")}.</div>`; return; }
+          simR.innerHTML = (qs.length ? qs : [{ tit: "" }]).map(cl => {
+            const t = /azul/i.test(d) && cl.tit ? perfil(cl.tit).pct || 0 : 0;
+            const ano = new Date().getFullYear(), usado = /azul/i.test(d) && cl.tit ? perfil(cl.tit).usado : 0, resta = Math.max(0, 100000 - usado);
             const btBruto = base * t / 100, bc = base * b / 100, bx = base * x / 100, bt = Math.min(btBruto, resta), tot = base + bc + bx + bt, cpmF = tot ? custo / tot * 1000 : 0;
             const pDepois = (usado + bt) / 100000, alerta = !t ? "" : resta === 0 ? `<span class="pill bad">⛔ limite de 100 mil de ${ano} já atingido: esta transferência não ganha bônus por tempo</span>` : btBruto > resta ? `<span class="pill bad">⛔ estoura o limite: só ${P.fmt(resta)} de bônus por tempo; ${P.fmt(btBruto - resta)} ficam de fora</span>` : pDepois >= 0.9 ? `<span class="pill bad">depois desta: ${P.pct(pDepois, 0)} do limite anual usado</span>` : pDepois >= 0.8 ? `<span class="pill warn">depois desta: ${P.pct(pDepois, 0)} do limite anual usado</span>` : `<span class="pill good">depois desta: ${P.pct(pDepois, 0)} do limite anual usado</span>`;
             return `<div class="item"><div class="t">${cl.tit ? P.esc(cl.tit) + ": " : ""}<b>${P.fmt(tot)} ${unid}</b> · milheiro final <b>${P.brl(cpmF, 2)}</b></div>
@@ -320,19 +421,23 @@
         };
         ["#sE", "#sO", "#sD"].forEach(id => q(id).addEventListener("change", () => { if (id !== "#sE") defs(); calc(); }));
         ["#sP", "#sR", "#sMin", "#sPr", "#sC", "#sB", "#sX"].forEach(id => q(id).addEventListener("input", calc));
-        defs(); calc();
+        el.querySelectorAll("[data-tit]").forEach(b => b.onclick = () => { quem = quem === b.dataset.tit ? "" : b.dataset.tit; sessionStorage.setItem("via_quem", quem); perf(); calc(); });
+        if (sim) {
+          const sel = (id, v) => { const s = q(id); if (![...s.options].some(o => o.value === v)) s.add(new Option(v || "Escolha", v), 0); s.value = v; };
+          q("#sE").value = sim.e; sel("#sO", sim.o); sel("#sD", sim.d); defs(); q("#sB").value = sim.bonus ?? ""; if (sim.e !== "saldo") q("#sPr").value = sim.preco ?? "";
+          q("#simX").onclick = () => { sessionStorage.removeItem("via_sim"); calculadora(el); };
+        } else defs();
+        perf(); calc();
       }
     }
 
     function proximas(el) {
       // Ajustes do plano ficam neste aparelho (o app só lê a planilha). Status "Dispensado"/"Não vamos" na planilha vale para todos.
       const KEY = "via_plano";
-      const ld = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
-      const sv = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
+      const ld = () => lerLS(KEY, {}), sv = o => gravaLS(KEY, o);
       const ik = x => [x.quem, x.item, x.emp].join("|");
       const PAGO = /pago|ok|emitid|confirmad|reservad/i, DISP = /dispensad|n[ãa]o vamos|cancelad|descartad/i;
-      const PROGS = [[/azul/i, /azul/i], [/latam/i, /latam/i], [/avios|iberia|british|qatar/i, /iberia|avios/i], [/livelo/i, /livelo/i], [/esfera/i, /esfera/i], [/smiles|gol\b/i, /smiles/i]];
-      const cpmDe = txt => { for (const [re, sr] of PROGS) if (re.test(txt)) { const sd = M.saldos.find(x => sr.test(x.prog) && x.cpm !== null); if (sd) return sd.cpm; } return null; };
+      const cpmDe = txt => cpmFam(famDe(txt));
       const SUG = [
         { c: "Passagens", re: /passag|voo|a[ée]re/i },
         { c: "Hospedagem", re: /hosped|hotel|airbnb|pousada|resort/i },
@@ -340,61 +445,144 @@
         { c: "Seguro viagem", re: /seguro/i, intl: true },
         { c: "Ingressos e passeios", re: /ingress|passeio|parque|tour/i, intl: true }
       ];
+      const CATS = [["Reembolsos a receber", null, "cracha", "#d28e05"], ["Estacionamento", /estacion/i, "carro", "#0d9488"], ["Passagens", /passag|voo|a[ée]re|bagag|mala/i, "aviao", "#0d74ce"], ["Hospedagem", /hosped|hotel|airbnb|pousada|resort/i, "cama", "#8e4ec6"], ["Transporte no destino", /carro|aluguel|uber|transfer|mobilidade|ped[áa]gio|combust/i, "carro", "#0d9488"], ["Ingressos e passeios", /ingress|passeio|parque|tour/i, "ticket", "#e5484d"], ["Seguro viagem", /seguro/i, "cracha", "#12a594"], ["Outros", /./, "mala", "#9c9c9c"]];
+      const catDe = x => x.receber || /reembolso/i.test(x.item) ? CATS[0] : CATS.slice(1).find(c => c[1].test(x.item || " ")) || CATS[7];
       const intl = t => /orlando|cura[çc]ao|eua|europa|internac|disney|chile|argentin|portugal/i.test(t.nome);
-      const draw = () => {
-        const st = ld();
-        const hid = new Set(st._ocultas || []);
-        const B = (ti, a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
-        const tp = M.trips.map((t, ti) => ({ t, ti })).filter(o => !hid.has(o.t.title)).map(({ t, ti }) => {
+      const CENA = [[/orlando|disney|universal/i, "🎢", "#8e4ec6", "#0d74ce"], [/foz|igua[çc]u|catarata/i, "💦", "#0d9488", "#0d74ce"], [/noronha|praia|ilh[ée]us|recife|porto seguro|cura[çc]ao/i, "🏝️", "#0891b2", "#12a594"], [/bento|vinho|serra/i, "🍇", "#7c3aed", "#9d174d"], [/formatura/i, "🎓", "#1d4ed8", "#334155"], [/atibaia|tau[áa]|resort/i, "🏊", "#0891b2", "#15803d"]];
+      const cena = t => CENA.find(c => c[0].test(t.nome)) || [0, "🧳", "#475569", "#0f766e"];
+      const abertas = new Set();
+      const FK = t => "paineis_via_foto_" + t.title;
+      const calc = () => {
+        const st = ld(), hid = new Set(st._ocultas || []);
+        return M.trips.map((t, ti) => ({ t, ti })).filter(o => !hid.has(o.t.title)).map(({ t, ti }) => {
           const s = st[t.title] || {}, off = new Set(s.off || []), adds = s.add || [], skip = new Set(s.skip || []);
           const items = t.items.map(x => {
-            const cpm = x.pts ? cpmDe(x.ptxt + " " + x.emp) : null, vPts = x.pts && cpm ? x.pts / 1000 * cpm : null;
-            const vR = x.valor !== null ? x.valor : vPts !== null ? vPts + (x.din || 0) : null;
-            return { ...x, vR, vPts, cpmUsado: cpm, fora: off.has(ik(x)) || DISP.test(x.status), foraLocal: off.has(ik(x)) };
+            const tax = x.pts ? (x.din ?? taxaDe(x.ptxt) ?? 0) : 0, cpm = x.pts ? cpmDe(x.ptxt + " " + x.emp) : null;
+            // Com valor lançado, os pontos valem o que a planilha diz (milheiro da data); sem valor, usa o milheiro de hoje
+            const vPts = !x.pts ? null : x.valor !== null ? Math.max(0, x.valor - tax) : cpm ? x.pts / 1000 * cpm : null;
+            const vR = x.valor !== null ? x.valor : vPts !== null ? vPts + tax : null;
+            return { ...x, tax, vR, vPts, fora: off.has(ik(x)) || DISP.test(x.status), foraLocal: off.has(ik(x)) };
           });
-          const ativos = items.filter(x => !x.fora);
-          const conta = ativos.filter(x => !x.receber);
-          const totR = conta.reduce((a, x) => a + (x.vR || 0), 0), ptsR = conta.reduce((a, x) => a + (x.vPts || 0), 0), ptsN = conta.reduce((a, x) => a + (x.vPts !== null ? x.pts : 0), 0);
-          const semValor = conta.filter(x => x.vR === null && x.status).length;
-          const corte = items.filter(x => x.fora && !x.receber).reduce((a, x) => a + (x.valor || 0), 0);
+          const ativos = items.filter(x => !x.fora), conta = ativos.filter(x => !x.receber);
+          const corte = items.filter(x => x.fora && !x.receber).reduce((a, x) => a + (x.valor || 0), 0), totR = conta.reduce((a, x) => a + (x.vR || 0), 0);
           const txt = ativos.map(x => x.item + " " + x.emp).join(" ") + " " + adds.map(a => a.item).join(" ");
           const sug = SUG.filter(g => (!g.intl || intl(t)) && !skip.has(g.c) && !g.re.test(txt));
-          const pend = ativos.filter(x => x.status && !x.receber && !PAGO.test(x.status)).length + adds.length;
-          return { t, ti, items, adds, sug, skipList: [...skip], total: totR || ((t.total || 0) - corte), corte, pend, ptsR, ptsN, semValor };
+          return { t, ti, items, adds, sug, skipList: [...skip], corte, total: totR || ((t.total || 0) - corte),
+            ptsR: conta.reduce((a, x) => a + (x.vPts || 0), 0), ptsN: conta.reduce((a, x) => a + (x.vPts !== null ? x.pts : 0), 0), semPreco: conta.filter(x => x.pts && x.vPts === null).length,
+            zer: conta.filter(x => !x.vR), naoPagas: ativos.filter(x => x.status && !x.receber && !PAGO.test(x.status)), noHotel: ativos.filter(x => /no hotel|pr[ée]-pag/i.test(x.status)), receber: ativos.filter(x => x.receber || /reembolso pendente/i.test(x.status)), fora: items.filter(x => x.fora) };
         });
-        const tot = tp.reduce((s, x) => s + x.total, 0), pend = tp.reduce((s, x) => s + x.pend, 0);
-        el.innerHTML = `<section class="card"><div class="tiles">
+      };
+      // Como a passagem foi emitida e quem opera
+      const comoEmitiu = (t, x) => {
+        const vs = M.agenda.filter(v => v.tk === norm(t.title) && v.tipo === "voo" && v.res && String(x.obs + " " + x.item).includes(v.res)), op = [...new Set(vs.map(v => v.op).filter(Boolean))];
+        const f = famDe(x.ptxt + " " + x.emp);
+        return `<div class="small"><b>${x.pts ? "Emitida com pontos" + (f !== "Outros" ? " · " + P.esc(f) : "") : "Tarifa paga"}</b>: ${x.pts ? `${P.fmt(x.pts)} pts + ${P.brl(x.tax, 2)} de taxas` : P.brl(x.valor, 2)}</div><div class="small muted">Voo operado por ${op.length ? P.esc(op.join(", ")) : "companhia a conferir"}${vs.length ? " · reserva " + P.esc([...new Set(vs.map(v => v.res))].join(", ")) : ""}</div>`;
+      };
+      const draw = () => {
+        const st = ld(), hid = new Set(st._ocultas || []), tp = calc();
+        const B = (ti, a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
+        const tot = tp.reduce((s, x) => s + x.total, 0), pend = tp.reduce((s, x) => s + x.naoPagas.length + x.adds.length, 0);
+        el.innerHTML = '<div class="cols">' + tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semPreco, zer, receber }) => {
+          const ag = M.agenda.filter(v => v.tk === norm(t.title) && v.ini).map(v => v.ini), d0 = ag.length ? new Date(Math.min(...ag)) : null, dd = d0 ? days(dia0(d0)) : null, c = cena(t), foto = localStorage.getItem(FK(t)), btn = (a, l, e) => B(ti, a, l, e);
+          const gs = CATS.map(k => ({ k, xs: items.filter(x => catDe(x) === k) })).filter(g => g.xs.length);
+          return `<details class="card tripc" data-trip="${P.esc(t.title)}" ${abertas.has(t.title) ? "open" : ""}><summary><span class="capa" style="background:linear-gradient(135deg,${c[2]},${c[3]})">${foto && /^data:image\//.test(foto) ? `<img src="${P.esc(foto)}" alt="">` : `<span aria-hidden="true">${c[1]}</span>`}</span>
+              <span class="res"><b>${P.esc(t.nome)}</b><span class="small muted">${P.MES[t.m]}/${t.y}${dd !== null && dd >= 0 ? ` · ${dd === 0 ? "é hoje" : dd === 1 ? "falta 1 dia" : "faltam " + dd + " dias"}` : ""}</span></span>
+              <span class="tot"><b>${P.brl(total, 2)}</b><span class="small muted">${ptsN || semPreco ? "dinheiro + pontos" : "tudo em dinheiro"}</span></span></summary>
+            <div class="dentro"><div class="filters">${btn("cal", "📅 Calendário")}${btn("vip", "⭐ Benefícios VIP")}${btn("hide", "Ocultar")}</div>
+            <p class="small muted" style="margin:0 0 6px">${ptsN ? `${P.brl(total - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pts (${P.brl(ptsR, 2)} pelo milheiro lançado na planilha)` : semPreco ? "há pontos sem milheiro cadastrado" : "tudo em dinheiro"}${corte ? ` · ${P.brl(corte)} fora do plano` : ""}${receber.length ? ` · <span class="pill warn">${P.brl(receber.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}${zer.length ? ` · <span class="pill warn">${zer.length} sem valor</span>` : ""}</p>
+            ${gs.map(g => `<h3 class="catv">${icone(g.k[2], g.k[3], 26)}<span>${g.k[0]}</span>${g.k[1] ? `<b>${P.brl(g.xs.filter(x => !x.fora).reduce((a, x) => a + (x.vR || 0), 0), 2)}</b>` : ""}</h3>` + g.xs.map(x => `<div class="itv" ${x.fora ? 'style="opacity:.55"' : ""}><div class="lin" style="align-items:flex-start">${/azul/i.test(x.emp) ? badge("Azul Fidelidade", 24) : /latam/i.test(x.emp) ? badge("LATAM Pass", 24) : ""}<span style="flex:1;min-width:0;${x.fora ? "text-decoration:line-through" : ""}">${P.esc(x.item)}<span class="muted small" style="display:block">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</span></span><b>${x.vR !== null ? P.brl(x.vR, 2) : x.receber ? P.brl(x.receber, 2) : "sem valor"}</b></div>
+                ${g.k[0] === "Passagens" && !x.fora ? comoEmitiu(t, x) : x.ptxt && !x.fora ? `<div class="small muted">${x.pts ? `${P.fmt(x.pts)} pts${x.tax ? " + " + P.brl(x.tax, 2) : ""}` : /^[\d.,]+$/.test(x.ptxt) ? "" : P.esc(x.ptxt)}</div>` : ""}
+                <div class="filters" style="margin:4px 0">${x.fora ? '<span class="pill">Fora do plano</span>' : x.status ? `<span class="pill ${PAGO.test(x.status) ? "good" : "warn"}">${P.esc(x.status)}</span>` : '<span class="pill">sem status</span>'}${x.receber ? "" : x.foraLocal ? btn("on", "Voltar", `data-k="${P.esc(ik(x))}"`) : x.fora || PAGO.test(x.status) ? "" : btn("off", "Tirar", `data-k="${P.esc(ik(x))}"`)}</div>${x.obs && !x.fora ? `<details class="mais"><summary>Observações</summary><div class="m">${P.esc(x.obs)}</div></details>` : ""}</div>`).join("")).join("") || '<p class="empty">Nada lançado ainda nesta viagem.</p>'}
+            ${adds.length ? `<h3 class="small" style="margin:12px 0 4px">Pendências adicionadas por você</h3>` + adds.map((a, j) => `<div class="itv lin" style="justify-content:space-between"><span><span class="pill warn">Pendente</span> ${P.esc(a.item)} <span class="muted small">desde ${P.esc(a.d || "")}</span></span>${btn("rm", "Remover", `data-j="${j}"`)}</div>`).join("") : ""}
+            ${sug.length ? `<h3 class="small" style="margin:12px 0 4px">Sugestões: ainda não há nada para</h3>` + sug.map(g => `<div class="itv filters" style="justify-content:space-between"><span>${P.esc(g.c)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${btn("sugadd", "+ Pendência", `data-c="${P.esc(g.c)}"`)}${btn("skip", "Não precisa", `data-c="${P.esc(g.c)}"`)}</span></div>`).join("") : ""}
+            <div style="display:flex;gap:6px;margin-top:12px"><input data-in="${ti}" placeholder="Nova pendência (ex.: alugar carro)" aria-label="Nova pendência" style="flex:1;min-width:0">${btn("add", "+ Adicionar")}</div>
+            ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
+            <div class="filters"><label class="btnf">📷 ${foto ? "Trocar foto" : "Pôr foto da viagem"}<input type="file" accept="image/*" data-foto="${ti}" hidden></label>${foto ? btn("semfoto", "Tirar foto") : ""}<span class="small muted">fica só neste aparelho</span></div></div></details>`;
+        }).join("") + "</div>" + (hid.size ? `<section class="card"><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") +
+          `<section class="card"><h2>Resumo das próximas viagens</h2><div class="tiles" style="margin-top:8px">
             <div class="tile"><div class="k">Próximas viagens</div><div class="v">${tp.length}</div>${hid.size ? `<div class="d">${hid.size} oculta${hid.size > 1 ? "s" : ""}</div>` : ""}</div>
             <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div><div class="d">sem os itens tirados do plano</div></div>
-            <div class="tile"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">não pagas + adicionadas por você</div></div></div></section>` +
-          '<div class="cols">' + tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semValor }) => {
-            const dd = days(new Date(t.y, t.m, 1));
-            const btn = (a, label, extra = "") => B(ti, a, label, extra);
-            return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="display:flex;align-items:center;gap:10px">${icone("aviao")}${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</h2>${btn("hide", "Ocultar")}</div>
-            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0"><span class="small muted">Total em R$</span><b style="font-size:22px">${P.brl(total, 2)}</b>${semValor ? `<span class="pill warn">${semValor} ${semValor > 1 ? "itens" : "item"} sem valor</span>` : ""}</div>
-            <p class="small muted" style="margin:0 0 6px">${ptsN ? `${P.brl(total - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pts (≈ ${P.brl(ptsR, 2)} pelo meu milheiro)` : "tudo em dinheiro"}${corte ? ` · ${P.brl(corte)} fora do plano` : ""}</p>
-            <p class="sub">${[t.pts && !ptsN ? `${P.fmt(t.pts)} pts` : "", dd > 0 ? `faltam ~${dd} dias` : "", t.items.some(x => x.receber) ? `<span class="pill warn">${P.brl(t.items.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""].filter(Boolean).join(" · ")}</p>
-            ${P.table(items.map((x, i) => ({ ...x, i })), [
-              { h: "Item", f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${P.esc(x.item)}</span><div class="muted small">${P.esc([x.quem, x.emp].filter(Boolean).join(" · "))}</div>${x.obs && !x.fora ? saiba(x.obs, "small") : ""}` },
-              { h: "Valor", n: 1, f: x => `<span style="${x.fora ? "text-decoration:line-through;opacity:.55" : ""}">${x.valor !== null ? P.brl(x.valor) : x.receber ? P.brl(x.receber) : "—"}</span>${x.ptxt && !x.fora && !/^(cart|pix|dinheiro)/i.test(x.ptxt) ? `<div class="muted small">${P.esc(x.ptxt.replace(/^A receber:\s*R\$\s*[\d.,]+\s*/i, ""))}</div>` : ""}` },
-              { h: "Status", f: x => x.fora ? `<span class="pill">Fora do plano</span>` : x.status ? `<span class="pill ${PAGO.test(x.status) ? "good" : "warn"}">${P.esc(x.status.replace(/\s*\(.*\)$/, ""))}</span>` : "" },
-              { h: "", f: x => x.receber ? "" : x.foraLocal ? btn("on", "Voltar", `data-k="${P.esc(ik(x))}"`) : x.fora ? "" : PAGO.test(x.status) ? "" : btn("off", "Tirar", `data-k="${P.esc(ik(x))}"`) }
-            ], { empty: "Nada lançado ainda nesta viagem." })}
-            ${adds.length ? `<h3 class="small" style="margin:12px 0 4px">Pendências adicionadas por você</h3>` + adds.map((a, j) => `<div class="row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span><span class="pill warn">Pendente</span> ${P.esc(a.item)} <span class="muted small">desde ${P.esc(a.d || "")}</span></span>${btn("rm", "Remover", `data-j="${j}"`)}</div>`).join("") : ""}
-            ${sug.length ? `<h3 class="small" style="margin:12px 0 4px">Sugestões: ainda não há nada para</h3>` + sug.map(g => `<div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span>${P.esc(g.c)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${btn("sugadd", "+ Pendência", `data-c="${P.esc(g.c)}"`)}${btn("skip", "Não precisa", `data-c="${P.esc(g.c)}"`)}</span></div>`).join("") : ""}
-            <div style="display:flex;gap:6px;margin-top:12px"><input data-in="${ti}" placeholder="Nova pendência (ex.: alugar carro)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border,#ccc);background:transparent;color:inherit">${btn("add", "+ Adicionar")}</div>
-            ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
-          </section>`;
-          }).join("") + "</div>" + (hid.size ? `<section class="card"><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border,#ddd)"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") + `<details class="mais"><summary>Saiba mais: de onde vêm os dados</summary><p class="muted small">Da planilha "Planejamento de Viagem" (uma aba por viagem). Viagens ocultas saem dos totais. Itens tirados do plano, pendências e sugestões dispensadas ficam salvos neste aparelho; para valer também no celular da Tati, peça para marcar o status "Dispensado" na planilha. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} na aba Histórico de viagens.</p></details>`;
+            <button class="tile" data-pend style="text-align:left" aria-haspopup="dialog"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">toque para ver os detalhes</div></button></div></section>
+          <details class="mais"><summary>Saiba mais: de onde vêm os dados</summary><p class="muted small">Custos: planilha "Planejamento de Viagem" (uma aba por viagem). Voos, cartões e benefícios: abas "Agenda_Viagens", "Cartoes_Beneficiarios" e "Beneficios_Aeroporto" da Base Histórica. Itens tirados do plano, pendências, fotos e benefícios marcados ficam neste aparelho. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} na aba Histórico de viagens.</p></details><dialog class="modalEmp"></dialog>`;
+        const dlg = el.querySelector("dialog"); dlg.onclick = e => { if (e.target === dlg || e.target.closest("[data-fecha]")) dlg.close(); };
+        el.querySelectorAll("details[data-trip]").forEach(d => d.ontoggle = () => d.open ? abertas.add(d.dataset.trip) : abertas.delete(d.dataset.trip));
+        el.querySelector("[data-pend]").onclick = () => pendencias(dlg, tp);
+      };
+      const cab = t => `<div class="cab"><h2>${t}</h2><button data-fecha aria-label="Fechar">✕</button></div>`;
+      const pendencias = (dlg, tp) => {
+        const L = [["Não pagas", "naoPagas", "Têm status, mas ainda não estão pagas, emitidas ou reservadas. Serve para saber o que falta pagar."],
+          ["Pagar no hotel ou cobrança futura", "noHotel", "Reservadas, mas o dinheiro ainda vai sair. Não entram no número de pendências."],
+          ["Zeradas ou sem valor", "zer", "Lançadas sem preço. O total da viagem está menor do que o real até preencher na planilha."],
+          ["Adicionadas por você", "adds", "Lembretes criados neste app. Ficam só neste aparelho."],
+          ["A receber", "receber", "Reembolsos que outras pessoas devem. Ficam fora do custo da viagem."],
+          ["Sugestões em aberto", "sug", "Coisas comuns em uma viagem que ainda não aparecem nesta. Marque \"Não precisa\" se for o caso."],
+          ["Fora do plano", "fora", "Itens tirados por você ou dispensados na planilha. Não entram no total."]];
+        dlg.innerHTML = cab("Pendências") + '<p class="sub">O número do painel soma "Não pagas" e "Adicionadas por você".</p>' + L.map(([n, k, d]) => { const xs = tp.flatMap(x => x[k].map(i => ({ v: x.t.nome, i: i.item || i.c, val: i.receber || i.vR })));
+          return `<details class="viagem"><summary><span><b>${n}</b><span class="small muted" style="display:block">${d}</span></span><b>${xs.length}</b></summary>${xs.length ? xs.map(x => `<div class="itv lin small" style="justify-content:space-between"><span>${P.esc(x.i)} <span class="muted">${P.esc(x.v)}</span></span><span>${x.val ? P.brl(x.val, 2) : ""}</span></div>`).join("") : '<p class="empty">Nada aqui.</p>'}</details>`; }).join("");
+        dlg.showModal(); dlg.scrollTop = 0;
+      };
+      const ehBR = a => REGDE[a] === "Brasil";
+      // Voos por grupo de pessoas e sentido, em ordem, com as conexões
+      const trajetos = t => { const V = M.agenda.filter(v => v.tk === norm(t.title) && v.tipo === "voo" && v.ini).sort((a, b) => a.ini - b.ini);
+        return Object.entries(agrupa(V, v => v.quem + "§" + v.sent)).map(([k, vs]) => { const [quem, sent] = k.split("§"); return { quem, sent, vs, intl: vs.some(v => !ehBR(v.de) || !ehBR(v.para)) }; }); };
+      const chegarAp = (tr, v) => new Date(v.ini - (tr.intl ? 4 : 2) * 3600000), embarque = (tr, v) => new Date(v.ini - (tr.intl ? 60 : 40) * 60000);
+      const alertasVoo = t => { const tjs = trajetos(t), out = {}, add = (q, s) => (out[s] = out[s] || new Set()).add(q), temEst = M.agenda.some(v => v.tk === norm(t.title) && v.tipo === "estacionamento");
+        tjs.forEach(tr => { const v = tr.vs[0], h = v.ini.getHours(), ca = chegarAp(tr, v), w = d => `${DIA[d.getDay()]}, ${dma(d)}`, s = tr.sent || "voo";
+          if (h >= 21) add(tr.quem, `🌙 ${s}: voo tarde da noite (${hm(v.ini)}). Tudo acontece ${[0, 6].includes(v.ini.getDay()) ? "no" : "na"} ${w(v.ini)}: ida ao aeroporto, estacionamento e reservas.`);
+          else if (h < 5) { const a = mais(v.ini, -1); add(tr.quem, `🌙 ${s}: voo de madrugada (${hm(v.ini)} de ${w(v.ini)}). A ida ao aeroporto, o estacionamento e as reservas começam na noite de ${w(a)}.`); }
+          else if (ca.getHours() < 5 || dia0(ca) < dia0(v.ini)) add(tr.quem, `⏰ ${s}: voo cedo (${hm(v.ini)}). Estar no aeroporto às ${hm(ca)} de ${w(ca)}; a saída de casa ou do hotel é de madrugada.`);
+          const u = tr.vs[tr.vs.length - 1]; if (u.fim && dia0(u.fim) > dia0(v.ini)) add(tr.quem, `📆 ${s}: sai em ${w(v.ini)} e chega em ${w(u.fim)}.`);
+          tr.vs.slice(1).forEach((b, i) => { const a = tr.vs[i]; if (!a.fim) return; if (a.para !== b.de) { add(tr.quem, `🔁 ${s}: troca de aeroporto na conexão, de ${a.para} para ${b.de}.`); return; }
+            const m = Math.round((b.ini - a.fim) / 60000), tx = `${Math.floor(m / 60)}h${p2(m % 60)}`; if (m > 360) add(tr.quem, `🛏️ ${s}: conexão longa em ${b.de}, de ${tx}${dia0(b.ini) > dia0(a.fim) ? ", passando a noite. Ver hotel" : ""}.`); else if (m < (ehBR(a.de) !== ehBR(a.para) ? 180 : 60)) add(tr.quem, `⚡ ${s}: conexão curta em ${b.de}, de ${tx}${ehBR(a.de) !== ehBR(a.para) ? ", com imigração e alfândega" : ""}.`); });
+          tr.vs.forEach(x => { if (/confirmar|conferir|n[ãa]o aparece/i.test(x.obs)) add(tr.quem, `❓ voo ${x.voo}: ${x.obs}.`); }); });
+        Object.entries(agrupa(tjs, x => x.quem)).forEach(([q, xs]) => { const i = xs.find(x => /ida/i.test(x.sent)), v = xs.find(x => /volta/i.test(x.sent)); if (!i || !v) return; const a = i.vs[0].de, b = v.vs[v.vs.length - 1].para; if (a !== b) add(q, `🚗 Aeroportos diferentes: vai por ${a} e volta por ${b}. Cuidado com o carro no estacionamento${temEst ? " reservado" : ""}.`); });
+        return Object.entries(out).map(([s, q]) => ({ s, q: [...q] })); };
+      const calViagem = (dlg, t) => {
+        const ev = M.agenda.filter(v => v.tk === norm(t.title) && v.ini), tjs = trajetos(t);
+        if (!ev.length) { dlg.innerHTML = cab("📅 " + P.esc(t.nome)) + '<p class="empty">Sem datas cadastradas. Peça ao Claude para preencher a aba "Agenda_Viagens" da Base Histórica.</p>'; dlg.showModal(); return; }
+        const i0 = dia0(new Date(Math.min(...ev.map(v => v.ini)))), f0 = dia0(new Date(Math.max(...ev.map(v => v.fim || v.ini)))), dv = s => new Set(tjs.filter(x => s.test(x.sent)).flatMap(x => x.vs.flatMap(v => [v.ini, v.fim].filter(Boolean).map(ymd)))), ida = dv(/ida/i), vol = dv(/volta/i);
+        const ms = []; for (let m = new Date(i0.getFullYear(), i0.getMonth(), 1); m <= f0 && ms.length < 12; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) ms.push(m);
+        const al = alertasVoo(t), nq = new Set(tjs.map(x => x.quem)).size;
+        dlg.innerHTML = cab("📅 " + P.esc(t.nome)) + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px">${ms.map(m => { const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); let c = "<span></span>".repeat(m.getDay());
+          for (let d = 1; d <= n; d++) { const x = new Date(m.getFullYear(), m.getMonth(), d), k = ymd(x), bg = ida.has(k) ? "#0d74ce" : vol.has(k) ? "#b45309" : x >= i0 && x <= f0 ? "color-mix(in srgb, var(--accent) 28%, transparent)" : ""; c += `<span class="dc" style="${bg ? `background:${bg};color:${ida.has(k) || vol.has(k) ? "#fff" : "inherit"};font-weight:700` : "opacity:.5"}">${d}</span>`; }
+          return `<div><b class="small">${P.MES[m.getMonth()]}/${m.getFullYear()}</b><div class="gcal small muted">${[..."DSTQQSS"].map(x => `<span>${x}</span>`).join("")}</div><div class="gcal">${c}</div></div>`; }).join("")}</div>
+          <div class="legend"><span><i style="height:10px;background:#0d74ce"></i>ida</span><span><i style="height:10px;background:#b45309"></i>volta</span><span><i style="height:10px;background:color-mix(in srgb, var(--accent) 28%, transparent)"></i>viagem</span></div>
+          ${al.length ? `<h3 class="catv">Alertas</h3>${al.map(a => `<div class="aviso small" style="margin:6px 0">${P.esc(a.s)}${nq > 1 ? ` <span class="muted">(${P.esc(a.q.join("; "))})</span>` : ""}</div>`).join("")}` : ""}
+          ${tjs.map(tr => `<h3 class="catv">${icone("aviao", /volta/i.test(tr.sent) ? "#b45309" : "#0d74ce", 26)}<span>${P.esc(tr.sent)} · ${P.esc(tr.quem)}</span></h3>${tr.vs.map((v, i) => `<div class="itv small"><b>${P.esc(v.de)} → ${P.esc(v.para)}</b> · voo ${P.esc(v.voo)} ${P.esc(v.op)} · reserva ${P.esc(v.res)}<div class="m3"><span>${i ? "" : `Estar no aeroporto<b>${hm(chegarAp(tr, v))}</b>${dma(chegarAp(tr, v))}`}</span><span>Embarque (estimado)<b>${hm(embarque(tr, v))}</b>${dma(embarque(tr, v))}</span><span>Decolagem<b>${hm(v.ini)}</b>${dma(v.ini)}</span><span>Chegada<b>${v.fim ? hm(v.fim) : "—"}</b>${v.fim ? dma(v.fim) : ""}</span></div></div>`).join("")}`).join("") || '<p class="empty">Viagem sem voo cadastrado.</p>'}
+          ${ev.filter(v => v.tipo !== "voo").map(v => `<div class="itv small"><b>${P.esc(v.tipo)}</b> ${P.esc([v.op, v.de, v.res].filter(Boolean).join(" · "))}<div class="muted">${dma(v.ini)}${v.ini.getHours() ? " " + hm(v.ini) : ""} a ${v.fim ? dma(v.fim) + (v.fim.getHours() ? " " + hm(v.fim) : "") : "—"}${v.obs ? " · " + P.esc(v.obs) : ""}</div></div>`).join("")}
+          <p class="small muted">Horários locais, da aba "Agenda_Viagens". Estar no aeroporto: 2h antes (voo nacional) ou 4h (internacional), como pede a Azul. Embarque estimado: 40 ou 60 minutos antes. Confirme no app da companhia na véspera.</p>`;
+        dlg.showModal(); dlg.scrollTop = 0;
+      };
+      const vip = (dlg, t) => {
+        const tjs = trajetos(t), K = "via_benef", pad = /estacionamento/i;
+        // Cada passagem por um aeroporto: quando, em que sentido e se é embarque ou chegada
+        const usos = []; tjs.forEach(tr => tr.vs.forEach((v, i) => { const add = (ap, mom, d) => { const id = ap + "|" + tr.sent + "|" + mom, u = usos.find(x => x.id === id); u ? u.quem.add(tr.quem) : usos.push({ id, ap, sent: tr.sent, mom, d, quem: new Set([tr.quem]) }); };
+          add(v.de, "embarque", v.ini); if (i === tr.vs.length - 1 && v.fim) add(v.para, "desembarque", v.fim); }));
+        usos.sort((a, b) => a.d - b.d);
+        const go = () => { const st = lerLS(K, {}), mk = new Set(st[t.title] || []), aps = [...new Set(usos.map(u => u.ap))], rot = [];
+          const corpo = aps.map(ap => { const us = usos.filter(u => u.ap === ap), bs = M.benef.filter(b => b.aps.includes(ap)), progs = [...new Set(bs.flatMap(b => b.progs))].sort((a, b) => (a < b ? 1 : -1));
+            return `<h3 class="catv">${icone("aviao", "#0d74ce", 26)}<span>${P.esc(ap)} <span class="small muted">${us.map(u => `${P.esc(u.sent)}: ${u.mom} ${dma(u.d)} ${hm(u.d)}`).join(" · ")}</span></span></h3>${progs.map(pg => { const cs = M.cartoes.filter(c => c.prog === pg), pc = agrupa(cs, c => c.cartao), op = bs.filter(b => b.progs.includes(pg));
+              return `<details class="viagem"><summary><span><b>${P.esc(pg)}</b></span><span class="small muted">${op.length} ${op.length === 1 ? "opção" : "opções"}</span></summary><div class="dentro">${cs.length ? `<div class="aviso small" style="border-color:var(--good)">${Object.entries(pc).map(([c, xs]) => `<div><b>${P.esc(c)}</b>: ${xs.map(x => P.esc(x.pessoa) + (/ativo/i.test(x.sit) ? "" : ` (${P.esc(x.sit.toLowerCase())})`)).join(", ")}</div>`).join("")}</div><details class="mais"><summary>Regras de acesso dos cartões</summary>${[...new Set(cs.map(c => c.regra && c.cartao + ": " + c.regra).filter(Boolean))].map(r => `<div class="m">${P.esc(r)}</div>`).join("")}</details>` : pad.test(pg) ? "" : '<p class="small muted">Nenhum cartão cadastrado para este programa.</p>'}
+                ${op.map(b => { const vale = us.filter(u => b.quando.split(" ").includes(u.mom)); return `<div class="itv small"><b>${P.esc(b.nome)}</b> <span class="pill">${P.esc(b.tipo)}</span><div>📍 ${P.esc(b.onde || "local a conferir")}</div><div class="muted">${[b.hora && "🕐 " + b.hora, b.regra].filter(Boolean).map(P.esc).join(" · ")}</div>${b.sit ? `<div class="muted">⚠ ${P.esc(b.sit)}</div>` : ""}<div class="muted">Fonte de ${b.data ? P.dmy(b.data) : "data não informada"} ${link(b.fonte, "ver")} ${P.safeUrl(b.link) ? link(b.link, "reservar") : ""}</div>
+                  ${vale.length ? vale.map(u => { const id = [u.id, pg, b.nome].join("|"); if (mk.has(id)) rot.push({ u, b, pg, cs }); return `<label class="ck"><input type="checkbox" data-mk="${P.esc(id)}" ${mk.has(id) ? "checked" : ""}> Usar na ${P.esc(u.sent)} (${u.mom === "embarque" ? "antes de embarcar" : "ao chegar"})</label>`; }).join("") : '<div class="muted">Não serve nesta viagem: só vale antes de embarcar.</div>'}</div>`; }).join("")}</div></details>`; }).join("") || '<p class="small muted">Nada cadastrado para este aeroporto. Veja no app Visa Airport Companion ou no LoungeKey.</p>'}`; }).join("");
+          rot.sort((a, b) => a.u.d - b.u.d); const y = dlg.scrollTop, ab = new Set([...dlg.querySelectorAll("details")].map((d, i) => d.open ? i : -1));
+          dlg.innerHTML = cab("⭐ Benefícios VIP · " + P.esc(t.nome)) + (usos.length ? `<div class="roteiro"><b>Roteiro de benefícios</b>${rot.map(r => `<div class="small" style="margin-top:6px">✅ ${dma(r.u.d)} · ${P.esc(r.u.sent)} · ${P.esc(r.u.ap)}: <b>${P.esc(r.b.nome)}</b> ${r.u.mom === "embarque" ? `antes do voo das ${hm(r.u.d)}` : `depois da chegada às ${hm(r.u.d)}`}<div class="muted">${P.esc(r.pg)}${r.b.onde ? " · " + P.esc(r.b.onde) : ""}</div></div>`).join("") || '<p class="small muted" style="margin:4px 0 0">Marque abaixo o que pretende usar.</p>'}</div>
+            <div class="aviso small" style="margin:10px 0">💡 Dá para trocar o cartão no app Visa Airport Companion e usar o benefício de novo. Cadastre os cartões no app antes da viagem e confira a cota de cada um.</div>${corpo}` : '<p class="empty">Viagem sem voo cadastrado, então não há aeroporto para mostrar.</p>') + '<p class="small muted">As marcações ficam neste aparelho. Salas e regras vêm de sites de viagem e mudam: confira no app antes de ir.</p>';
+          dlg.querySelectorAll("details").forEach((d, i) => { if (ab.has(i)) d.open = true; }); dlg.scrollTop = y;
+          dlg.querySelectorAll("[data-mk]").forEach(c => c.onchange = () => { const s = lerLS(K, {}), m = new Set(s[t.title] || []); c.checked ? m.add(c.dataset.mk) : m.delete(c.dataset.mk); s[t.title] = [...m]; gravaLS(K, s); go(); }); };
+        dlg.innerHTML = ""; go(); dlg.showModal(); dlg.scrollTop = 0;
       };
       el.addEventListener("click", ev => {
         const b = ev.target.closest("[data-a]"); if (!b) return;
         ev.preventDefault();
         const t = M.trips[+b.dataset.t]; if (!t) return;
+        const a = b.dataset.a, dlg = el.querySelector("dialog");
+        if (a === "cal") return calViagem(dlg, t);
+        if (a === "vip") return vip(dlg, t);
+        if (a === "semfoto") { localStorage.removeItem(FK(t)); return draw(); }
         const st = ld(), s = st[t.title] = st[t.title] || {};
         s.off = s.off || []; s.add = s.add || []; s.skip = s.skip || [];
         const hoje = new Date().toLocaleDateString("pt-BR");
-        const a = b.dataset.a;
         if (a === "hide" || a === "show") { const o = new Set(st._ocultas || []); a === "hide" ? o.add(t.title) : o.delete(t.title); st._ocultas = [...o]; sv(st); draw(); return; }
         if (a === "off") s.off.push(b.dataset.k);
         if (a === "on") s.off = s.off.filter(k => k !== b.dataset.k);
@@ -406,6 +594,10 @@
         sv(st); draw();
       });
       el.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("[data-in]")) el.querySelector(`[data-a="add"][data-t="${ev.target.dataset.in}"]`)?.click(); });
+      // Foto: reduzida e guardada só neste aparelho (apagada ao sair da conta)
+      el.addEventListener("change", ev => { const i = ev.target.closest("[data-foto]"); if (!i || !i.files[0]) return; const t = M.trips[+i.dataset.foto], r = new FileReader();
+        r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          try { localStorage.setItem(FK(t), c.toDataURL("image/jpeg", 0.75)); draw(); } catch (e) { alert("Não coube na memória do aparelho."); } }; im.onerror = () => alert("Não consegui abrir essa imagem."); im.src = r.result; }; r.readAsDataURL(i.files[0]); });
       draw();
     }
 
@@ -419,55 +611,146 @@
       go(sub);
     }
 
+    // Custo pelo milheiro de hoje; sem milhas no alerta, vale o custo gravado
+    function cpmFam(f) { const x = M.saldos.find(s => famDe(s.prog) === f && s.cpm !== null); return x ? x.cpm : null; }
+    function custoDe(a) { const c = cpmFam(famDe(a.prog)) ?? a.cpm; return a.milhas && c ? { v: a.milhas / 1000 * c + (a.taxas || 0), cpm: c, semTaxa: a.taxas === null } : { v: a.custo, cpm: null }; }
+    function trechoK(a) { return destK(a.dest) + (soIda(a) ? "|ida" : "") + (exec(a) ? "|exec" : "|eco"); }
+
     function passagens(el) {
-      let soEmitir = sessionStorage.getItem("via_emit") === "1";
+      let soEmitir = sessionStorage.getItem("via_emit") === "1", dias = +sessionStorage.getItem("via_dias") || 15; const abertos = new Set();
+      const porT = agrupa(M.alertas.filter(a => a.pag), trechoK), med = {}; Object.entries(porT).forEach(([k, xs]) => med[k] = { m: mediana(xs.map(a => a.pag)), n: xs.length });
+      const hoje = dia0(new Date());
       const draw = () => {
-        const al = M.alertas.filter(a => !soEmitir || /EMITIR/i.test(a.rec)).slice(0, 25);
-        el.innerHTML = `<section class="card"><h2>Passagens saindo de SP</h2><p class="sub">Últimos alertas da rotina de milhas, mais recentes primeiro.</p>
-          <div class="filters"><label><input type="checkbox" id="emit" ${soEmitir ? "checked" : ""} style="min-height:auto"> Só "emitir milhas"</label></div>
-          <div class="list">${al.map(a => `<div class="item"><div class="t" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge(/azul/i.test(a.prog) ? "Azul Fidelidade" : /latam/i.test(a.prog) ? "LATAM Pass" : /avios|iberia|british|qatar/i.test(a.prog) ? "Avios" : a.prog, 24)}<span>${P.esc(a.orig)} → ${P.esc(a.dest)}</span> ${recPill(a.rec)}</div>
-            <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")} · ${a.milhas ? P.fmt(a.milhas) + " milhas I/V" : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
-            <p>Milhas ${P.brl(a.custo)} × pagante ${P.brl(a.pag)} · <span class="${a.econ > 0 ? "up" : "down"}">${a.econ > 0 ? "economia" : "perde"} ${P.brl(Math.abs(a.econ || 0))}</span> ${link(a.link, "ver oferta")}</p>
-            ${saiba(a.det)}
-            ${janela(a.per) ? `<button class="btn small" data-cal="${M.alertas.indexOf(a)}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${M.alertas.indexOf(a)}"></div>` : ""}</div>`).join("") || '<p class="empty">Nenhum alerta.</p>'}</div></section>`;
+        const al = M.alertas.filter(a => a.d && days(a.d) >= -dias && !/expirad|encerrad/i.test(a.rec) && (!soEmitir || /EMITIR/i.test(a.rec)) && !(janela(a.per) && janela(a.per).fim < hoje)).map(a => {
+          const c = custoDe(a), m = med[trechoK(a)]; return { a, c, m, ec: m && m.m && c.v ? (m.m - c.v) / m.m : null }; });
+        const gs = Object.entries(agrupa(al, x => famDe(x.a.prog))).map(([f, xs]) => ({ f, xs: xs.sort((p, q) => !!p.c.semTaxa - !!q.c.semTaxa || (q.ec ?? -9) - (p.ec ?? -9)) })).sort((p, q) => (q.xs[0].ec ?? -9) - (p.xs[0].ec ?? -9));
+        el.innerHTML = `<section class="card"><h2>Passagens saindo de SP</h2><p class="sub">Toque no programa. Da maior para a menor economia sobre o preço mediano do trecho.</p>
+          <div class="filters"><label><input type="checkbox" id="emit" ${soEmitir ? "checked" : ""} style="min-height:auto"> Só "emitir milhas"</label>
+            <label>Alertas dos últimos <select id="dd">${[7, 15, 30, 90].map(n => `<option value="${n}" ${n === dias ? "selected" : ""}>${n} dias</option>`).join("")}</select></label></div>
+          ${gs.map(g => `<details class="viagem" data-g="${P.esc(g.f)}" ${abertos.has(g.f) ? "open" : ""}><summary><span class="lin">${badge(g.f, 28)}<b>${P.esc(g.f)}</b></span><span class="small muted">${g.xs.length} ${g.xs.length === 1 ? "oportunidade" : "oportunidades"}${g.xs[0].ec !== null ? ` · até <b class="${g.xs[0].ec > 0 ? "up" : "down"}">${P.pct(g.xs[0].ec, 0)}</b>` : ""}</span></summary><div class="list">${g.xs.map(({ a, c, m, ec }, i) => { const ix = M.alertas.indexOf(a);
+            return `<div class="item"><div class="t lin" style="flex-wrap:wrap"><span class="muted">${i + 1}º</span><span>${P.esc(a.orig)} → ${P.esc(a.dest)}</span>${ec !== null ? `<span class="pill ${ec > 0 ? "good" : "bad"}">${ec > 0 ? P.pct(ec, 0) + " de economia" : P.pct(-ec, 0) + " mais caro"}</span>` : '<span class="pill">sem mediana</span>'}</div>
+            <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")}${a.milhas ? " · " + P.fmt(a.milhas) + " milhas " + (soIda(a) ? "só ida" : "ida e volta") : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
+            <p>Emissão <b>${P.brl(c.v)}</b> × mediana <b>${m ? P.brl(m.m) : "—"}</b> ${link(a.link, "ver oferta")}</p>
+            <div class="m">${c.cpm ? `${P.fmt(a.milhas)} × ${P.brl(c.cpm, 2)}/mil${c.semTaxa ? "" : " + " + P.brl(a.taxas, 2) + " de taxas"}` : "custo gravado no alerta"}${c.semTaxa ? ' <span class="pill warn">taxas não informadas: a economia real é menor</span>' : ""} · mediana de ${m ? m.n : 0} ${m && m.n === 1 ? "preço" : "preços"}${m && m.n < 5 ? ' <span class="pill warn">histórico curto</span>' : ""}${a.pag ? " · pagante no dia " + P.brl(a.pag) : ""}</div>
+            <div class="m">${recPill(a.rec)}</div>${saiba(a.det)}
+            ${janela(a.per) ? `<button class="btn small" data-cal="${ix}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${ix}"></div>` : ""}</div>`; }).join("")}</div></details>`).join("") || '<p class="empty">Nenhum alerta neste período.</p>'}
+          <details class="mais"><summary>Saiba mais: como a economia é calculada</summary><div class="m">Custo da emissão = pontos × meu milheiro de hoje + taxas. Economia = (mediana − custo) ÷ mediana. A mediana usa os preços pagantes de todos os alertas do mesmo destino saindo de SP, separando econômica de executiva e só ida de ida e volta. As emissões sem as taxas informadas ficam no fim da lista. Quando o programa não está nos saldos, vale o milheiro gravado no alerta. Confira a disponibilidade no site antes de transferir pontos.</div></details></section>`;
+        el.querySelectorAll("details[data-g]").forEach(d => d.ontoggle = () => d.open ? abertos.add(d.dataset.g) : abertos.delete(d.dataset.g));
         el.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
           const box = el.querySelector(`[data-calbox="${b.dataset.cal}"]`);
           if (box.innerHTML) { box.innerHTML = ""; b.textContent = "📅 Ver no calendário"; return; }
           b.textContent = "Fechar calendário"; calendario(box, M.alertas[+b.dataset.cal]);
         });
         el.querySelector("#emit").onchange = e => { soEmitir = e.target.checked; sessionStorage.setItem("via_emit", soEmitir ? "1" : "0"); draw(); };
+        el.querySelector("#dd").onchange = e => { dias = +e.target.value; sessionStorage.setItem("via_dias", dias); draw(); };
       };
       draw();
     }
 
     function promocoes(el) {
-      el.innerHTML = `<section class="card"><h2>Promoções de pontos</h2><div class="list">${M.promos.slice(0, 15).map(p => `<div class="item"><div class="t">${P.esc(p.prog)} ${recPill(p.rec)}</div>
-            <div class="m">${P.dm(p.d)} · ${P.esc(p.tipo)} · validade ${P.esc(p.val || "—")}${p.cpm && p.cpm !== "-" ? " · CPM " + P.esc(p.cpm) : ""}</div>
-            <p>${P.esc(p.oferta)} ${link(p.link)}</p>${saiba(p.det)}</div>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</div></section>`;
+      const fim = p => { const f = fimPromo(p); return f ? +f : Infinity; };
+      const gs = Object.entries(agrupa(M.promos, p => famDe(p.prog))).map(([f, xs]) => ({ f, at: xs.filter(p => !acabou(p)).sort((a, b) => fim(a) - fim(b) || (b.d || 0) - (a.d || 0)), old: xs.filter(acabou) }))
+        .sort((a, b) => (b.at.length > 0) - (a.at.length > 0) || Math.min(...a.at.map(fim), Infinity) - Math.min(...b.at.map(fim), Infinity) || b.at.length - a.at.length);
+      const prazo = p => { const f = fimPromo(p); if (!f) return `<span class="pill">sem data de fim${p.d && days(p.d) <= -7 ? `, vista há ${-days(p.d)} dias` : ""}</span>`; const n = days(f); return n < 0 ? `<span class="pill">acabou ${P.dm(f)}</span>` : `<span class="pill ${n <= 2 ? "bad" : n <= 7 ? "warn" : "good"}">${n === 0 ? "acaba hoje" : n === 1 ? "acaba amanhã" : "acaba em " + n + " dias"} (${P.dm(f)})</span>`; };
+      const item = p => `<details class="viagem"><summary><span><b>${P.esc(p.prog)}</b><span class="small muted" style="display:block">${P.esc(p.tipo)}</span></span><span style="text-align:right">${prazo(p)}</span></summary>
+        <div style="padding-bottom:10px"><p style="margin:0 0 6px;font-size:13px">${P.esc(p.oferta)} ${link(p.link)}</p><div class="small muted">Registrada em ${P.dm(p.d)} · validade: ${P.esc(p.val instanceof Date || typeof p.val === "number" ? P.dmy(P.date(p.val)) : p.val || "—")}${p.cpm && p.cpm !== "-" ? " · milheiro estimado " + P.esc(typeof p.cpm === "number" ? P.brl(p.cpm, 2) : p.cpm) : ""}</div>
+        <div style="margin:6px 0">${recPill(p.rec)}</div>${p.det ? `<div class="small muted">${P.esc(p.det)}</div>` : ""}${daSimular(p) && !acabou(p) ? `<button class="btn small" data-sim="${M.promos.indexOf(p)}" style="margin-top:8px">🧮 Simular na calculadora</button>` : ""}</div></details>`;
+      el.innerHTML = `<section class="card"><h2>Promoções de pontos</h2><p class="sub">Toque no programa e depois na promoção. As que acabam primeiro vêm antes.</p>${gs.map(g => `<details class="viagem"><summary><span class="lin">${badge(g.f, 28)}<b>${P.esc(g.f)}</b></span><span class="small muted">${g.at.length ? g.at.length + (g.at.length === 1 ? " ativa ou a conferir" : " ativas ou a conferir") : "nenhuma ativa"}</span></summary>
+        <div class="dentro">${g.at.map(item).join("")}${g.old.length ? `<details class="mais"><summary>Encerradas (${g.old.length})</summary>${g.old.map(item).join("")}</details>` : ""}</div></details>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</section><dialog class="modalEmp" aria-label="Quem vai transferir"></dialog>`;
+      const dlg = el.querySelector("dialog"), tits = [...new Set(M.clubes.map(c => c.tit))];
+      el.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => { const p = M.promos[+b.dataset.sim];
+        dlg.innerHTML = `<div class="cab"><h2>Quem vai transferir?</h2><button data-fecha aria-label="Fechar">✕</button></div><div style="display:flex;gap:10px;margin-top:14px">${tits.map(t => `<button class="primary" data-q="${P.esc(t)}" style="flex:1">${P.esc(t)}</button>`).join("")}</div>`;
+        dlg.querySelector("[data-fecha]").onclick = () => dlg.close();
+        dlg.querySelectorAll("[data-q]").forEach(x => x.onclick = () => { dlg.close(); sessionStorage.setItem("via_sim", JSON.stringify({ ...simDaPromo(p), quem: x.dataset.q, prog: p.prog, oferta: p.oferta, val: typeof p.val === "number" ? P.dmy(P.date(p.val)) : p.val, det: p.det, link: p.link })); root.querySelector('nav.tabs [data-t="calc"]').click(); });
+        dlg.showModal(); });
+      dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
     }
 
     function historico(el) {
-      const dests = {}; M.alertas.forEach(a => { const k = a.dest; (dests[k] = dests[k] || []).push(a); });
-      const keys = Object.keys(dests).sort((a, b) => dests[b].length - dests[a].length);
-      let sel = sessionStorage.getItem("via_dest"); if (!dests[sel]) sel = keys[0];
-      const pts = (dests[sel] || []).filter(a => a.d).slice().sort((a, b) => a.d - b.d);
-      el.innerHTML = `<section class="card"><div class="filters"><label>Destino <select id="ds">${keys.map(k => `<option ${k === sel ? "selected" : ""}>${P.esc(k)}</option>`).join("")}</select></label></div>
-        <h2>${P.esc(sel || "")}</h2><p class="sub">${pts.length} alertas · custo de emitir com milhas (pelo seu CPM) × preço pagante, ida e volta, 1 pessoa.</p><div id="hc"></div>
-        <details class="tbl"><summary>Ver alertas</summary>${P.table(pts.slice().reverse(), [
-          { h: "Data", f: a => P.dm(a.d) }, { h: "Programa", f: a => P.esc(a.prog) },
-          { h: "Milhas", n: 1, f: a => P.brl(a.custo) }, { h: "Pagante", n: 1, f: a => P.brl(a.pag) }])}</details></section>
-        <section class="card"><h2>Melhor preço já visto por destino</h2>${P.table(keys.map(k => {
-          const b = dests[k].filter(a => a.custo).reduce((m, a) => (!m || Math.min(a.custo, a.pag || 1e12) < Math.min(m.custo, m.pag || 1e12)) ? a : m, null);
-          return { k, n: dests[k].length, b };
-        }).filter(x => x.b).slice(0, 40), [
-          { h: "Destino", f: x => P.esc(x.k) }, { h: "Alertas", n: 1, f: x => x.n },
-          { h: "Melhor", n: 1, f: x => P.brl(Math.min(x.b.custo, x.b.pag || 1e12)) }, { h: "Quando", f: x => `${P.dm(x.b.d)}<div class="muted small">${P.esc(x.b.prog)}</div>` }
-        ])}</section>`;
-      el.querySelector("#ds").onchange = e => { sessionStorage.setItem("via_dest", e.target.value); historico(el); };
-      P.lineChart(el.querySelector("#hc"), [
-        { name: "Com milhas (R$)", color: "var(--series-1)", points: pts.map(a => ({ x: a.d, y: a.custo })) },
-        { name: "Pagante (R$)", color: "var(--series-2)", points: pts.map(a => ({ x: a.d, y: a.pag })) }
-      ], { tipFmt: v => P.brl(v), zero: true, label: "Preços por destino" });
+      const menor = a => Math.min(a.v || 1e12, a.pag || 1e12);
+      const AL = M.alertas.filter(a => a.d).map(a => ({ ...a, v: (c => c.semTaxa ? null : c.v)(custoDe(a)), k: trechoK(a), ors: codigos(a.orig) })).filter(a => menor(a) < 1e12);
+      const G = agrupa(AL, a => a.k), nome = k => { const c = {}; G[k].forEach(a => c[a.dest] = (c[a.dest] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0] + (k.includes("|ida") ? " · só ida" : "") + (k.endsWith("|exec") ? " · executiva" : ""); };
+      const keys = Object.keys(G).sort((a, b) => G[b].length - G[a].length);
+      if (!keys.length) { el.innerHTML = '<section class="card"><p class="empty">Nenhum preço registrado.</p></section>'; return; }
+      let sel = sessionStorage.getItem("via_dest"); if (!G[sel]) sel = keys[0];
+      const diario = xs => Object.entries(agrupa(xs, a => ymd(a.d))).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, v]) => ({ d: P.date(d), xs: v }));
+      const pts = G[sel].slice().sort((a, b) => a.d - b.d), ds = diario(pts), vis = ds.slice(-20), mn = xs => { const f = xs.filter(Boolean); return f.length ? Math.min(...f) : null; }, ref = mediana(pts.filter(a => a.pag).map(a => a.pag));
+      el.innerHTML = `<section class="card"><h2>Histórico de preços</h2><div class="filters"><label style="flex:1">Destino <select id="ds" style="flex:1;min-width:0">${keys.map(k => `<option value="${P.esc(k)}" ${k === sel ? "selected" : ""}>${P.esc(nome(k))} (${G[k].length})</option>`).join("")}</select></label></div>
+        <p class="sub">Menor preço de cada dia observado, ${sel.includes("|ida") ? "só ida" : "ida e volta"}, 1 pessoa, em R$. Milhas pelo meu milheiro de hoje.${ds.length > 20 ? ` Mostra os últimos 20 de ${ds.length} dias.` : ""}</p><div id="hc"></div>
+        <details class="tbl"><summary>Ver alertas</summary>${P.table(pts.slice().reverse(), [{ h: "Data", f: a => P.dm(a.d) }, { h: "Origem", f: a => P.esc(a.orig) }, { h: "Programa", f: a => P.esc(a.prog) }, { h: "Milhas", n: 1, f: a => P.brl(a.v) }, { h: "Pagante", n: 1, f: a => P.brl(a.pag) }])}</details></section>
+        <section class="card"><h2>Melhor preço já visto por destino</h2><div id="mp"></div></section>`;
+      el.querySelector("#ds").onchange = e => { const y = window.scrollY; sessionStorage.setItem("via_dest", e.target.value); historico(el); window.scrollTo(0, y); };
+      barrasG(el.querySelector("#hc"), vis.map(x => ({ label: P.dm(x.d), vals: [mn(x.xs.map(a => a.v)), mn(x.xs.map(a => a.pag))] })), [{ name: "Com milhas", color: "var(--series-1)" }, { name: "Pagante", color: "var(--series-2)" }], { ref, refNome: "Mediana pagante do trecho", label: "Preços por dia" });
+      const st = lerSS("via_mp", { area: "", reg: "", or: [] }), box = el.querySelector("#mp"), abertos = new Set();
+      const ORS = [...new Set(AL.flatMap(a => a.ors.length ? a.ors : [a.orig]))].sort(), NOMO = { GRU: "Guarulhos", CGH: "Congonhas", VCP: "Campinas", SAO: "São Paulo, sem aeroporto definido" };
+      const mpDraw = () => { sessionStorage.setItem("via_mp", JSON.stringify(st));
+        const F = AL.filter(a => !st.or.length || (a.ors.length ? a.ors : [a.orig]).some(o => st.or.includes(o))), ch = (on, at, t) => `<button class="btn small" ${at} aria-pressed="${on}" ${on ? 'style="background:var(--accent);border-color:var(--accent);color:#fff"' : ""}>${t}</button>`;
+        const regs = Object.keys(REG).concat("Outros").filter(r => r !== "Brasil").map(r => [r, new Set(F.filter(a => regiao(a.dest) === r).map(a => a.k)).size]).filter(x => x[1]);
+        const alvo = st.area === "br" ? "Brasil" : st.area === "int" ? st.reg : "", ls = alvo ? Object.entries(agrupa(F.filter(a => regiao(a.dest) === alvo), a => a.k)).map(([k, xs]) => { const dd = diario(xs), b = xs.reduce((m, a) => !m || menor(a) < menor(m) ? a : m, null), tod = xs.map(menor); return { k, b, v: menor(b), me: media(dd.map(x => media(x.xs.map(menor)))), md: mediana(tod), mx: Math.max(...tod), n: dd.length }; }).sort((a, b) => nome(a.k).localeCompare(nome(b.k), "pt-BR")) : [];
+        box.innerHTML = `<div class="filters" role="group" aria-label="Área">${ch(st.area === "br", 'data-ar="br"', "Brasil")}${ch(st.area === "int", 'data-ar="int"', "Internacionais")}</div>
+          <details class="mais" ${st.or.length ? "open" : ""}><summary>Filtrar por origem${st.or.length ? ": " + st.or.map(P.esc).join(", ") : " (todas)"}</summary><div class="filters">${ORS.map(o => ch(st.or.includes(o), `data-or="${P.esc(o)}"`, P.esc(NOMO[o] || o))).join("")}</div></details>
+          ${st.area === "int" ? `<div class="filters" role="group" aria-label="Região">${regs.map(([r, n]) => ch(st.reg === r, `data-rg="${P.esc(r)}"`, `${P.esc(r)} (${n})`)).join("")}</div>` : ""}
+          ${!st.area ? '<p class="empty">Escolha Brasil ou Internacionais.</p>' : st.area === "int" && !st.reg ? '<p class="empty">Escolha a região.</p>' : ls.map(x => `<details class="viagem" data-k="${P.esc(x.k)}" ${abertos.has(x.k) ? "open" : ""}><summary><span>${P.esc(nome(x.k))}<span class="small muted" style="display:block">de ${P.esc(x.b.orig)}</span></span><b>${P.brl(x.v)}</b></summary>
+            <p class="small muted" style="margin:0 0 8px">Melhor em ${P.dmy(x.b.d)}: ${x.b.v && x.v === x.b.v ? "com milhas, " + P.esc(x.b.prog) : "pagante"}, saindo de ${P.esc(x.b.orig)}.</p>
+            <div class="tiles" style="padding-bottom:10px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${[["Média", P.brl(x.me), "pelos dias observados"], ["Mediana", P.brl(x.md), ""], ["Máximo", P.brl(x.mx), ""], ["Dias observados", x.n, x.n < 5 ? "histórico curto" : ""]].map(t => `<div class="tile"><div class="k">${t[0]}</div><div class="v" style="font-size:17px">${t[1]}</div><div class="d">${t[2]}</div></div>`).join("")}</div></details>`).join("") || '<p class="empty">Nada com esse filtro.</p>'}
+          <details class="mais"><summary>Saiba mais</summary><div class="m">Cada preço é o menor entre emitir com milhas e pagar. Emissões sem as taxas informadas ficam de fora. A média dá o mesmo peso a cada dia observado. Alertas marcados só como "SAO" não dizem o aeroporto. Alertas com vários destinos juntos ficam em linha própria.</div></details>`;
+        box.querySelectorAll("[data-ar]").forEach(b => b.onclick = () => { st.area = b.dataset.ar; mpDraw(); });
+        box.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { st.reg = b.dataset.rg; mpDraw(); });
+        box.querySelectorAll("[data-or]").forEach(b => b.onclick = () => { const o = b.dataset.or; st.or = st.or.includes(o) ? st.or.filter(x => x !== o) : st.or.concat(o); mpDraw(); });
+        box.querySelectorAll("details[data-k]").forEach(d => d.ontoggle = () => d.open ? abertos.add(d.dataset.k) : abertos.delete(d.dataset.k));
+      };
+      mpDraw();
+    }
+
+    function historicoViagens(el) {
+      const T = [["v", "Viagens", viagensFeitas], ["b", "Benefícios e economia", beneficios]];
+      let sub = sessionStorage.getItem("via_hv") === "b" ? "b" : "v";
+      el.innerHTML = `<div class="subtabs" role="group" aria-label="Tópicos">${T.map(t => `<button data-s="${t[0]}">${t[1]}</button>`).join("")}</div><div id="hvBody"></div>`;
+      const body = el.querySelector("#hvBody"), go = s => { sessionStorage.setItem("via_hv", s); el.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s)); body.innerHTML = ""; T.find(t => t[0] === s)[2](body); };
+      el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => go(b.dataset.s)); go(sub);
+    }
+
+    // Benefícios usados: o que está na planilha + o que foi registrado neste aparelho
+    function beneficios(el) {
+      const K = "via_usados", uid = u => [u.d && ymd(u.d), norm(u.viagem), norm(u.ap), norm(u.sent), norm(u.ben), norm(u.quem), norm(u.cartao)].join("|");
+      const cambio = d => { const c = M.fx.filter(x => x.d <= d && d - x.d <= 7 * 86400000).pop(); return c || null; };
+      const eco = u => u.econ !== null && u.econ !== undefined ? u.econ : u.tipo === "dólar" ? (() => { const c = u.cambio || (u.d && (cambio(u.d) || {}).v); return c && u.usd ? u.usd * c : null; })() : u.conta ?? null;
+      let ano = new Date().getFullYear(), form = {};
+      const draw = () => {
+        const loc = lerLS(K, []).map((u, i) => ({ ...u, d: P.date(u.dt), i })), nuv = new Set(M.usados.map(uid)), so = loc.filter(u => !nuv.has(uid(u))), todos = M.usados.concat(so), anos = [...new Set([ano, new Date().getFullYear(), ...todos.filter(u => u.d).map(u => u.d.getFullYear()), ...M.anuid.map(a => a.ano)])].sort((a, b) => b - a);
+        const us = todos.filter(u => u.d && u.d.getFullYear() === ano), soma = xs => xs.reduce((a, u) => a + (eco(u) || 0), 0), sem = us.filter(u => eco(u) === null).length, tot = soma(us);
+        const an = M.anuid.filter(a => a.ano === ano), linhas = an.map(a => ({ ...a, ec: soma(us.filter(u => norm(u.cartao) === norm(a.nome))) }));
+        [...new Set(us.map(u => u.cartao))].filter(c => !an.some(a => norm(a.nome) === norm(c))).forEach(c => linhas.push({ nome: c || "Sem cartão informado", tipo: "", custo: null, sit: "Sem dado", ec: soma(us.filter(u => u.cartao === c)) }));
+        const custo = linhas.reduce((a, l) => a + (l.custo || 0), 0), falta = linhas.some(l => l.custo === null), est = linhas.some(l => /estimad|parcial/i.test(l.sit));
+        const viagens = [...new Set(M.trips.map(t => t.title.replace(/\s*_\s*(?=\d)/, " ")).concat(M.feitas.slice().sort((a, b) => b.ano * 12 + b.mes - a.ano * 12 - a.mes).map(v => v.viagem)))], pess = [...new Set(M.cartoes.map(c => c.pessoa))], carts = [...new Set(M.anuid.map(a => a.nome).concat(M.cartoes.map(c => c.cartao)))], aps = [...new Set(M.benef.flatMap(b => b.aps).concat(M.agenda.flatMap(v => [v.de, v.para])))].filter(a => /^[A-Z]{3}$/.test(a)).sort();
+        const opt = (xs, v) => `<option value="">Escolha</option>` + xs.map(x => `<option ${x === v ? "selected" : ""}>${P.esc(x)}</option>`).join(""), f = form;
+        el.innerHTML = `<section class="card"><div class="filters"><label>Ano <select id="ba">${anos.map(a => `<option ${a === ano ? "selected" : ""}>${a}</option>`).join("")}</select></label></div><div class="tiles">
+            <div class="tile"><div class="k">Economia em ${ano}</div><div class="v">${P.brl(tot, 2)}</div><div class="d">${us.length} ${us.length === 1 ? "benefício usado" : "benefícios usados"}${sem ? `, ${sem} sem valor*` : ""}</div></div>
+            <div class="tile"><div class="k">Anuidades e clubes</div><div class="v">${P.brl(custo, 2)}${falta || est ? "*" : ""}</div><div class="d">${falta || est ? "* parcial ou estimado" : "lançado na planilha"}</div></div>
+            <div class="tile"><div class="k">Saldo líquido</div><div class="v ${tot - custo >= 0 ? "up" : "down"}">${P.brl(tot - custo, 2)}${falta || est || sem ? "*" : ""}</div><div class="d">economia − custos</div></div></div></section>
+          <section class="card"><h2>Registrar benefício usado</h2><p class="sub">Fica neste aparelho até você colar na planilha.</p><form id="bf" class="formb">
+            <label>Data do uso<input type="date" name="dt" required value="${P.esc(f.dt || ymd(new Date()))}"></label><label>Viagem<select name="viagem" required>${opt(viagens, f.viagem)}</select></label>
+            <label>Aeroporto<input name="ap" required maxlength="3" list="lap" placeholder="GRU" autocapitalize="characters" value="${P.esc(f.ap || "")}"><datalist id="lap">${aps.map(a => `<option value="${P.esc(a)}">`).join("")}</datalist></label><label>Trecho<select name="sent"><option ${f.sent === "ida" ? "selected" : ""}>ida</option><option ${f.sent === "volta" ? "selected" : ""}>volta</option></select></label>
+            <label class="tudo">O que foi aproveitado<input name="ben" required maxlength="80" list="lbn" placeholder="Sala VIP, restaurante, estacionamento" value="${P.esc(f.ben || "")}"><datalist id="lbn">${[...new Set(M.benef.map(b => b.nome))].map(b => `<option value="${P.esc(b)}">`).join("")}</datalist></label>
+            <label>Quem usou<select name="quem" required>${opt(pess, f.quem)}</select></label><label>Cartão ou clube<select name="cartao" required>${opt(carts, f.cartao)}</select></label>
+            <label>Como economizou<select name="tipo"><option value="conta" ${f.tipo === "conta" ? "selected" : ""}>Cobriu a conta (R$)</option><option value="dólar" ${f.tipo === "dólar" ? "selected" : ""}>Valor fixo em dólar (US$)</option></select></label><label>Valor<input name="valor" required inputmode="decimal" placeholder="0,00"></label>
+            <div class="tudo small muted" id="bfx"></div><button class="primary tudo">Salvar</button></form></section>
+          <section class="card"><h2>Economia por viagem em ${ano}</h2>${Object.entries(agrupa(us, u => u.viagem || "Sem viagem")).map(([v, xs]) => `<details class="viagem"><summary><span>${P.esc(v)}</span><b>${P.brl(soma(xs), 2)}</b></summary>${xs.sort((a, b) => a.d - b.d).map(u => `<div class="itv small"><div class="lin" style="justify-content:space-between"><b>${P.esc(u.ben)}</b><b>${eco(u) === null ? "sem valor*" : P.brl(eco(u), 2)}</b></div><div class="muted">${P.dmy(u.d)} · ${P.esc(u.ap)} · ${P.esc(u.sent)} · ${P.esc(u.quem)} · ${P.esc(u.cartao)}${u.tipo === "dólar" && u.usd ? ` · US$ ${P.fmt(u.usd, 2)}${u.cambio || cambio(u.d) ? " × " + P.fmt(u.cambio || cambio(u.d).v, 4) : " (sem câmbio do dia)"}` : ""}</div>${u.i !== undefined ? `<button class="btn small" data-del="${u.i}">Apagar</button> <span class="pill warn">só neste aparelho</span>` : ""}</div>`).join("")}</details>`).join("") || '<p class="empty">Nenhum benefício registrado neste ano.</p>'}
+            ${so.length ? `<button class="btn" id="bcp" style="margin-top:10px">📋 Copiar ${so.length} ${so.length === 1 ? "linha" : "linhas"} para a planilha</button><p class="small muted">Cole na primeira linha vazia da aba "Beneficios_Usados" da Base Histórica. Depois de atualizar o app, a linha deixa de aparecer como "só neste aparelho" e não é contada duas vezes.</p>` : ""}</section>
+          <section class="card"><h2>Economia × custos em ${ano}</h2><p class="sub">Por cartão e por clube.</p>${P.table(linhas, [{ h: "Cartão ou clube", f: l => `${P.esc(l.nome)}<div class="muted small">${P.esc(l.sit)}${l.obs ? ": " + P.esc(l.obs) : ""}</div>` }, { h: "Economia", n: 1, f: l => P.brl(l.ec, 2) }, { h: "Custo", n: 1, f: l => l.custo === null ? "sem dado*" : P.brl(l.custo, 2) + (/estimad|parcial/i.test(l.sit) ? "*" : "") }, { h: "Saldo", n: 1, f: l => l.custo === null ? "—" : `<span class="${l.ec - l.custo >= 0 ? "up" : "down"}">${P.brl(l.ec - l.custo, 2)}</span>` }], { empty: "Nenhum custo cadastrado na aba Anuidades_Clubes." })}
+            ${linhas.length ? `<p class="lin" style="justify-content:space-between"><b>Total</b><b>${P.brl(tot - custo, 2)}${falta || est || sem ? "*" : ""}</b></p>` : ""}<p class="small muted">* Valor estimado, parcial ou sem dado. Os pontos que os clubes creditam não entram como economia aqui, só os benefícios registrados.</p></section>`;
+        const fo = el.querySelector("#bf"), fx = el.querySelector("#bfx"), mostra = () => { const d = P.date(fo.dt.value), dol = fo.tipo.value === "dólar", c = d && cambio(d), v = P.num(fo.valor.value); fx.textContent = !dol ? "Economia = valor da conta coberta." : c ? `Dólar de ${P.dmy(c.d)}: R$ ${P.fmt(c.v, 4)} (Radar de Mercado)${v ? ` = ${P.brl(v * c.v, 2)}` : ""}` : "Sem câmbio para essa data: a economia fica em aberto."; };
+        fo.oninput = () => { form = Object.fromEntries(new FormData(fo)); mostra(); }; mostra();
+        fo.onsubmit = e => { e.preventDefault(); const o = Object.fromEntries(new FormData(fo)), v = P.num(o.valor), d = P.date(o.dt); if (!v || v <= 0 || !d) { alert("Confira a data e o valor."); return; }
+          const c = o.tipo === "dólar" ? cambio(d) : null, l = lerLS(K, []); l.push({ dt: o.dt, viagem: o.viagem, ap: o.ap.toUpperCase(), sent: o.sent, ben: o.ben.trim(), quem: o.quem, cartao: o.cartao, tipo: o.tipo, conta: o.tipo === "conta" ? v : null, usd: o.tipo === "dólar" ? v : null, cambio: c ? c.v : null });
+          if (!gravaLS(K, l)) { alert("Não consegui guardar neste aparelho."); return; } form = { ...o, ben: "" }; ano = d.getFullYear(); draw(); };
+        el.querySelector("#ba").onchange = e => { ano = +e.target.value; draw(); };
+        el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (!confirm("Apagar este registro deste aparelho?")) return; const l = lerLS(K, []); l.splice(+b.dataset.del, 1); gravaLS(K, l); draw(); });
+        const cp = el.querySelector("#bcp"); if (cp) cp.onclick = async () => { const lp = s => String(s ?? "").replace(/[\t\r\n]+/g, " ").replace(/^[=+\-@]+/, ""), n = x => x === null || x === undefined ? "" : String(+x.toFixed(4)).replace(".", ",");
+          const tx = so.map(u => [P.dmy(u.d), lp(u.viagem), lp(u.ap), lp(u.sent), lp(u.ben), lp(u.quem), lp(u.cartao), u.tipo, n(u.conta), n(u.usd), n(u.cambio), eco(u) === null ? "" : n(+eco(u).toFixed(2)), ""].join("\t")).join("\n");
+          try { await navigator.clipboard.writeText(tx); cp.textContent = "✅ Copiado"; } catch (e) { cp.textContent = "Não consegui copiar"; } };
+      };
+      draw();
     }
 
     function viagensFeitas(el) {
