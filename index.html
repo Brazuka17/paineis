@@ -6,11 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://sheets.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#f3f7fa">
 <title>Painéis</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/paineis-192.png">
 <link rel="apple-touch-icon" href="icons/paineis-apple-180.png">
+<script src="tema.js"></script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -22,6 +23,8 @@
     <a class="app" href="mercado/"><img src="icons/mercado-192.png" alt=""><div><b>Radar de Mercado</b><span>Indicadores e resumo do Pablo Spyer</span></div></a>
     <a class="app" href="viagens/"><img src="icons/viagens-192.png" alt=""><div><b>Viagens &amp; Milhas</b><span>Próximas viagens, milhas e Orlando</span></div></a>
   </div>
+  <h2 style="font-size:18px;margin:20px 0 0">Hoje</h2>
+  <div id="hoje"></div>
   <h2 style="font-size:15px;margin:18px 0 8px">Assistentes</h2>
   <nav class="ai" style="padding:0" aria-label="Assistentes"><a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a><a href="https://claude.ai/code" target="_blank" rel="noopener noreferrer">Claude no notebook</a><a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a></nav>
   <section class="card" style="margin-top:18px">
@@ -31,9 +34,12 @@
       <li>No menu ⋮ do Chrome, toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b> → <b>Instalar</b>).</li>
       <li>Repita para os outros dois. Cada um ganha o seu ícone.</li>
     </ol>
-    <p class="muted small">Os dados são lidos direto das suas planilhas do Google, só para leitura, com o seu login. Nada fica guardado no GitHub.</p>
+    <p class="muted small">Os dados são lidos direto das suas planilhas do Google, com o seu login. O app só escreve em uma planilha que ele mesmo cria, a "Painéis - Entradas do App", se você permitir. Nada fica guardado no GitHub.</p>
   </section>
 </main>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="extras.js"></script>
 <script src="launcher.js"></script>
 </body>
 </html>

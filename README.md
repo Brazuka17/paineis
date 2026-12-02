@@ -8,10 +8,12 @@ https://brazuka17.github.io/paineis/.
 - Ao abrir, o app pede login Google (escopo `spreadsheets.readonly`, só leitura) e lê as planilhas direto do Google no navegador.
 - O login só funciona para usuários de teste autorizados no projeto Google Cloud e só a partir de `https://brazuka17.github.io`.
 - O token vale 1 hora e fica no próprio navegador. "Sair" revoga o token e apaga os dados guardados no aparelho.
-- As rotinas diárias continuam gravando nas planilhas; o app apenas lê.
+- As planilhas da família são só lidas. O que é preenchido no app vai para uma planilha criada por ele (`drive.file`, pedido só na primeira gravação); a rotina diária leva cada entrada para a planilha final.
+- O bloqueio por digital só esconde a tela neste aparelho: não cifra os dados guardados.
 
 ## Estrutura
 - `financeiro/`, `mercado/`, `viagens/` — uma página e um manifesto por painel (cada um instala com ícone próprio).
+- `tema.js` — tema claro/escuro, esconder valores e bloqueio. `extras.js` — caixa de entrada, Hoje, busca, menu e agenda.
 - `core.js` — login, leitura do Sheets, formatos e gráficos. `modules/*.js` — cada painel.
 - `config.js` — Client ID OAuth (público) e IDs das planilhas.
 - `sw.js` — cache só dos arquivos do app; nunca dos dados.

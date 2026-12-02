@@ -9,6 +9,8 @@
   /* ---------- Token (Google Identity Services) ---------- */
   let tokenClient = null, pendingResolve = null, pendingReject = null;
 
+  // O token atual permite escrever na planilha de entradas?
+  P.podeGravar = function () { try { const t = JSON.parse(localStorage.getItem(TOK_KEY) || "null"); return !!(t && t.exp > Date.now() + 60000 && /drive\.file/.test(t.scope || "")); } catch (e) { return false; } };
   P.getToken = function () {
     try {
       const t = JSON.parse(localStorage.getItem(TOK_KEY) || "null");
@@ -30,7 +32,7 @@
     });
   }
 
-  P.login = async function () {
+  P.login = async function (extra) {
     await gisReady();
     if (!tokenClient) {
       tokenClient = google.accounts.oauth2.initTokenClient({
@@ -39,7 +41,7 @@
         callback: (resp) => {
           if (resp.error) { pendingReject && pendingReject(new Error(resp.error_description || resp.error)); return; }
           const exp = Date.now() + (Number(resp.expires_in || 3600) * 1000);
-          try { localStorage.setItem(TOK_KEY, JSON.stringify({ token: resp.access_token, exp })); } catch (e) {}
+          try { localStorage.setItem(TOK_KEY, JSON.stringify({ token: resp.access_token, exp, scope: resp.scope || "" })); } catch (e) {}
           pendingResolve && pendingResolve(resp.access_token);
         },
         error_callback: (err) => { pendingReject && pendingReject(new Error(err && err.message || "Login cancelado.")); }
@@ -48,7 +50,7 @@
     return new Promise((res, rej) => {
       pendingResolve = res; pendingReject = rej;
       const seen = localStorage.getItem("paineis_consent") === "1";
-      tokenClient.requestAccessToken({ prompt: seen ? "" : "consent" });
+      tokenClient.requestAccessToken({ prompt: seen ? "" : "consent", scope: extra ? CFG.scopes + " " + extra : CFG.scopes });
       localStorage.setItem("paineis_consent", "1");
     });
   };
@@ -66,18 +68,19 @@
   class AuthError extends Error {}
   P.AuthError = AuthError;
 
-  async function api(url) {
+  async function api(url, o = {}) {
     const token = P.getToken();
     if (!token) throw new AuthError("sem token");
-    const r = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+    const r = await fetch(url, { method: o.method || "GET", headers: { Authorization: "Bearer " + token, ...(o.body ? { "Content-Type": "application/json" } : {}) }, body: o.body ? JSON.stringify(o.body) : undefined });
     if (r.status === 401) { P.clearToken(); throw new AuthError("token expirado"); }
     if (!r.ok) {
       let msg = r.status + "";
       try { const j = await r.json(); msg = (j.error && j.error.message) || msg; } catch (e) {}
-      throw new Error("Google Sheets: " + msg);
+      throw Object.assign(new Error("Google Sheets: " + msg), { status: r.status });
     }
     return r.json();
   }
+  P.api = api;
 
   // Lê vários intervalos de uma planilha. Retorna { "Aba!A1:B2": [[...]], ... } na mesma ordem.
   P.batchGet = async function (sheetId, ranges) {
@@ -336,13 +339,14 @@
       <header class="top"><div class="bar">
         <a href="../" aria-label="Todos os painéis"><img src="../icons/${mod.id}-192.png" alt=""></a>
         <h1>${P.esc(mod.title)}<span class="meta" id="meta">—</span></h1>
+        <button class="icon" id="btnBusca" aria-label="Buscar">🔍</button>
+        ${mod.id === "mercado" ? "" : '<button class="icon" id="btnOlho">👁</button>'}
         <button class="icon" id="btnRefresh" aria-label="Atualizar">↻</button>
-        <button class="icon" id="btnMenu" aria-label="Sair">Sair</button>
+        <button class="icon" id="btnMenu" aria-label="Menu">⋯</button>
       </div>${P.aiLinks()}</header>
-      <main><div id="fresh" class="fresh" hidden><span id="freshTxt" aria-live="polite"></span><button class="small" id="btnFresh">↻ Atualizar agora</button></div><div id="status"></div><div id="root"></div></main>`;
+      <main><div id="fresh" class="fresh" hidden><span id="freshTxt" aria-live="polite"></span><button class="small" id="btnFresh">↻ Atualizar agora</button></div><div id="caixaAv" class="fresh velho" hidden><span role="status"></span><button class="small" id="btnEnvia">Enviar</button></div><div id="status"></div><div id="root"></div></main>`;
     const $status = document.getElementById("status"), $root = document.getElementById("root"), $meta = document.getElementById("meta");
-    document.getElementById("btnMenu").onclick = () => { if (confirmLogout()) P.logout(); };
-    function confirmLogout() { return window.confirm("Sair da conta Google e apagar os dados guardados neste aparelho?"); }
+    P.monta(mod);
 
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
@@ -361,6 +365,8 @@
       $meta.textContent = (fromCache ? "Guardado " : "Atualizado ") + new Date(when).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
       try { mod.render(data, $root); } catch (e) { console.error(e); $root.innerHTML = `<div class="banner err"><p>Erro ao montar o painel: ${P.esc(e.message)}</p></div>`; }
     };
+    // Redesenha com os dados já lidos, sem sair do lugar
+    P.redesenha = () => { if (!cached) return; const y = window.scrollY; show(cached.data, cached.when, true); window.scrollTo(0, y); P.caixa.selo(); };
     const loginBanner = (msg) => {
       $status.innerHTML = `<div class="banner"><p>${P.esc(msg)}</p><button class="primary" id="btnLogin">Entrar com Google</button></div>`;
       document.getElementById("btnLogin").onclick = async () => {
@@ -370,17 +376,18 @@
     };
     async function refresh() {
       if (!P.getToken()) {
-        loginBanner(cached ? "Mostrando os dados guardados. Entre para atualizar." : "Entre com a sua conta Google para carregar o painel. O acesso é só de leitura.");
+        loginBanner(cached ? "Mostrando os dados guardados. Entre para atualizar." : "Entre com a sua conta Google para carregar o painel. As planilhas são só lidas.");
         return;
       }
       const btn = document.getElementById("btnRefresh"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; $btnFresh.disabled = true; $btnFresh.textContent = "Atualizando…";
       try {
-        const data = await mod.load();
+        const [data] = await Promise.all([mod.load(), P.caixa.carregar()]);
         const when = Date.now();
         try { localStorage.setItem(CACHE, JSON.stringify({ when, data })); } catch (e) {}
         cached = { when, data };
         $status.innerHTML = "";
         show(data, when, false);
+        P.caixa.enviar().then(n => { if (n) P.redesenha(); }).catch(() => {});
       } catch (e) {
         console.error(e);
         if (e instanceof AuthError) loginBanner("O acesso expirou (dura 1 hora). Toque para renovar.");
@@ -419,18 +426,25 @@
   };
 
   /* Abas internas simples */
+  // tabs: {id, label, ic, curto?, render}. No celular as 4 primeiras ficam embaixo e o resto em "Mais"
   P.tabs = function (root, tabs, key) {
-    const saved = sessionStorage.getItem("tab_" + key);
+    const h = (location.hash.match(/^#tab=([\w-]+)/) || [])[1], saved = tabs.find(t => t.id === h) ? h : sessionStorage.getItem("tab_" + key);
+    if (h) history.replaceState(null, "", location.pathname);
     let cur = tabs.find(t => t.id === saved) ? saved : tabs[0].id;
-    root.innerHTML = `<nav class="tabs">${tabs.map(t => `<button data-t="${t.id}" aria-pressed="${t.id === cur}">${P.esc(t.label)}</button>`).join("")}</nav><div id="tabBody"></div>`;
-    const body = root.querySelector("#tabBody");
+    const cabe = tabs.length > 5 ? 4 : 5, resto = tabs.slice(cabe);
+    root.innerHTML = `<nav class="tabs" aria-label="Telas">${tabs.map(t => `<button data-t="${t.id}">${P.esc(t.label)}</button>`).join("")}</nav><div id="tabBody"></div><nav class="baixo" aria-label="Telas">${tabs.slice(0, cabe).map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.curto || t.label)}</button>`).join("")}${resto.length ? '<button data-resto aria-haspopup="dialog"><span aria-hidden="true">☰</span>Mais</button>' : ""}</nav>`;
+    const body = root.querySelector("#tabBody"), mais = root.querySelector("[data-resto]");
     const go = (id) => {
       cur = id; sessionStorage.setItem("tab_" + key, id);
-      root.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === id));
-      body.innerHTML = ""; tabs.find(t => t.id === id).render(body);
+      root.querySelectorAll("nav button[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === id));
+      if (mais) mais.setAttribute("aria-pressed", resto.some(t => t.id === id));
+      const novo = body.cloneNode(false); // começa limpo: sem ouvintes da tela anterior
+      root.querySelector("#tabBody").replaceWith(novo); tabs.find(t => t.id === id).render(novo);
       window.scrollTo({ top: 0 });
     };
-    root.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.t));
+    root.querySelectorAll("nav button[data-t]").forEach(b => b.onclick = () => go(b.dataset.t));
+    if (mais) mais.onclick = () => { const d = P.janela("Mais telas", `<div class="escolhas">${resto.map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.label)}</button>`).join("")}</div>`); d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { d.close(); go(b.dataset.t); }); };
+    P.irPara = id => { if (tabs.find(t => t.id === id)) go(id); };
     go(cur);
   };
 })();
