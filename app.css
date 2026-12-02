@@ -159,3 +159,7 @@ h3.catv { display: flex; align-items: center; gap: 8px; font-size: 14px; margin:
 
 /* v39: legenda do calendário */
 .legcal { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0 4px; font-size: 13px; } .item .pill { white-space: normal; max-width: 100%; }
+
+/* v40: ícones do histórico e quadro recolhido */
+.minicapa { width: 40px; height: 40px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 21px; } details.comIcone > summary { padding: 8px 0; }
+details.recolhe { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin: 12px 0; } details.recolhe > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; list-style: none; } details.recolhe > summary::-webkit-details-marker { display: none; } details.recolhe > summary::before { content: "▸"; color: var(--text-secondary); } details.recolhe[open] > summary::before { content: "▾"; } details.recolhe[open] > summary { margin-bottom: 8px; } details.recolhe > summary small { display: block; font-size: 12px; color: var(--text-secondary); } details.recolhe > summary small.down { color: var(--critical); }
