@@ -5,11 +5,12 @@
   const EXCL = ["Transferências internas", "Investimentos e reservas"];
 
   async function load() {
-    const [resumo, renda, patAnual, metas, viagens, reservas, bench, posm, venc, cart] = await P.batchGet(ID, [
+    const [[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto] = await Promise.all([P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
       "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300", "Vencimentos!A1:J200", "'Cartões App'!A1:P8000"
-    ]);
-    return { resumo, renda, patAnual, metas, viagens, reservas, bench, posm, venc, cart };
+    ]), P.tripRows()]);
+    // Viagens direto do Planejamento, igual ao app de Viagens; a aba importada só entra se a leitura direta falhar
+    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart };
   }
 
   function model(raw) {
@@ -317,7 +318,7 @@
       const porTipo = {}; vy.forEach(v => porTipo[v.tipo] = (porTipo[v.tipo] || 0) + v.valor);
       const tot = sum(vy.map(v => v.valor));
       el.innerHTML = `
-        <section class="card"><h2>Custo das viagens por ano</h2><p class="sub">Aba "Viagens" da planilha.</p><div id="va"></div></section>
+        <section class="card"><h2>Custo das viagens por ano</h2><p class="sub">${raw.viagDireto ? 'Direto da planilha "Planejamento de Viagem".' : 'Aba "Viagens" do Painel: pode estar atrasada em relação ao Planejamento.'}</p><div id="va"></div></section>
         <section class="card"><h2>Viagens de ${year}</h2><p class="sub">${Object.keys(porViagem).length} viagens · ${P.brl(tot)}</p>
           ${Object.keys(porViagem).length ? Object.entries(porViagem).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
             return `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)"><span>${P.esc(k)}</span><b style="font-variant-numeric:tabular-nums">${P.brl(v)}</b></div>`;
