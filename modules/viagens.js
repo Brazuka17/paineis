@@ -20,9 +20,9 @@
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
       P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40", "Bonus_Tempo_Clube!A1:H500"]),
       // Direto do Planejamento; se falhar, a aba importada do Painel (pode estar atrasada); sem nenhuma, o resto do app continua
-      P.tripRows(abas).then(v => v ? [v] : P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError) throw e; return null; }))
+      P.tripRows(abas).then(v => v ? [v, true] : P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError) throw e; return null; }))
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), pastCount: titles.length - up.length };
   }
 
   function model(raw) {
