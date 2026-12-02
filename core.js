@@ -93,6 +93,32 @@
     return (j.sheets || []).map(s => s.properties.title);
   };
 
+  /* ---------- Custos das viagens: fonte única dos dois apps ---------- */
+  // Mesmas regras da coluna "Tipo" da aba Viagens do Painel Financeiro (a ordem importa).
+  const TIPOS = [[/aeroporto/, "Transporte local"], [/passag|voo|mala|bagag|despach/, "Passagens"], [/hosped|hotel|airbnb|resort/, "Hospedagem"],
+    [/parque|disney|universal|passeio|ingresso|genie|ametista|estac|turismo/, "Passeios e parques"], [/aliment|restaurante|consumo|uvas|vinho|mercado/, "Alimentação"],
+    [/carro|ped[aá]gio|combust|mobilidade|uber|[oô]nibus|transfer/, "Transporte local"], [/roupa|eletr[oô]n|compra|perfume|brinquedo|t[eê]nis|lembran/, "Compras"]];
+  const tipoViagem = d => { const s = String(d).toLowerCase(), t = TIPOS.find(x => x[0].test(s)); return t ? t[1] : "Outros"; };
+  // Lê direto do Planejamento (sem o atraso da importação) e inclui abas novas que ainda não estão no Índice.
+  // Retorna linhas [Viagem, Ano, Mês, Gasto_Detalhe, Valor, Tipo] com cabeçalho, ou null se não conseguir ler.
+  P.tripRows = async function (titles) {
+    const id = PAINEIS_CONFIG.sheets.planejamento;
+    try {
+      const [[cons, idx], abas] = await Promise.all([P.batchGet(id, ["Consolidado!A2:E3000", "Índice!A2:A200"]), titles || P.sheetTitles(id)]);
+      const rows = cons.filter(r => r[0] && r[3]);
+      if (!rows.length) return null;
+      const tem = new Set(idx.map(r => String(r[0] || "")));
+      const novas = abas.map(t => ({ t, m: String(t).match(/^(.*?)[\s_]*_(\d{2})\/(\d{4})$/) })).filter(x => x.m && !tem.has(x.t));
+      if (novas.length) {
+        const vals = await P.batchGet(id, novas.map(x => "'" + x.t.replace(/'/g, "''") + "'!B4:D100"));
+        novas.forEach((x, i) => vals[i].forEach(r => {
+          if (String(r[0] || "").trim()) rows.push([`${x.m[1].trim()} (${P.MES[+x.m[2] - 1]}/${x.m[3].slice(2)})`, +x.m[3], +x.m[2], String(r[0]).trim(), P.num(r[2]) || 0]);
+        }));
+      }
+      return [["Viagem", "Ano", "Mês", "Gasto_Detalhe", "Valor", "Tipo"]].concat(rows.map(r => [r[0], r[1], r[2], r[3], r[4], tipoViagem(r[3])]));
+    } catch (e) { if (e instanceof AuthError) throw e; return null; }
+  };
+
   /* ---------- Parsing ---------- */
   // Número a partir de célula: aceita número, "R$ 1.234,56", "R$12,00", "R$ 31,735", "42,25%", "1.5".
   P.num = function (v) {
