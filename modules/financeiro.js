@@ -79,14 +79,20 @@
     let year = +(sessionStorage.getItem("fin_year") || years[0]);
     if (!years.includes(year)) year = years[0];
 
+    const av = [], h0 = new Date(new Date().toDateString()), mU = M.months.filter(m => m.total).sort((a, b) => b.key - a.key)[0], dK = d => d && Math.round((d - h0) / 864e5);
+    if (mU) { const ac = M.metas.filter(t => (mU.cats[t.cat] || 0) > t.meta); if (ac.length) av.push({ ic: "🎯", tab: "mes", nivel: "warn", t: `${ac.length} ${ac.length === 1 ? "categoria acima" : "categorias acima"} da meta em ${P.MES[mU.m]}/${mU.y}`, s: ac.slice(0, 3).map(x => x.cat).join(", ") }); }
+    M.venc.forEach(v => { if (v.venc && dK(v.venc) >= 0 && dK(v.venc) <= 90) av.push({ ic: "🏦", tab: "pat", d: P.ymd(v.venc), t: "Vence " + v.ativo, s: v.inst }); if (v.cupom && dK(v.cupom) >= 0 && dK(v.cupom) <= 30) av.push({ ic: "💰", tab: "pat", d: P.ymd(v.cupom), t: "Juros de " + v.ativo, s: v.inst }); });
+    const nF = M.falta.length + M.faltaPat.length; if (nF) av.push({ ic: "❓", tab: "hist", nivel: "warn", t: `${nF} ${nF === 1 ? "dado faltando" : "dados faltando"}`, s: M.falta.concat(M.faltaPat).sort((a, b) => b.key - a.key).slice(0, 2).map(f => f.dado).join(", ") });
+    P.avisos("financeiro", av);
+    P.indice("financeiro", [...M.cartRank.slice().sort((a, b) => b.ano - a.ano || b.v - a.v).slice(0, 500).map(r => ({ t: r.est, s: `${r.ano} · ${r.n} compras · ${P.brl(r.v)}`, tab: "cart" })), ...M.cartParc.map(p => ({ t: p.est, s: `parcela ${p.parc} · ${p.cartao} · ${P.brl(p.v, 2)}`, tab: "cart" })), ...M.metas.map(m => ({ t: m.cat, s: "meta mensal " + P.brl(m.meta), tab: "mes" })), ...M.venc.map(v => ({ t: v.ativo, s: [v.inst, v.venc && "vence " + P.dmy(v.venc)].filter(Boolean).join(" · "), tab: "pat" })), ...[...new Set(M.viag.map(v => v.viagem))].map(v => ({ t: v, s: "viagem", tab: "viag" }))]);
     P.tabs(root, [
-      { id: "geral", label: "Visão geral", render: el => geral(el) },
-      { id: "mes", label: "Meta do mês", render: el => metaMes(el) },
-      { id: "cat", label: "Categorias e metas", render: el => categorias(el) },
-      { id: "pat", label: "Patrimônio", render: el => patrimonio(el) },
-      { id: "cart", label: "Cartões", render: el => cartoes(el) },
-      { id: "viag", label: "Viagens", render: el => viagens(el) },
-      { id: "hist", label: "Histórico", render: el => historico(el) }
+      { id: "geral", label: "Visão geral", curto: "Geral", ic: "🏠", render: el => geral(el) },
+      { id: "mes", label: "Meta do mês", curto: "Meta", ic: "🎯", render: el => metaMes(el) },
+      { id: "pat", label: "Patrimônio", ic: "🏦", render: el => patrimonio(el) },
+      { id: "cart", label: "Cartões", ic: "💳", render: el => cartoes(el) },
+      { id: "cat", label: "Categorias e metas", ic: "🧾", render: el => categorias(el) },
+      { id: "viag", label: "Viagens", ic: "🧳", render: el => viagens(el) },
+      { id: "hist", label: "Histórico", ic: "📈", render: el => historico(el) }
     ], "fin");
 
     function yearSel(el, cb) {
@@ -160,7 +166,7 @@
             <div class="tile"><div class="k">Gasto nas categorias com meta</div><div class="v ${totGasto > totMeta * frac ? "down" : "up"}">${P.brlK(totGasto)}</div><div class="d">meta ${P.brlK(totMeta)} · ${P.pct(totMeta ? totGasto / totMeta : 0, 0)}</div></div>
             <div class="tile"><div class="k">Categorias acima</div><div class="v ${acima.length ? "down" : "up"}">${acima.length} de ${rows.length}</div><div class="d">${isCur ? "no ritmo do mês" : "no mês"}</div></div>
             <div class="tile"><div class="k">Fora das metas</div><div class="v">${P.brlK(outros)}</div><div class="d">categorias sem meta (ex.: sem categoria)</div></div></div></section>
-        <section class="card"><h2>Por categoria</h2><p class="sub">Barra: gasto ÷ meta. Traço branco: 100% da meta. Verde dentro, amarelo perto, vermelho acima.</p>
+        <section class="card"><h2>Por categoria</h2><p class="sub">Barra: gasto ÷ meta. Traço cheio: 100% da meta. Verde dentro, amarelo perto, vermelho acima.</p>
           ${rows.sort((a, b) => b.gasto / (b.meta || 1) - a.gasto / (a.meta || 1)).map(r => `<div style="margin:10px 0">
             <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${P.esc(r.cat)}</span>
             <span style="font-variant-numeric:tabular-nums">${P.brl(r.gasto)} <span class="muted">/ ${P.brl(r.meta)}</span> · <b class="${r.gasto > r.meta * frac ? "down" : "up"}">${P.pct(r.meta ? r.gasto / r.meta : 0, 0)}</b></span></div>${bar(r.gasto, r.meta)}</div>`).join("")}

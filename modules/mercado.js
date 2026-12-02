@@ -125,11 +125,14 @@
     let sel = sessionStorage.getItem("mer_sel") || (M.ind.find(i => (M.series[i.code] || []).length > 5) || M.ind[0] || {}).code;
     let range = sessionStorage.getItem("mer_range") || "6M";
 
+    const vl = M.ind.filter(i => i.z !== undefined && Math.abs(i.z) >= 1).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+    P.avisos("mercado", [...(vl.length ? [{ ic: "📊", tab: "hoje", nivel: "warn", t: `${vl.length} ${vl.length === 1 ? "indicador se mexeu" : "indicadores se mexeram"} mais que o normal`, s: vl.slice(0, 3).map(i => i.nome).join(", ") }] : []), ...(M.videos[0] ? [{ ic: "🎬", tab: "pablo", t: "Último vídeo resumido: " + P.dmy(M.videos[0].d), s: M.videos[0].titulo || "" }] : [])]);
+    P.indice("mercado", [...M.ind.map(i => ({ t: i.nome, s: i.grupo || "indicador", tab: "hoje" })), ...M.videos.slice(0, 200).map(v => ({ t: v.titulo || v.prog || "Vídeo", s: P.dmy(v.d) + " · " + (v.temas || v.resumo || ""), tab: "pablo" }))]);
     P.tabs(root, [
-      { id: "hoje", label: "Indicadores", render: el => hoje(el) },
-      { id: "pablo", label: "Resumo do Pablo", render: el => pablo(el) },
-      { id: "hist", label: "Histórico", render: el => historico(el) },
-      { id: "cmp", label: "Comparar", render: el => comparar(el) }
+      { id: "hoje", label: "Indicadores", ic: "📊", render: el => hoje(el) },
+      { id: "pablo", label: "Resumo do Pablo", curto: "Pablo", ic: "🎬", render: el => pablo(el) },
+      { id: "hist", label: "Histórico", ic: "📈", render: el => historico(el) },
+      { id: "cmp", label: "Comparar", ic: "⚖️", render: el => comparar(el) }
     ], "mer");
 
     function hoje(el) {
