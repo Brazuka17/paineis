@@ -176,3 +176,11 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } .formb [hidden] { d
 dialog.modalEmp { box-sizing: border-box; } dialog.modalEmp .cab { position: sticky; top: -16px; background: var(--surface-1); padding: 8px 0; z-index: 1; }
 @media (max-width: 380px) { header.top img { display: none; } }
 .itv .lin > b { white-space: nowrap; }
+
+/* v42: economia das viagens e benefício por botões */
+.econ { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); } .econv { font-size: 24px; font-weight: 700; margin: 6px 0; font-variant-numeric: tabular-nums; } .econv span { font-size: 17px; }
+.escolhas.duas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .escolhas.duas button { min-width: 0; padding: 10px; gap: 8px; font-size: 14px; } .escolhas.duas button { min-height: 64px; } .escolhas.duas span { font-size: 20px; }
+.gchip { margin: 12px 0; } .gchip > b { font-size: 13px; color: var(--text-secondary); } .gchip > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .gchip .chip, .gchip input, .gchip select { min-height: 44px; max-width: 100%; } .gchip .chip { white-space: normal; text-align: left; padding: 8px 14px; } .gchip select { width: 100%; } .gchip input[data-t="desc"] { flex: 1 1 100%; }
+.qrcx { background: #fff; color: #111; border-radius: 14px; padding: 16px; text-align: center; margin: 12px 0; } .qrcx img { display: block; width: 100%; max-width: 340px; max-height: 70vh; object-fit: contain; margin: 0 auto; } .qrcx p { margin: 6px 0; color: #111; }
+.rescod { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; } .rescod b { font-size: 22px; letter-spacing: 1px; overflow-wrap: anywhere; }
+.filters .qrb { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text-primary); font-size: 14px; text-decoration: none; cursor: pointer; } .qrb:focus-within { outline: 3px solid var(--accent); }
