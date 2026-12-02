@@ -23,16 +23,17 @@
     const abas = await P.sheetTitles(S.planejamento);
     const titles = abas.map(parseTitle).filter(Boolean);
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
-    const [tripVals, pass, fin, ext, fx] = await Promise.all([
+    const [tripVals, pass, fin, ext, fx, dic] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
       P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40", "Bonus_Tempo_Clube!A1:H500"]),
       // Direto do Planejamento; se falhar, a aba importada do Painel (pode estar atrasada); sem nenhuma, o resto do app continua
       P.tripRows(abas).then(v => v ? [v, true] : P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError) throw e; return null; })),
       // Abas novas (v38) e dólar do Radar de Mercado: se faltarem, o resto do app continua
       semFalha(P.batchGet(S.passagens, ["Agenda_Viagens!A1:M300", "Cartoes_Beneficiarios!A1:I100", "Beneficios_Aeroporto!A1:L300", "Beneficios_Usados!A1:M500", "Anuidades_Clubes!A1:G200"])),
-      semFalha(P.batchGet(S.mercado, ["Hist_GF!A3:B3000"]))
+      semFalha(P.batchGet(S.mercado, ["Hist_GF!A3:B3000"])),
+      semFalha(P.batchGet(S.passagens, ["Dicas_Milhas!A1:H300"]))
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), agenda: ext[0] || [], cartoes: ext[1] || [], benef: ext[2] || [], usados: ext[3] || [], anuid: ext[4] || [], fx: fx[0] || [], pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), agenda: ext[0] || [], cartoes: ext[1] || [], benef: ext[2] || [], usados: ext[3] || [], anuid: ext[4] || [], fx: fx[0] || [], dicas: dic[0] || [], pastCount: titles.length - up.length };
   }
 
   function model(raw) {
@@ -72,7 +73,8 @@
     const usados = corpo(raw.usados).map(r => ({ d: P.date(r[0]), viagem: T(r[1]), ap: T(r[2]), sent: T(r[3]), ben: T(r[4]), quem: T(r[5]), cartao: T(r[6]), tipo: /d[óo]lar/i.test(T(r[7])) ? "dólar" : "conta", conta: P.num(r[8]), usd: P.num(r[9]), cambio: P.num(r[10]), econ: P.num(r[11]) }));
     const anuid = corpo(raw.anuid).map(r => ({ ano: P.num(r[0]), nome: T(r[1]), tipo: T(r[2]), custo: P.num(r[4]), sit: T(r[5]), obs: T(r[6]) }));
     const fx = (raw.fx || []).map(r => ({ d: P.date(r[0]), v: P.num(r[1]) })).filter(x => x.d && x.v).map(x => ({ ...x, d: dia0(x.d) })).sort((a, b) => a.d - b.d);
-    return { trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo, agenda, cartoes, benef, usados, anuid, fx };
+    const dicas = corpo(raw.dicas).map(r => ({ tipo: T(r[0]), prog: T(r[1]), txt: T(r[2]), lim: P.num(r[3]), merc: P.num(r[4]), dia: typeof r[5] === "number" ? dma(P.date(r[5])) : T(r[5]), pag: T(r[6]), obs: T(r[7]) }));
+    return { dicas, trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo, agenda, cartoes, benef, usados, anuid, fx };
   }
 
   const recPill = r => {
@@ -124,31 +126,71 @@
   }
   const iata = t => (String(t || "").match(/\b([A-Z]{3})\b/) || [])[1] || String(t || "").replace(/\s*\(.*\)/, "");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  // Dias de ida e de volta escritos no alerta ("ida 06, 09 ou 10/03, volta 18/03/27"). Não inventa dia: sem dia escrito, devolve vazio
+  function diasDoTrecho(seg, base) {
+    const out = [], marca = (d, m, y) => { let a = y ? (y < 100 ? 2000 + y : y) : base.getFullYear(), x = new Date(a, m - 1, d); if (!y && x < base) x = new Date(a + 1, m - 1, d); if (m >= 1 && m <= 12 && x.getMonth() === m - 1) out.push(+x); return x; };
+    const lista = (txt, m, y) => { let ult = null; txt.replace(/(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/g, (_, a, b) => { for (let d = +a; d <= +(b || a) && d <= 31; d++) ult = marca(d, m, y); return ""; }); return ult; };
+    const s = seg.replace(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?(?:\/(\d{2,4}))?\s*\(([\d,\s\-–oue]+)\)/gi, (_, m, y, l) => { lista(l, MM[m.toLowerCase()] + 1, y ? +y : 0); return " "; });
+    // Mês citado sem dia ("jun e jul/27"): o alerta tem mais dias do que os pintados
+    if (/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\b/i.test(s)) out.parte = true;
+    const re = /((?:\d{1,2}(?:\s*[-–]\s*\d{1,2})?(?:\s*,\s*|\s+ou\s+|\s+e\s+))*\d{1,2}(?:\s*[-–]\s*\d{1,2})?)\/(\d{1,2})(?!\d)(?:\/(\d{4}|\d{2})(?!\d))?/g;
+    let m, ant = null, fimAnt = 0;
+    while ((m = re.exec(s))) {
+      const ini = out.length, ult = lista(m[1], +m[2], m[3] ? +m[3] : 0);
+      // "16/03 a 12/04" ou "20/02-04/03": faixa corrida
+      if (ant && out.length > ini && /^\s*(?:a|at[ée]|[-–])\s*$/.test(s.slice(fimAnt, m.index))) for (let d = mais(ant, 1); +d < out[ini]; d = mais(d, 1)) out.push(+d);
+      ant = ult; fimAnt = re.lastIndex;
+    }
+    return out;
+  }
+  function diasAlerta(a) {
+    const base = dia0(a.d || new Date()), le = txt => {
+      const t = String(txt || "").split(/\bpagante\b|seats\.aero|alternativa/i)[0], r = { ida: [], volta: [] }; r.ex = /\bex\.:|muitas datas/i.test(t);
+      const re = /\b(ida e volta|idas?|voltas?)\b\s*:?\s*/gi, ps = [...t.matchAll(re)];
+      ps.forEach((p, i) => { const K = /^ida e/i.test(p[1]) ? "" : /^ida/i.test(p[1]) ? "ida" : "volta"; if (!K || r[K].length) return; let seg = t.slice(p.index + p[0].length, ps[i + 1] ? ps[i + 1].index : undefined).split(/\.\s|;/)[0]; if (!/^(\d{1,2}\b(?![.\d]*\d{3})|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(seg)) return;
+        // corta no parêntese que fecha sem ter aberto
+        let n = 0; for (let k = 0; k < seg.length; k++) { if (seg[k] === "(") n++; else if (seg[k] === ")" && --n < 0) { seg = seg.slice(0, k); break; } }
+        const xs = diasDoTrecho(seg, base); r[K].push(...xs); if (xs.parte) r.parte = true; });
+      return r; };
+    const d = le(a.det), p = le(a.per), hoje = +dia0(new Date()), S = xs => new Set(xs.filter(x => x >= hoje)), E = d.ida.length ? d.ida : p.ida, V = d.volta.length ? d.volta : p.volta;
+    return { ida: S(E), volta: S(V), mais: !!d.parte || (d.ida.length || d.volta.length ? d.ex : p.ex), faixa: (!d.ida.length && E.length > 1) || (!d.volta.length && V.length > 1) };
+  }
+  function janelaCal(a) {
+    const j = janela(a.per), d = diasAlerta(a), xs = [...d.ida, ...d.volta]; if (!xs.length) return j;
+    const i = new Date(Math.min(...xs)), f = new Date(Math.max(...xs)), ini = new Date(i.getFullYear(), i.getMonth(), 1), fim = new Date(f.getFullYear(), f.getMonth() + 1, 0);
+    return j ? { ini: ini < j.ini ? ini : j.ini, fim: fim > j.fim ? fim : j.fim } : { ini, fim };
+  }
+  const COR_IDA = "#1f8a43", COR_VOLTA = "#1f6fd6";
   function calendario(box, a) {
-    const j = janela(a.per), hoje = new Date(new Date().toDateString());
+    const j = janelaCal(a), hoje = dia0(new Date()), D = diasAlerta(a), tem = D.ida.size || D.volta.size, so = soIda(a);
     let ida = null, volta = null;
-    const meses = []; for (let d = new Date(j.ini); d <= j.fim && meses.length < 8; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) meses.push(new Date(d));
+    const meses = []; for (let d = new Date(Math.max(+j.ini, +new Date(hoje.getFullYear(), hoje.getMonth(), 1))); d <= j.fim && meses.length < 8; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) meses.push(new Date(d));
+    const chip = (cor, txt) => `<span class="lin"><i aria-hidden="true" style="width:18px;height:18px;border-radius:5px;flex:none;background:${cor}"></i><span>${txt}</span></span>`, meio = `linear-gradient(135deg, ${COR_IDA} 50%, ${COR_VOLTA} 50%)`;
+    const ambos = [...D.ida].some(x => D.volta.has(x));
+    const faltam = [!D.ida.size && "ida", !so && !D.volta.size && "volta"].filter(Boolean);
+    const aviso = !tem ? `<p class="aviso" style="margin:8px 0">Este alerta só informou o período (${P.esc(a.per || "")}), sem os dias. Nenhum dia está pintado porque não dá para saber quais têm vaga: confira no site da companhia.</p>`
+      : `<p class="small muted" style="margin:8px 0">Dias informados no alerta de ${P.dm(a.d)}. A vaga pode ter acabado: confira no site antes de transferir pontos.${D.faixa ? " Parte dos dias veio como faixa resumida, e algum dia no meio pode não ter vaga." : ""}${D.mais ? " O alerta cita mais datas além das pintadas: veja o texto em \"Saiba mais\"." : ""}</p>${faltam.length ? `<p class="aviso" style="margin:8px 0">O alerta não informou os dias de ${faltam.join(" nem de ")}.</p>` : ""}${/n[ãa]o confirmou|n[ãa]o validado/i.test(a.det || "") ? '<p class="aviso" style="margin:8px 0">Na checagem feita no Seats.aero, esta oferta não foi confirmada.</p>' : ""}`;
     const draw = () => {
       const gf = ida ? "https://www.google.com/travel/flights?hl=pt-BR&q=" + encodeURIComponent(`Voos de ${iata(a.orig)} para ${iata(a.dest)} em ${ymd(ida)}${volta ? " voltando em " + ymd(volta) : " só ida"}`) : "";
-      box.innerHTML = `<p class="small muted" style="margin:8px 0">Janela da oferta: ${P.dmy(j.ini)} a ${P.dmy(j.fim)}. Toque na data de ida e depois na de volta. A disponibilidade exata de milhas por dia só aparece no site da companhia.</p>
+      box.innerHTML = `<div class="legcal">${chip(COR_IDA, "<b>Verde = ida</b>")}${so ? "" : chip(COR_VOLTA, "<b>Azul = volta</b>")}${ambos ? chip(meio, "Metade a metade = serve para ida ou volta") : ""}${tem ? chip("var(--surface-2);border:1px solid var(--border)", "Sem cor = dia não informado no alerta") : ""}</div>${aviso}
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${meses.map(m => {
-          const first = new Date(m.getFullYear(), m.getMonth(), 1).getDay(), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+          const first = m.getDay(), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
           let cells = ""; for (let i = 0; i < first; i++) cells += "<span></span>";
           for (let d = 1; d <= n; d++) {
-            const dt = new Date(m.getFullYear(), m.getMonth(), d), ok = dt >= j.ini && dt <= j.fim && dt >= hoje;
-            const sel = (ida && +dt === +ida) || (volta && +dt === +volta), mid = ida && volta && dt > ida && dt < volta;
-            const bg = sel ? "var(--accent)" : mid ? "color-mix(in srgb, var(--accent) 25%, transparent)" : ok ? "color-mix(in srgb, var(--good) 18%, transparent)" : "transparent";
-            cells += `<button ${ok ? `data-d="${ymd(dt)}"` : "disabled"} style="min-height:32px;padding:0;border-radius:8px;border:0;background:${bg};color:${sel ? "#fff" : "inherit"};opacity:${ok ? 1 : .35};font-size:13px">${d}</button>`;
+            const dt = new Date(m.getFullYear(), m.getMonth(), d), k = +dt, ok = dt >= j.ini && dt <= j.fim && dt >= hoje, eI = D.ida.has(k), eV = D.volta.has(k), sI = ida && k === +ida, sV = volta && k === +volta, mid = ida && volta && dt > ida && dt < volta;
+            const bg = sI && sV ? meio : sI ? COR_IDA : sV ? COR_VOLTA : eI && eV ? meio : eI ? COR_IDA : eV ? COR_VOLTA : mid ? "color-mix(in srgb, var(--text-secondary) 30%, transparent)" : ok ? "var(--surface-2)" : "transparent", cor = sI || sV || eI || eV;
+            const diz = [(eI || sI) && "ida", (eV || sV) && "volta"].filter(Boolean).join(" ou ");
+            cells += `<button ${ok ? `data-d="${ymd(dt)}"` : "disabled"} aria-label="${d} de ${P.MES[m.getMonth()]}${eI || eV ? ", disponível para " + diz : ""}${sI || sV ? ", escolhido" : ""}" style="min-height:34px;padding:0;border-radius:8px;border:0;background:${bg};color:${cor ? "#fff" : "inherit"};opacity:${!ok ? .35 : tem && !cor && !mid ? .7 : 1};font-size:13px;font-weight:${cor ? 700 : 400};${sI || sV ? "outline:3px solid var(--text-primary);outline-offset:-1px;" : ""}">${d}</button>`;
           }
           return `<div><div class="small" style="font-weight:600;margin-bottom:4px">${P.MES[m.getMonth()]}/${m.getFullYear()}</div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center" class="small muted">${["D", "S", "T", "Q", "Q", "S", "S"].map(x => `<span>${x}</span>`).join("")}</div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">${cells}</div></div>`;
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells}</div></div>`;
         }).join("")}</div>
-        <div style="margin-top:10px" class="small">${ida ? `Ida <b>${P.dmy(ida)}</b>${volta ? ` · volta <b>${P.dmy(volta)}</b> (${Math.round((volta - ida) / 86400000)} noites)` : " · escolha a volta"}` : "Escolha a data de ida."}
+        <div style="margin-top:10px" class="small">${ida ? `Ida <b>${P.dmy(ida)}</b>${volta ? ` · volta <b>${P.dmy(volta)}</b> (${Math.round((volta - ida) / 86400000)} noites)` : so ? "" : " · toque no dia da volta"}` : `Toque no dia da ida${so ? "" : " e depois no da volta"} para ver o preço.`}
           ${ida ? ` · <a href="${gf}" target="_blank" rel="noopener">preços no Google Voos</a>` : ""}${P.safeUrl(a.link) ? ` · <a href="${P.esc(P.safeUrl(a.link))}" target="_blank" rel="noopener">oferta original</a>` : ""}${ida ? ` · <a href="#" data-limpa>limpar</a>` : ""}</div>`;
       box.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
         const d = P.date(b.dataset.d);
-        if (!ida || volta || d < ida) { ida = d; volta = null; } else volta = d;
+        if (so || !ida || volta || d < ida) { ida = d; volta = null; } else volta = d;
         draw();
       });
       const l = box.querySelector("[data-limpa]"); if (l) l.onclick = e => { e.preventDefault(); ida = volta = null; draw(); };
@@ -633,7 +675,7 @@
             <p>Emissão <b>${P.brl(c.v)}</b> × mediana <b>${m ? P.brl(m.m) : "—"}</b> ${link(a.link, "ver oferta")}</p>
             <div class="m">${c.cpm ? `${P.fmt(a.milhas)} × ${P.brl(c.cpm, 2)}/mil${c.semTaxa ? "" : " + " + P.brl(a.taxas, 2) + " de taxas"}` : "custo gravado no alerta"}${c.semTaxa ? ' <span class="pill warn">taxas não informadas: a economia real é menor</span>' : ""} · mediana de ${m ? m.n : 0} ${m && m.n === 1 ? "preço" : "preços"}${m && m.n < 5 ? ' <span class="pill warn">histórico curto</span>' : ""}${a.pag ? " · pagante no dia " + P.brl(a.pag) : ""}</div>
             <div class="m">${recPill(a.rec)}</div>${saiba(a.det)}
-            ${janela(a.per) ? `<button class="btn small" data-cal="${ix}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${ix}"></div>` : ""}</div>`; }).join("")}</div></details>`).join("") || '<p class="empty">Nenhum alerta neste período.</p>'}
+            ${janelaCal(a) ? `<button class="btn small" data-cal="${ix}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${ix}"></div>` : ""}</div>`; }).join("")}</div></details>`).join("") || '<p class="empty">Nenhum alerta neste período.</p>'}
           <details class="mais"><summary>Saiba mais: como a economia é calculada</summary><div class="m">Custo da emissão = pontos × meu milheiro de hoje + taxas. Economia = (mediana − custo) ÷ mediana. A mediana usa os preços pagantes de todos os alertas do mesmo destino saindo de SP, separando econômica de executiva e só ida de ida e volta. As emissões sem as taxas informadas ficam no fim da lista. Quando o programa não está nos saldos, vale o milheiro gravado no alerta. Confira a disponibilidade no site antes de transferir pontos.</div></details></section>`;
         el.querySelectorAll("details[data-g]").forEach(d => d.ontoggle = () => d.open ? abertos.add(d.dataset.g) : abertos.delete(d.dataset.g));
         el.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
@@ -647,6 +689,24 @@
       draw();
     }
 
+    // Limites de compra, próximas datas e dicas: tudo vem da aba Dicas_Milhas
+    function dicasHtml() {
+      const G = agrupa(M.dicas || [], d => d.tipo), hoje = dia0(new Date()), nota = d => [d.obs, d.pag && "apostila " + d.pag].filter(Boolean).join(" · ");
+      if (!(M.dicas || []).length) return "";
+      const datas = (G["Data de promoção"] || []).map(d => { const m = d.dia.match(/^(\d{1,2})\/(\d{1,2})$/), fixo = d.txt.match(/data de (\d{4})/); if (!m) return null; let x = new Date(fixo ? +fixo[1] : hoje.getFullYear(), m[2] - 1, +m[1]); if (x < hoje) { if (fixo) return null; x = new Date(hoje.getFullYear() + 1, m[2] - 1, +m[1]); } return { ...d, x }; }).filter(Boolean).sort((a, b) => a.x - b.x);
+      const bloco = (tit, n, corpo, ab) => n ? `<details class="viagem" ${ab ? "open" : ""}><summary><span><b>${tit}</b></span><span class="small muted">${n}</span></summary><div class="dentro">${corpo}</div></details>` : "";
+      const linha = (d, dir) => `<div class="itv"><div class="lin"><b style="flex:1">${P.esc(d.prog)}</b>${dir || ""}</div><div class="small">${P.esc(d.txt)}</div>${nota(d) ? `<div class="small muted">${P.esc(nota(d))}</div>` : ""}</div>`;
+      const lim = (G["Limite de compra"] || []).map(d => { const c = cpmFam(famDe(d.prog));
+        return `<div class="itv"><div class="lin" style="flex-wrap:wrap"><b style="flex:1">${P.esc(d.prog)}</b><span>até <b>${P.brl(d.lim, 2)}</b>/mil</span></div><div class="small muted">${d.merc ? "Mercado " + P.brl(d.merc, 2) + " · " : ""}${c ? "nosso milheiro " + P.brl(c, 2) + ` <span class="pill ${c <= d.lim ? "good" : "warn"}">${c <= d.lim ? "dentro do limite" : "acima do limite"}</span>` : "sem milheiro nosso registrado"}</div>${nota(d) ? `<div class="small muted">${P.esc(nota(d))}</div>` : ""}</div>`; }).join("");
+      const prox = datas.filter(d => days(d.x) <= 60), depois = datas.filter(d => days(d.x) > 60), dl = d => linha(d, `<span class="pill ${days(d.x) <= 15 ? "warn" : ""}">${p2(d.x.getDate())}/${p2(d.x.getMonth() + 1)}${days(d.x) === 0 ? " · hoje" : " · em " + days(d.x) + " dias"}</span>`);
+      const outros = Object.keys(G).filter(k => !["Data de promoção", "Limite de compra", "Alerta"].includes(k));
+      return `<section class="card"><h2>Antes de comprar pontos</h2><p class="sub">Limites, datas e cuidados da nossa aba Dicas_Milhas. São referências de um livro: o preço e a regra do dia valem mais.</p>
+        ${bloco("Alertas", (G["Alerta"] || []).length, (G["Alerta"] || []).map(d => linha(d)).join(""))}
+        ${bloco("Limite de compra por programa", (G["Limite de compra"] || []).length, lim)}
+        ${bloco("Próximas datas de promoção", prox.length ? prox.length + " em 60 dias" : datas.length ? "nenhuma em 60 dias" : 0, '<p class="small muted">Datas comemorativas costumam ter promoção, sem garantia.</p>' + prox.map(dl).join("") + (depois.length ? `<details class="mais"><summary>Ver as outras (${depois.length})</summary>${depois.map(dl).join("")}</details>` : ""))}
+        ${outros.map(k => bloco(k === "Regra" ? "Regras dos programas" : k === "Viagem" ? "Dicas para a viagem" : P.esc(k), G[k].length, G[k].map(d => linha(d)).join(""))).join("")}</section>`;
+    }
+
     function promocoes(el) {
       const fim = p => { const f = fimPromo(p); return f ? +f : Infinity; };
       const gs = Object.entries(agrupa(M.promos, p => famDe(p.prog))).map(([f, xs]) => ({ f, at: xs.filter(p => !acabou(p)).sort((a, b) => fim(a) - fim(b) || (b.d || 0) - (a.d || 0)), old: xs.filter(acabou) }))
@@ -656,7 +716,7 @@
         <div style="padding-bottom:10px"><p style="margin:0 0 6px;font-size:13px">${P.esc(p.oferta)} ${link(p.link)}</p><div class="small muted">Registrada em ${P.dm(p.d)} · validade: ${P.esc(p.val instanceof Date || typeof p.val === "number" ? P.dmy(P.date(p.val)) : p.val || "—")}${p.cpm && p.cpm !== "-" ? " · milheiro estimado " + P.esc(typeof p.cpm === "number" ? P.brl(p.cpm, 2) : p.cpm) : ""}</div>
         <div style="margin:6px 0">${recPill(p.rec)}</div>${p.det ? `<div class="small muted">${P.esc(p.det)}</div>` : ""}${daSimular(p) && !acabou(p) ? `<button class="btn small" data-sim="${M.promos.indexOf(p)}" style="margin-top:8px">🧮 Simular na calculadora</button>` : ""}</div></details>`;
       el.innerHTML = `<section class="card"><h2>Promoções de pontos</h2><p class="sub">Toque no programa e depois na promoção. As que acabam primeiro vêm antes.</p>${gs.map(g => `<details class="viagem"><summary><span class="lin">${badge(g.f, 28)}<b>${P.esc(g.f)}</b></span><span class="small muted">${g.at.length ? g.at.length + (g.at.length === 1 ? " ativa ou a conferir" : " ativas ou a conferir") : "nenhuma ativa"}</span></summary>
-        <div class="dentro">${g.at.map(item).join("")}${g.old.length ? `<details class="mais"><summary>Encerradas (${g.old.length})</summary>${g.old.map(item).join("")}</details>` : ""}</div></details>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</section><dialog class="modalEmp" aria-label="Quem vai transferir"></dialog>`;
+        <div class="dentro">${g.at.map(item).join("")}${g.old.length ? `<details class="mais"><summary>Encerradas (${g.old.length})</summary>${g.old.map(item).join("")}</details>` : ""}</div></details>`).join("") || '<p class="empty">Nenhuma promoção.</p>'}</section>${dicasHtml()}<dialog class="modalEmp" aria-label="Quem vai transferir"></dialog>`;
       const dlg = el.querySelector("dialog"), tits = [...new Set(M.clubes.map(c => c.tit))];
       el.querySelectorAll("[data-sim]").forEach(b => b.onclick = () => { const p = M.promos[+b.dataset.sim];
         dlg.innerHTML = `<div class="cab"><h2>Quem vai transferir?</h2><button data-fecha aria-label="Fechar">✕</button></div><div style="display:flex;gap:10px;margin-top:14px">${tits.map(t => `<button class="primary" data-q="${P.esc(t)}" style="flex:1">${P.esc(t)}</button>`).join("")}</div>`;
