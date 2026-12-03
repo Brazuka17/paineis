@@ -76,11 +76,13 @@
     camisa: [AZ, [["M16 5c2 4 14 4 16 0l12 7-5 10-5-2v23H14V20l-5 2-5-10z", "m"]]],
     sacola: [RS, [["M16 17v-5a8 8 0 0 1 16 0v5", "r"], ["M9 15h30l3 25a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z", "m"]]]
   };
+  // Aviões de voo: ida verde, volta azul. O sentido vem do data-dir mais próximo; sem ele, 🛫 é ida e 🛬 é volta
+  const IDA = ["#34c46f", "#15803d"]; ["sobe", "desce", "aviao"].forEach(k => { I[k + "-ida"] = [IDA, I[k][1]]; I[k + "-volta"] = [AZ, I[k][1]]; });
   const MAPA = { "☀": "hoje", "🧳": "mala", "⭐": "estrela", "💳": "cartao", "🏧": "cartao", "🔥": "fogo", "🎫": "ticket", "🎟": "ticket", "📅": "cal", "🛋": "vip", "⏱": "crono", "⏰": "alarme", "📸": "camera", "📷": "camera", "✈": "aviao", "🛫": "sobe", "🛬": "desce", "🔔": "sino", "🛂": "passaporte", "🛃": "passaporte", "🔍": "lupa", "👁": "olho", "👤": "pessoa", "🤝": "grupo", "🧾": "recibo", "💡": "lampada", "💱": "cambio", "🧮": "calc", "🗺": "mapa", "📊": "barras", "📈": "linha", "💰": "moedas", "🏷": "etiqueta", "🎁": "presente", "🧭": "bussola", "🎯": "alvo", "📎": "clipe", "💵": "nota", "🌐": "globo", "⚡": "raio", "🪙": "moeda", "🏆": "trofeu", "🔁": "repete", "⛔": "pare", "🚗": "carro", "🚙": "carro", "🚕": "taxi", "🏨": "hotel", "🛏": "cama", "📍": "pino", "📌": "pino", "🅿": "estac", "🚦": "semaforo", "🚪": "porta", "🏠": "casa", "🏢": "predio", "📥": "caixa", "💸": "nota", "🔎": "lupa", "📋": "lista", "📄": "doc", "⏳": "ampulheta", "⚙": "engrenagem", "🛒": "carrinho", "📲": "celular", "📱": "celular", "⚖": "balanca", "🗓": "cal", "📆": "cal", "🍔": "lanche", "💆": "lotus", "💇": "tesoura", "💻": "notebook", "🏥": "saude", "🙈": "olhoF", "🕐": "crono", "🔒": "cadeado", "🔄": "repete", "💬": "balao", "📘": "livro", "🛑": "pare", "⚠": "aviso", "✅": "certo", "✏": "lapis", "👕": "camisa", "🛍": "sacola" };
   const el = (s, at) => s[0] === "c" ? `<circle cx="${s[1]}" cy="${s[2]}" r="${s[3]}" ${at}/>` : `<path d="${s[0]}" ${at}/>`, rl = s => s[0] === "c" ? s[4] : s[1], ex = s => s[0] === "c" ? s[5] : s[2];
   const mix = (c, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(c.substr(i, 2), 16) * p + 255 * (1 - p)).toString(16).padStart(2, "0")).join("");
   // Azul e verde-água somem no fundo escuro: versão mais clara no tema escuro e sempre dentro do quadro azul do Hoje ("-c")
-  const CLARO = [AZ, TE], cor = (x, y, f) => f ? `"${y}"` : x === y ? `"${x}"` : `"${x}" data-ld="${x},${y}"`;
+  const CLARO = [AZ, TE, IDA], cor = (x, y, f) => f ? `"${y}"` : x === y ? `"${x}"` : `"${x}" data-ld="${x},${y}"`;
   const pinta = (nome, atr) => atr.replace(/"(#\w+)" data-ld="([^"]+)"/, (m, a, ld) => `"${a}" style="${nome}:light-dark(${ld})"`);
   const simb = (id, par, ps, k, f) => { const [a, b] = par, cl = CLARO.includes(par), a1 = cl ? mix(a, .72) : a, b1 = cl ? mix(a, .95) : b, A = cor(a, a1, f), B = cor(b, b1, f);
     return `<radialGradient id="r-${id}" cx=".32" cy=".22" r=".95"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".18" ${pinta("stop-color", "stop-color=" + A)}/><stop offset="1" ${pinta("stop-color", "stop-color=" + B)}/></radialGradient><symbol id="ic-${id}" viewBox="-1 -1 50 52">${ps.map(s => { const r = rl(s), x = ex(s), v = x ? `"${x}"` : null;
@@ -98,7 +100,7 @@
   const re = new RegExp("(" + Object.keys(MAPA).join("|") + ")\\uFE0F?", "gu"), tem = s => { re.lastIndex = 0; return re.test(s); };
   const troca = n => { const p = n.parentElement; if (!p || !tem(n.data) || p.closest("svg,script,style,option,textarea,title")) return;
     const lst = p.closest('[data-s="lista"]'), claro = p.closest(".heroi"), so = !n.data.replace(re, "").trim() && p.childNodes.length === 1 && !/^(BUTTON|B|P|H2)$/.test(p.tagName), f = document.createDocumentFragment(); let i = 0;
-    n.data.replace(re, (m, c, pos) => { f.append(n.data.slice(i, pos)); i = pos + m.length; const k = c === "🧳" && (lst || /^\s*Lista/.test(n.data.slice(i))) ? "lista" : MAPA[c], s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use");
+    n.data.replace(re, (m, c, pos) => { f.append(n.data.slice(i, pos)); i = pos + m.length; let k = c === "🧳" && (lst || /^\s*Lista/.test(n.data.slice(i))) ? "lista" : MAPA[c]; const dr = /^(sobe|desce|aviao)$/.test(k) && ((p.closest("[data-dir]") || { dataset: {} }).dataset.dir || (k === "sobe" ? "ida" : k === "desce" ? "volta" : "")); if (dr) k += "-" + dr; const s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use");
       s.setAttribute("class", "ic3"); s.setAttribute("aria-hidden", "true"); s.style.cssText = `width:${so ? 1.3 : 1.35}em;height:${so ? 1.3 : 1.35}em;vertical-align:-.3em;${so ? "display:inline-block" : ""}`;
       u.setAttribute("href", "#ic-" + k + (claro && CLARO.includes(I[k][0]) ? "-c" : "")); s.append(u); f.append(s); return m; });
     f.append(n.data.slice(i)); n.replaceWith(f); };
