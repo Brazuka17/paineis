@@ -224,3 +224,5 @@ details.sala .ic { font-size: 20px; flex: none; } details.sala .res { flex: 1; m
 details.sala .formb { margin: 4px 0; } details.sala .formb .lin input { width: auto; } .filters button.chip { min-height: 44px; }
 /* v52: próxima viagem em destaque */
 .heroi .filters { margin: 14px 0 0; } .heroi .filters button { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .45); color: #fff; } .heroi .filters button:first-child { background: #fff; color: #0b4f67; font-weight: 700; } details.tripc { scroll-margin-top: 90px; }
+/* v55: reservas no Hoje */
+.rqb { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; margin-top: 8px; text-align: left; } .rqb > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rqb b, .rqb .muted { display: block; }
