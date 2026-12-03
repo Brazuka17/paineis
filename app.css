@@ -222,3 +222,5 @@ details.sala .ic { font-size: 20px; flex: none; } details.sala .res { flex: 1; m
 .tiles.mini { grid-template-columns: minmax(0, 1fr); gap: 0; } .tiles.mini .tile { display: flex; align-items: baseline; gap: 10px; background: none; border-radius: 0; border-top: 1px solid var(--border); padding: 7px 0; } .tiles.mini .k { flex: none; max-width: 55%; } .tiles.mini .d { flex: 1; min-width: 0; text-align: right; margin: 0; overflow-wrap: anywhere; } .tiles.mini .v { order: 3; font-size: 16px; margin: 0; min-width: 20px; text-align: right; }
 /* v50: como compensa pagar */
 details.sala .formb { margin: 4px 0; } details.sala .formb .lin input { width: auto; } .filters button.chip { min-height: 44px; }
+/* v52: próxima viagem em destaque */
+.heroi .filters { margin: 14px 0 0; } .heroi .filters button { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .45); color: #fff; } .heroi .filters button:first-child { background: #fff; color: #0b4f67; font-weight: 700; } details.tripc { scroll-margin-top: 90px; }
