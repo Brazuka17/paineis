@@ -101,7 +101,7 @@
     const econ = new Map(corpo(raw.econ).filter(r => P.num(r[1])).map(r => [[norm(r[0]), P.num(r[1]), norm(r[3]), P.num(r[4]) || 1].join("|"), { menor: P.num(r[5]), sMenor: T(r[6]), mesmo: P.num(r[7]), sMesmo: T(r[8]), fonte: T(r[9]), como: T(r[10]), quando: P.date(r[11]) ? P.dmy(P.date(r[11])) : "" }])), vez = {};
     feitas.forEach(v => { const k = [norm(v.viagem), v.ano, norm(v.det)].join("|"); vez[k] = (vez[k] || 0) + 1; v.e = econ.get(k + "|" + vez[k]) || null; });
     const fx = (raw.fx || []).map(r => ({ d: P.date(r[0]), v: P.num(r[1]) })).filter(x => x.d && x.v).map(x => ({ ...x, d: dia0(x.d) })).sort((a, b) => a.d - b.d);
-    const dicas = corpo(raw.dicas).map(r => ({ tipo: T(r[0]), prog: T(r[1]), txt: T(r[2]), lim: P.num(r[3]), merc: P.num(r[4]), dia: typeof r[5] === "number" ? dma(P.date(r[5])) : T(r[5]), pag: T(r[6]), obs: T(r[7]) }));
+    const dicas = corpo(raw.dicas).map(r => ({ tipo: T(r[0]), prog: T(r[1]), txt: T(r[2]).replace(" | ", ": "), tt: T(r[2]).split(" | ")[0], tx: T(r[2]).split(" | ")[1] || "", lim: P.num(r[3]), merc: P.num(r[4]), dia: typeof r[5] === "number" ? dma(P.date(r[5])) : T(r[5]), pag: T(r[6]), obs: T(r[7]) }));
     // Aba "Moedas": r = reais por 1, u = quanto R$ 1 compra, em = pedaços do nome da viagem (* = todas)
     const moedas = (raw.moedas || []).slice(1).map(r => ({ nome: T(r[0]), cod: T(r[1]), r: P.num(r[2]), u: P.num(r[3]), em: T(r[4]).split(",").map(norm).filter(Boolean), todas: T(r[4]).trim() === "*" })).filter(m => /^[A-Z]{3}$/.test(m.cod) && m.r > 0);
     const formas = corpo(raw.formas).map(r => ({ nome: T(r[0]), ic: T(r[1]) || "💳", grupo: T(r[2]), moeda: T(r[3]), sp: P.num(r[4]) || 0, iof: P.num(r[5]) || 0, extra: P.num(r[6]) || 0, cartao: T(r[7]), pede: /^sim/i.test(T(r[8])), sit: T(r[9]), fonte: T(r[10]), em: typeof r[11] === "number" ? P.dmy(P.date(r[11])) : T(r[11]) }));
@@ -1028,15 +1028,15 @@ async function clBusca(el) {
 
     hoje(null);
     // Tela que abre por dentro de outra, com o botão de voltar
-    const dentro = (pai, nome, f) => el => { el.innerHTML = `<button type="button" data-volta style="margin:12px 0">‹ Voltar para ${nome}</button><div></div>`; el.firstChild.onclick = () => P.volta(pai); f(el.lastChild); }, telasH = em => [["hben", "Benefícios e economia", "🎁", beneficios], ["hret", "Retrospectiva", "✨", retro], ["hmap", "Mapa das viagens", "🗺️", mapa]].map(x => ({ id: x[0], label: x[1], ic: x[2], em, render: dentro("feitas", "Histórico", x[3]) })), telaCl = { id: "clubes", label: "Clubes", ic: "🎟️", em: "pts", render: dentro("pts", "Pontos e milhas", clubes) };
-    if (usoAt() === "simples") P.tabs(root, [{ id: "hoje", label: "Hoje", ic: "☀️", render: hojeS }, { id: "prox", label: "Viagens", ic: "🧳", sub: "via_s", render: proxS }, ...EXTRAS.filter(x => ligados().includes(x[0])).map(x => ({ id: x[0], label: x[2], curto: { pts: "Pontos e milhas", cart: "Cartões e VIP", opp: "Ofertas", calc: "Contas", clubes: "Clubes", feitas: "Histórico" }[x[0]], ic: x[1], render: x[3] })), ...(!fam && ligados().includes("pts") ? [telaCl] : []), ...(!fam && ligados().includes("feitas") ? telasH("feitas") : []), { id: "opcoes", label: "Opções", ic: "⚙️", render: opcoesS }], "via");
+    const dentro = (pai, nome, f) => el => { el.innerHTML = `<button type="button" data-volta style="margin:12px 0">‹ Voltar para ${nome}</button><div></div>`; el.firstChild.onclick = () => P.volta(pai); f(el.lastChild); }, telasH = em => [["hben", "Benefícios e economia", "🎁", beneficios], ["hret", "Retrospectiva", "✨", retro], ["hmap", "Mapa das viagens", "🗺️", mapa]].map(x => ({ id: x[0], label: x[1], ic: x[2], em, render: dentro("feitas", "Histórico", x[3]) })), telaCl = { id: "clubes", label: "Clubes", ic: "🎟️", em: "pts", render: dentro("pts", "Pontos e milhas", clubes) }, telaEs = { id: "estrat", label: "Estratégias", ic: "🧭", em: "pts", render: dentro("pts", "Pontos e milhas", estrategias) };
+    if (usoAt() === "simples") P.tabs(root, [{ id: "hoje", label: "Hoje", ic: "☀️", render: hojeS }, { id: "prox", label: "Viagens", ic: "🧳", sub: "via_s", render: proxS }, ...EXTRAS.filter(x => ligados().includes(x[0])).map(x => ({ id: x[0], label: x[2], curto: { pts: "Pontos e milhas", cart: "Cartões e VIP", opp: "Ofertas", calc: "Contas", clubes: "Clubes", feitas: "Histórico" }[x[0]], ic: x[1], render: x[3] })), ...(!fam && ligados().includes("pts") ? [telaCl, telaEs] : []), ...(!fam && ligados().includes("feitas") ? telasH("feitas") : []), { id: "opcoes", label: "Opções", ic: "⚙️", render: opcoesS }], "via");
     else P.tabs(root, [
       { id: "hoje", label: "Hoje", ic: "☀️", render: el => hoje(el) },
       { id: "prox", label: "Próximas viagens", curto: "Viagens", ic: "🧳", render: el => proximas(el) },
       { id: "pts", label: "Pontos e milhas", ic: "⭐", render: el => pontos(el) },
       { id: "cart", label: "Cartões e VIP", ic: "💳", render: el => cartoesT(el) },
       { id: "opp", label: "Ofertas", ic: "🔥", render: el => oportunidades(el) },
-      telaCl,
+      telaCl, telaEs,
       { id: "feitas", label: "Histórico de viagens", ic: "🗺️", em: "prox", render: dentro("prox", "Viagens", viagensFeitas) }, ...telasH("prox")
     ], "via");
 
@@ -1086,8 +1086,9 @@ async function clBusca(el) {
           <div class="duo">
             ${Object.keys(porProg).length ? '<div><h2>Onde está o valor</h2><div id="pv"></div></div>' : ""}
           </div>`, 'id="todosProg"')}
-        <button type="button" class="lc" style="--c1:#d6409f" data-hist>${lcT("🎟️", "Clubes", (k => k ? `Próxima cobrança: ${P.esc(k.c.prog.replace(" Fidelidade", ""))} de ${P.esc(k.c.tit)}, ${k.k.est ? "por volta de " : ""}${P.dm(k.k.d)}` : "Assinaturas, tempo de clube e próximas cobranças")(M.clubes.map(c => ({ c, k: cobranca(c) })).filter(x => x.k && x.k.d && days(x.k.d) >= 0).sort((a, b) => a.k.d - b.k.d)[0]))}</button></div><dialog class="modalEmp" aria-label="Dados da empresa"></dialog>`;
-      calculadora(el.querySelector("[data-mil]")); el.querySelector("[data-hist]").onclick = () => P.irPara("clubes");
+        <button type="button" class="lc" style="--c1:#d6409f" data-hist>${lcT("🎟️", "Clubes", (k => k ? `Próxima cobrança: ${P.esc(k.c.prog.replace(" Fidelidade", ""))} de ${P.esc(k.c.tit)}, ${k.k.est ? "por volta de " : ""}${P.dm(k.k.d)}` : "Assinaturas, tempo de clube e próximas cobranças")(M.clubes.map(c => ({ c, k: cobranca(c) })).filter(x => x.k && x.k.d && days(x.k.d) >= 0).sort((a, b) => a.k.d - b.k.d)[0]))}</button>
+        <button type="button" class="lc" style="--c1:#30a46c" data-est>${lcT("🧭", "Estratégias", "Como emitir, transferir e comprar melhor com os seus programas")}</button></div><dialog class="modalEmp" aria-label="Dados da empresa"></dialog>`;
+      calculadora(el.querySelector("[data-mil]")); el.querySelector("[data-hist]").onclick = () => P.irPara("clubes"); el.querySelector("[data-est]").onclick = () => P.irPara("estrat");
       const dlg = el.querySelector(".modalEmp");
       el.querySelectorAll("[data-emp]").forEach(b => b.onclick = () => { const g = grupos[+b.dataset.emp], r = resumo(g);
         dlg.innerHTML = `<div class="cab">${badge(g.f)}<h2>${P.esc(g.f)}</h2><button data-fecha aria-label="Fechar">✕</button></div>
@@ -1113,6 +1114,30 @@ async function clBusca(el) {
         box.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { so = b.dataset.fam || null; desenha(); });
       };
       const hd1 = el.querySelector("[data-hsd]"); hd1.ontoggle = () => { if (hd1.open && !box.innerHTML) desenha(); };
+    }
+
+    // Estratégias: o conteúdo vem da aba Dicas_Milhas; aqui só o desenho e as contas com o nosso milheiro
+    function estrategias(el) {
+      const D = M.dicas || [], tp = (re, f) => D.filter(d => re.test(d.tipo) && (!f || famDe(d.prog) === f)), nota = d => [d.obs, d.pag && "apostila " + d.pag].filter(Boolean).join(" · ");
+      if (!tp(/^Estratégia:/).length) { el.innerHTML = '<p class="empty">As estratégias ainda não chegaram da planilha. Toque em Atualizar agora.</p>'; return; }
+      const tem = {}; M.saldos.forEach(s => { const f = famDe(s.prog); tem[f] = (tem[f] || 0) + (s.saldo || 0); });
+      const mil = n => P.fmt(Math.round(n)), item = (d, dir = "", ex = "") => `<div class="itv"><div class="lin"><b style="flex:1">${P.esc(d.tt)}</b>${dir}</div>${d.tx ? `<div class="small">${P.esc(d.tx)}</div>` : ""}${ex}${nota(d) ? `<div class="small muted">${P.esc(nota(d))}</div>` : ""}</div>`;
+      const limite = (d, c) => `<div class="itv"><div class="lin"><b style="flex:1">Pague até ${P.brl(d.lim, 2)} por mil</b>${c ? `<span class="pill ${c <= d.lim ? "good" : "warn"}">o nosso custa ${P.brl(c, 2)}</span>` : ""}</div><div class="small">${P.esc([d.prog, d.txt].join(": "))}</div><div class="small muted">${P.esc(nota(d))}</div></div>`;
+      const ETA = [["Emitir", "✈️ Para emitir"], ["Juntar e transferir", "🔁 Para juntar e transferir"], ["Comprar", "🛒 Para comprar"], ["Evitar", "⛔ Evite"]];
+      const prog = f => { const c = cpmFam(f), L = tp(/^Limite de compra$/, f), R = tp(/^(Regra|Alerta)$/, f), n = tp(/^Estratégia:/, f).length + L.length;
+        const corpo = ETA.map(([k, t]) => { const xs = D.filter(d => d.tipo === "Estratégia: " + k && famDe(d.prog) === f), l = k === "Comprar" ? L.map(d => limite(d, c)).join("") : ""; return xs.length || l ? `<h4>${t}</h4>${l}${xs.map(d => item(d)).join("")}` : ""; }).join("") + (R.length ? `<details class="mais"><summary>Regras do programa (${R.length})</summary>${R.map(d => item({ ...d, tt: d.prog, tx: d.txt })).join("")}</details>` : "");
+        return n || R.length ? lc(badge(f, 44), corF(f), P.esc(f), f in tem ? `${mil(tem[f])} pts${c ? " · nosso milheiro " + P.brl(c, 2) : ""}` : "sem saldo nosso", '<div class="est">' + corpo + "</div>") : ""; };
+      const meus = Object.keys(tem).filter(f => f !== "Outros").sort((a, b) => Object.keys(FAMCOR).indexOf(a) - Object.keys(FAMCOR).indexOf(b)), outros = [...new Set(tp(/^(Regra|Limite de compra)$/).map(d => famDe(d.prog)))].filter(f => f !== "Outros" && !(f in tem));
+      // "De 70 a 100 mil" vira reais pelo nosso milheiro, por pessoa e sem taxas
+      const conta = d => { const c = cpmFam(famDe(d.prog)), m = d.tt.match(/(\d+(?:,\d+)?)(?: a (\d+(?:,\d+)?))? mil/); if (!c || !m) return ""; const v = [m[1], m[2]].filter(Boolean).map(x => P.brl(+x.replace(",", ".") * c, 0)); return `<div class="small"><b>${v.join(" a ")}</b> por pessoa, sem as taxas, pelo nosso milheiro</div>`; };
+      const dest = Object.entries(agrupa(tp(/^Destino:/), d => d.tipo.replace(/^Destino:\s*/, ""))), IC = { Brasil: "🏖️", "Fernando de Noronha": "🐢", "Estados Unidos": "🗽", "Voos dentro dos Estados Unidos": "🛫", Argentina: "🥩", "Chile e Peru": "🏔️", Uruguai: "🧉", "Punta Cana": "🌴", "México": "🌮", "Canadá": "🍁", Europa: "🏰", "Oriente Médio": "🕌", "Ásia": "🏯", "África": "🦁" };
+      const pos = tp(/^Estratégia: Passo$/), ev = tp(/^Estratégia: Evitar$/).filter(d => famDe(d.prog) === "Outros").concat(tp(/^Alerta$/).filter(d => famDe(d.prog) === "Outros"));
+      el.innerHTML = `<section class="card topo"><h2>🧭 Estratégias</h2><p class="sub">Resumo da nossa aba Dicas_Milhas, feito a partir de um livro. Preços e regras mudam: confira no site do programa antes de agir.</p></section>
+        <div class="grade">${pos.length ? lc("✅", "#30a46c", "Antes de emitir ou transferir", pos.length + " passos rápidos", `<ol class="passos">${pos.map(d => `<li><div><b>${P.esc(d.tt)}</b><div class="small">${P.esc(d.tx)}</div>${nota(d) ? `<div class="small muted">${P.esc(nota(d))}</div>` : ""}</div></li>`).join("")}</ol>`) : ""}
+        ${ev.length ? lc("⛔", "#e5484d", "Erros que custam caro", ev.length + " para evitar", `<div class="est">${ev.map(d => d.tx ? item(d) : item({ ...d, tt: d.prog, tx: d.txt })).join("")}</div>`) : ""}</div>
+        <h3 class="tit">Seus programas</h3><div class="grade">${meus.map(prog).join("")}</div>
+        ${dest.length ? `<h3 class="tit">Para onde você quer ir?</h3><p class="small muted" style="margin:0 2px">Quantidades boas na econômica, segundo o livro. Datas de férias costumam custar mais.</p><div class="grade">${dest.map(([n, xs]) => lc(IC[n] || "📍", "#0d74ce", P.esc(n), P.esc([...new Set(xs.map(d => famDe(d.prog).replace(/ (Fidelidade|Pass)$/, "")))].join(" · ")), `<div class="est">${xs.map(d => item({ ...d, tt: d.prog, tx: d.txt }, `<span class="pill ${famDe(d.prog) in tem ? "good" : ""}">${famDe(d.prog) in tem ? "temos " + mil(tem[famDe(d.prog)]) : "sem saldo nosso"}</span>`, conta(d))).join("")}</div>`)).join("")}</div>` : ""}
+        ${outros.length ? `<details class="mais"><summary>Outros programas (${outros.length})</summary><div class="grade">${outros.map(prog).join("")}</div></details>` : ""}`;
     }
 
     function clubes(el) {
@@ -1566,7 +1591,7 @@ async function clBusca(el) {
       const lim = (G["Limite de compra"] || []).map(d => { const c = cpmFam(famDe(d.prog));
         return `<div class="itv"><div class="lin" style="flex-wrap:wrap"><b style="flex:1">${P.esc(d.prog)}</b><span>até <b>${P.brl(d.lim, 2)}</b>/mil</span></div><div class="small muted">${d.merc ? "Mercado " + P.brl(d.merc, 2) + " · " : ""}${c ? "nosso milheiro " + P.brl(c, 2) + ` <span class="pill ${c <= d.lim ? "good" : "warn"}">${c <= d.lim ? "dentro do limite" : "acima do limite"}</span>` : "sem milheiro nosso registrado"}</div>${nota(d) ? `<div class="small muted">${P.esc(nota(d))}</div>` : ""}</div>`; }).join("");
       const prox = datas.filter(d => days(d.x) <= 60), depois = datas.filter(d => days(d.x) > 60), dl = d => linha(d, `<span class="pill ${days(d.x) <= 15 ? "warn" : ""}">${p2(d.x.getDate())}/${p2(d.x.getMonth() + 1)}${days(d.x) === 0 ? " · hoje" : " · em " + days(d.x) + " dias"}</span>`);
-      const outros = Object.keys(G).filter(k => !["Data de promoção", "Limite de compra", "Alerta"].includes(k));
+      const outros = Object.keys(G).filter(k => !["Data de promoção", "Limite de compra", "Alerta"].includes(k) && !/^(Estratégia|Destino):/.test(k));
       return `<h3 class="tit">Antes de comprar pontos</h3><p class="small muted" style="margin:0 2px">Limites, datas e cuidados da nossa aba Dicas_Milhas. São referências de um livro: o preço e a regra do dia valem mais.</p><div class="grade">
         ${bloco("Alertas", (G["Alerta"] || []).length, (G["Alerta"] || []).map(d => linha(d)).join(""))}
         ${bloco("Limite de compra por programa", (G["Limite de compra"] || []).length, lim)}
