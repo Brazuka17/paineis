@@ -8,7 +8,7 @@
     const [[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto, falta] = await Promise.all([P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
       "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300", "Vencimentos!A1:J200", "'Cartões App'!A1:P8000"
-    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(() => null)]);
+    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(e => { if (e.status === 429) throw e; return null; })]);
     // Viagens direto do Planejamento, igual ao app de Viagens; a aba importada só entra se a leitura direta falhar
     return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart, falta };
   }
