@@ -131,8 +131,8 @@
   };
   const FAMCOR = { "Esfera": ["estrela", "#e5484d"], "Livelo": ["estrela", "#d6409f"], "Azul Fidelidade": ["aviao", "#3e63dd"], "LATAM Pass": ["aviao", "#8e4ec6"], "Avios": ["globo", "#c2410c"] };
   const badge = (nome, size = 34) => { const [ic, cor] = FAMCOR[nome] || (/azul|latam|gol|smiles|avios|iberia|qatar|finnair|british/i.test(nome) ? ["aviao", "#0d74ce"] : ["estrela", "#6e56cf"]);
-    return `<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, ${cor} 18%, transparent);color:${cor};flex:none"><svg viewBox="0 0 24 24" width="${Math.round(size * .55)}" height="${Math.round(size * .55)}">${ICO[ic]}</svg></span>`; };
-  const icone = (k, cor = "var(--accent)", size = 30) => `<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, ${cor} 16%, transparent);color:${cor};flex:none"><svg viewBox="0 0 24 24" width="${Math.round(size * .55)}" height="${Math.round(size * .55)}">${ICO[k]}</svg></span>`;
+    return `<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, ${cor} 18%, transparent);color:${cor};flex:none">${window.IC3 ? IC3(ic, cor, Math.round(size * .68)) : `<svg viewBox="0 0 24 24" width="${Math.round(size * .55)}" height="${Math.round(size * .55)}">${ICO[ic]}</svg>`}</span>`; };
+  const icone = (k, cor = "var(--accent)", size = 30) => `<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:color-mix(in srgb, ${cor} 16%, transparent);color:${cor};flex:none">${window.IC3 ? IC3(k, cor, Math.round(size * .68)) : `<svg viewBox="0 0 24 24" width="${Math.round(size * .55)}" height="${Math.round(size * .55)}">${ICO[k]}</svg>`}</span>`;
   // Botão "Atualizar": abre um chat novo do Claude com o pedido pronto (o app só lê a planilha; quem varre Drive/Gmail é o Claude)
   const PLAN = "1XQGmNMrm0NPdVwfaPTR5IAHDFw4dKZsGm_zEZ9pBD0U";
   const atualizar = escopo => { const q = `Atualize agora o app Viagens & Milhas: ${escopo}. Dispare agora a tarefa agendada "Pontos e milhas – varredura semanal de saldos e validades" (trig_019bkNaziiaVaWws4hU7Ug7J) com fire_trigger. Se não der, faça você mesmo a mesma varredura só para esse escopo: vasculhe as pastas do Google Drive e o Gmail desde a última atualização, recalcule (saldos, validades, milheiro ponderado, bônus por tempo de clube) e grave na planilha ${PLAN} seguindo as regras de cada aba. No fim, me diga o que mudou (antes → depois) e o que ficou pendente.${P.pedidoExtra()}`;
@@ -1806,5 +1806,5 @@ async function clBusca(el) {
 
   }
 
-  P.start({ id: "viagens", title: "Viagens & Milhas", load, render });
+  P.start({ id: "viagens", icone: "viagens2", title: "Viagens & Milhas", load, render });
 })();
