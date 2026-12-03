@@ -490,7 +490,7 @@
   P.tabs = function (root, tabs, key) {
     const h = (location.hash.match(/^#tab=([\w-]+)/) || [])[1], saved = tabs.find(t => t.id === h) ? h : sessionStorage.getItem("tab_" + key);
     if (h) history.replaceState(null, "", location.pathname);
-    let cur = tabs.find(t => t.id === saved) ? saved : tabs[0].id;
+    let cur = tabs.find(t => t.id === saved) ? saved : (tabs.find(t => t.ini) || tabs[0]).id; // ini: tela em que o app abre
     const menu = tabs.filter(t => !t.em), cabe = menu.length > 5 ? 4 : 5, resto = menu.slice(cabe);
     root.innerHTML = `<nav class="tabs" aria-label="Telas">${menu.map(t => `<button data-t="${t.id}">${P.esc(t.label)}</button>`).join("")}</nav><div id="tabBody"></div><nav class="baixo" aria-label="Telas">${menu.slice(0, cabe).map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.curto || t.label)}</button>`).join("")}${resto.length ? '<button data-resto aria-haspopup="dialog"><span aria-hidden="true">☰</span>Mais</button>' : ""}</nav>`;
     const body = root.querySelector("#tabBody"), mais = root.querySelector("[data-resto]");
@@ -506,7 +506,7 @@
     root.querySelectorAll("nav button[data-t]").forEach(b => b.onclick = () => go(b.dataset.t));
     if (mais) mais.onclick = () => { const d = P.janela("Mais telas", `<div class="escolhas">${resto.map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.label)}</button>`).join("")}</div>`); d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { d.close(); go(b.dataset.t); }); };
     P.irPara = id => { if (tabs.find(t => t.id === id)) go(id); };
-    irNav = s => { const tl = tabs.find(t => t.id === s.id) || tabs[0]; if (tl.sub) s.sub ? sessionStorage.setItem(tl.sub, s.sub) : sessionStorage.removeItem(tl.sub); go(tl.id, false); window.scrollTo(0, s.y || 0); };
+    irNav = s => { const tl = tabs.find(t => t.id === s.id) || tabs.find(t => t.ini) || tabs[0]; if (tl.sub) s.sub ? sessionStorage.setItem(tl.sub, s.sub) : sessionStorage.removeItem(tl.sub); go(tl.id, false); window.scrollTo(0, s.y || 0); };
     go(cur, false);
     // Menu de baixo: todos os nomes em uma linha e do mesmo tamanho; diminui por igual só se não couber
     const bx = root.querySelector("nav.baixo"), cabeN = () => { if (!bx.isConnected) return window.removeEventListener("resize", cabeN); if (!bx.clientWidth) return; const bs = [...bx.children]; bx.style.removeProperty("--fb"); let f = parseFloat(getComputedStyle(bs[0]).fontSize); while (f > 9 && (bx.scrollWidth > bx.clientWidth || bs.some(b => b.scrollWidth > b.clientWidth))) { f -= .5; bx.style.setProperty("--fb", f + "px"); } };
