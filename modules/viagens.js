@@ -196,6 +196,8 @@
     [/bras[íi]lia/i, "🏛️", "#1d4ed8", "#0f766e"], [/curitiba/i, "🌲", "#15803d", "#334155"], [/gramado|canela|campos do jord[ãa]o/i, "🏔️", "#475569", "#1d4ed8"], [/porto alegre|\bpoa\b/i, "🧉", "#15803d", "#b45309"], [/westphalen|chapec[óo]|passo fundo|erechim|santa maria/i, "🏡", "#b45309", "#15803d"], [/prudente|ribeir[ãa]o|bauru|londrina|maring[áa]|goi[âa]nia/i, "🌾", "#ca8a04", "#4d7c0f"], [/lagoa|caldas|termas/i, "🏞️", "#0f766e", "#1d4ed8"], [/petrolina|juazeiro/i, "🌵", "#b45309", "#ca8a04"],
     [/rio de janeiro/i, "⛰️", "#0369a1", "#15803d"], [/s[ãa]o paulo|chicago|nova york|new york/i, "🏙️", "#334155", "#0d74ce"], [/miami/i, "🌴", "#0d9488", "#db2777"], [/chile|santiago|bariloche/i, "🎿", "#0369a1", "#475569"], [/paris|fran[çc]a/i, "🗼", "#1d4ed8", "#be123c"], [/lisboa|portugal|porto\b/i, "🚋", "#ca8a04", "#b91c1c"]];
   const cena = t => CENA.find(c => c[0].test(t.nome)) || [0, "🧳", "#475569", "#0f766e"];
+  // Mesma capa da aba Viagens: foto do aparelho ou ícone do destino
+  const capaV = t => { const c = cena(t), f = localStorage.getItem("paineis_via_foto_" + t.title); return `<span class="capa" style="background:linear-gradient(135deg,${c[2]},${c[3]})">${f && /^data:image\//.test(f) ? `<img src="${P.esc(f)}" alt="">` : `<span aria-hidden="true">${c[1]}</span>`}</span>`; };
   const COR_IDA = "#1f8a43", COR_VOLTA = "#1f6fd6";
   function calendario(box, a) {
     const j = janelaCal(a), hoje = dia0(new Date()), D = diasAlerta(a), tem = D.ida.size || D.volta.size, so = soIda(a);
@@ -441,7 +443,7 @@
 
     function hoje(el) {
       const pz = prazos(), xs = pz.filter(x => days(x.d) <= 90).map(x => ({ ...x, d: ymd(x.d) })), vs = M.trips.map(t => ({ t, i: inicioV(t) })).filter(x => x.i && days(x.i) >= 0).sort((a, b) => a.i - b.i), esp = CX.espera().filter(o => CX.TIPOS.some(y => y[0] === o.tipo));
-      vs.slice(0, 1).forEach(({ t, i }) => xs.push({ ic: "✈️", tab: "prox", d: ymd(i), t: "Próxima viagem: " + t.nome, s: (tr => tr ? `${hm(tr.vs[0].ini)} em ${tr.vs[0].de}, estar no aeroporto às ${hm(chegarAp(tr, tr.vs[0]))}` : "")(trajetos(t).find(x => /ida/i.test(x.sent))) }));
+      vs.slice(0, 1).forEach(({ t, i }) => xs.push({ ic: cena(t)[1], tab: "prox", d: ymd(i), t: "Próxima viagem: " + t.nome, s: (tr => tr ? `${hm(tr.vs[0].ini)} em ${tr.vs[0].de}, estar no aeroporto às ${hm(chegarAp(tr, tr.vs[0]))}` : "")(trajetos(t).find(x => /ida/i.test(x.sent))) }));
       M.trips.forEach(t => { noitesSem(t).forEach(n => xs.push({ ic: "🛏️", tab: "prox", nivel: "warn", t: `${t.nome}: noite sem hotel`, s: noiteTxt(n) })); const ds = docsV(t); if (ds.length) xs.push({ ic: "🛂", tab: "prox", nivel: ds.some(x => x.n === "bad") ? "bad" : "warn", t: `${t.nome}: passaporte e visto`, s: ds.length > 2 ? ds.length + " pontos a conferir" : ds.map(x => x.s).join(". ") }); });
       const tf = vs.filter(x => days(x.i) <= 30).flatMap(x => tarefas(x.t).filter(y => !y.extra.ok)); if (tf.length) xs.push({ ic: "🧳", tab: "prox", nivel: "warn", t: `${tf.length} ${tf.length === 1 ? "item" : "itens"} por fazer na lista`, s: tf.slice(0, 3).map(x => x.desc).join(", ") });
       metas().filter(m => m.pronto && m.tot < m.alvo).forEach(m => xs.push({ ic: "🎯", tab: "cart", nivel: "warn", t: `${m.cartao}: abaixo da meta`, s: `${P.brl(m.tot)} de ${P.brl(m.alvo)} nas faturas lidas` }));
@@ -529,7 +531,7 @@
       const vs = M.trips.map((t, i) => ({ t, i, ini: inicioV(t), fim: fimV(t) })).filter(x => x.ini && days(dia0(x.fim || x.ini)) >= 0).sort((a, b) => a.ini - b.ini), p = vs[0];
       if (!p) { el.innerHTML = `${falhasS()}<section class="card" style="text-align:center;padding:28px 16px"><div style="font-size:44px" aria-hidden="true">🧳</div><h2>Nenhuma viagem marcada</h2><p>Quando uma viagem for cadastrada, ela aparece aqui.</p></section>`; return; }
       const tr = trajetos(p.t).filter(x => x.vs.some(v => +(v.fim || v.ini) > Date.now())).sort((a, b) => a.vs[0].ini - b.vs[0].ini)[0], v = tr && (tr.vs.find(v => +v.ini > Date.now()) || tr.vs[tr.vs.length - 1]);
-      el.innerHTML = `${falhasS()}<section class="heroi"><h2>${P.esc(p.t.nome)}</h2><p>${quandoS(p.ini)}</p>${v ? `<p>${/volta/i.test(tr.sent) ? "Volta" : "Voo"} em <b>${dma(v.ini)}</b>, às <b>${hm(v.ini)}</b><br>Saindo de ${P.esc(apn(v.de))}</p>${v === tr.vs[0] ? `<p>Chegue ao aeroporto às <b>${hm(chegarAp(tr, v))}</b>${dia0(chegarAp(tr, v)) < dia0(v.ini) ? " de " + dma(chegarAp(tr, v)) : ""}</p>` : ""}` : `<p>Começa em <b>${dma(p.ini)}</b></p>`}</section>
+      el.innerHTML = `${falhasS()}<section class="heroi"><div class="hcab">${capaV(p.t)}<div><h2>${P.esc(p.t.nome)}</h2><p>${quandoS(p.ini)}</p></div></div>${v ? `<p>${/volta/i.test(tr.sent) ? "Volta" : "Voo"} em <b>${dma(v.ini)}</b>, às <b>${hm(v.ini)}</b><br>Saindo de ${P.esc(apn(v.de))}</p>${v === tr.vs[0] ? `<p>Chegue ao aeroporto às <b>${hm(chegarAp(tr, v))}</b>${dia0(chegarAp(tr, v)) < dia0(v.ini) ? " de " + dma(chegarAp(tr, v)) : ""}</p>` : ""}` : `<p>Começa em <b>${dma(p.ini)}</b></p>`}</section>
         <div class="lss">${linhaS("🎫", "Códigos da viagem", "Reservas e QR", `data-s="cod" data-t="${p.i}"`)}${comuns(p.t, p.i)}${linhaS("📋", "Ver a viagem completa", "", `data-s="abre" data-t="${p.i}"`)}</div>`; acoesS(el);
     }
     function proxS(el) {
@@ -776,7 +778,7 @@
           const corte = items.filter(x => x.fora && !x.receber).reduce((a, x) => a + (x.valor || 0), 0), totR = conta.reduce((a, x) => a + (x.vR || 0), 0);
           const txt = ativos.map(x => x.item + " " + x.emp).join(" ") + " " + adds.map(a => a.item).join(" ");
           const sug = SUG.filter(g => (!g.intl || intl(t)) && !skip.has(g.c) && !g.re.test(txt));
-          return { t, ti, items, adds, sug, skipList: [...skip], corte, total: totR || ((t.total || 0) - corte),
+          return { t, ti, items, adds, sug, noites: noitesSem(t).map(n => ({ item: "Sem hotel: " + noiteTxt(n) })), docs: docsV(t).map(x => ({ item: x.s })), skipList: [...skip], corte, total: totR || ((t.total || 0) - corte),
             ptsR: conta.reduce((a, x) => a + (x.vPts || 0), 0), ptsN: conta.reduce((a, x) => a + (x.vPts !== null ? x.pts : 0), 0), semPreco: conta.filter(x => x.pts && x.vPts === null).length,
             zer: conta.filter(x => !x.vR), naoPagas: ativos.filter(x => x.status && !x.receber && !PAGO.test(x.status)), noHotel: ativos.filter(x => /no hotel|pr[ée]-pag/i.test(x.status)), receber: ativos.filter(x => x.receber || /reembolso pendente/i.test(x.status)), fora: items.filter(x => x.fora) };
         });
@@ -787,14 +789,32 @@
         const f = famDe(x.ptxt + " " + x.emp);
         return `<div class="small"><b>${x.pts ? "Emitida com pontos" + (f !== "Outros" ? " · " + P.esc(f) : "") : "Tarifa paga"}</b>: ${x.pts ? `${P.fmt(x.pts)} pts + ${P.brl(x.tax, 2)} de taxas` : P.brl(x.valor, 2)}</div><div class="small muted">Voo operado por ${op.length ? P.esc(op.join(", ")) : "companhia a conferir"}${vs.length ? " · reserva " + P.esc([...new Set(vs.map(v => v.res))].join(", ")) : ""}</div>`;
       };
+      // Resumo: faixa curta que abre o painel com o que falta pagar, receber e resolver
+      const nRes = x => x.noites.length + x.docs.length + x.naoPagas.length + x.adds.length + x.sug.length;
+      const resumoV = (tp, tot, ocultas) => {
+        if (!tp.length) return "";
+        const S = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0), pl = (n, a, b) => n + " " + (n === 1 ? a : b);
+        const pagar = tp.flatMap(x => [...new Set([...x.naoPagas, ...x.noHotel])].filter(i => !i.receber)), falta = S(pagar, i => i.vR), rec = tp.flatMap(x => x.receber), vRec = S(rec, i => i.receber || i.vR);
+        const n = S(tp, nRes), comRes = tp.filter(nRes), ptsN = S(tp, x => x.ptsN), ptsR = S(tp, x => x.ptsR), zer = S(tp, x => x.zer.length), pct = tot > 0 ? Math.max(0, Math.min(100, (tot - falta) / tot * 100)) : null;
+        const quando = x => { const i = inicioV(x.t), d = i ? days(dia0(i)) : null; return d === null ? null : d < 0 ? "em andamento" : d === 0 ? "hoje" : d === 1 ? "amanhã" : d + " dias"; };
+        const ordem = x => +(inicioV(x.t) || new Date(x.t.y, x.t.m, 1));
+        const oQue = x => [x.noites.length && pl(x.noites.length, "noite sem hotel", "noites sem hotel"), x.docs.length && pl(x.docs.length, "passaporte ou visto", "passaportes e vistos"), x.naoPagas.length && pl(x.naoPagas.length, "item não pago", "itens não pagos"), ...x.adds.map(a => a.item), ...x.sug.map(g => "falta " + g.c[0].toLowerCase() + g.c.slice(1))].filter(Boolean).join(" · ");
+        const cats = CATS.slice(1).map(k => [k[0], S(tp.flatMap(x => x.items.filter(i => !i.fora && !i.receber && catDe(i) === k)), i => i.vR)]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]), mx = cats.length ? cats[0][1] : 1;
+        return `<details class="card resv" data-resv ${abertas.has("_resumo") ? "open" : ""}><summary><span class="res"><b>${pl(tp.length, "viagem", "viagens")} · ${P.brlK(tot)}</b><span class="small muted">Falta pagar ${P.brl(falta)} · a receber ${P.brl(vRec)}${ocultas ? ` · ${pl(ocultas, "oculta", "ocultas")}` : ""}</span><span><span class="pill ${n ? "warn" : "good"}">${n ? `⚠ ${pl(n, "item", "itens")} a resolver em ${pl(comRes.length, "viagem", "viagens")}` : "✓ Nada a resolver"}</span></span></span><span class="seta" aria-hidden="true">▾</span></summary>
+          <div class="lin tot2"><b class="v">${P.brl(tot, 2)}</b>${pct === null ? "" : `<span class="small muted">${P.fmt(Math.floor(pct * 10) / 10, 1)}% pago</span>`}</div>${pct === null ? "" : `<div class="barp" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
+          <p class="small muted">${ptsN ? `${P.brl(tot - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pontos (${P.brl(ptsR, 2)})` : "Tudo em dinheiro"}. Sem os itens tirados do plano.${zer ? ` ${pl(zer, "item está", "itens estão")} sem valor, então o total real é maior.` : ""}</p>
+          <div class="t3"><button data-pend><span class="k">Falta pagar</span><b>${P.brl(falta, 2)}</b><span class="k">${pl(pagar.length, "item", "itens")}</span></button><button data-pend><span class="k">A receber</span><b>${P.brl(vRec, 2)}</b><span class="k">${pl(rec.length, "reembolso", "reembolsos")}</span></button><button data-pend><span class="k">A resolver</span><b>${pl(n, "item", "itens")}</b><span class="k">${pl(comRes.length, "viagem", "viagens")}</span></button></div>
+          ${comRes.length ? `<h3 class="small">O que resolver primeiro</h3>${comRes.sort((a, b) => ordem(a) - ordem(b)).slice(0, 3).map(x => `<button class="rlin" data-ir="${P.esc(x.t.title)}"><span aria-hidden="true">${cena(x.t)[1]}</span><span class="res"><b>${P.esc(x.t.nome)}</b><span class="small muted">${P.esc(oQue(x))}</span></span>${quando(x) ? `<span class="pill warn">${quando(x)}</span>` : ""}</button>`).join("")}<button class="small" data-pend style="margin-top:8px">Ver tudo</button>` : ""}
+          ${cats.length ? `<h3 class="small">Para onde vai o dinheiro</h3>${cats.map(c => `<div class="barc"><span>${P.esc(c[0])}</span><i aria-hidden="true" style="width:${c[1] / mx * 100}%"></i><b>${P.brl(c[1])}</b></div>`).join("")}` : ""}</details>`;
+      };
       const draw = () => {
         const st = ld(), hid = new Set(st._ocultas || []), tp = calc();
         const B = (ti, a, label, extra = "") => `<button class="btn small" data-a="${a}" data-t="${ti}" ${extra}>${label}</button>`;
-        const tot = tp.reduce((s, x) => s + x.total, 0), pend = tp.reduce((s, x) => s + x.naoPagas.length + x.adds.length, 0);
-        el.innerHTML = '<div class="cols">' + tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semPreco, zer, receber }) => {
-          const ag = M.agenda.filter(v => v.tk === norm(t.title) && v.ini).map(v => v.ini), d0 = ag.length ? new Date(Math.min(...ag)) : null, dd = d0 ? days(dia0(d0)) : null, c = cena(t), foto = localStorage.getItem(FK(t)), btn = (a, l, e) => B(ti, a, l, e);
+        const tot = tp.reduce((s, x) => s + x.total, 0);
+        el.innerHTML = resumoV(tp, tot, hid.size) + '<div class="cols">' + tp.map(({ t, ti, items, adds, sug, skipList, total, corte, ptsR, ptsN, semPreco, zer, receber }) => {
+          const ag = M.agenda.filter(v => v.tk === norm(t.title) && v.ini).map(v => v.ini), d0 = ag.length ? new Date(Math.min(...ag)) : null, dd = d0 ? days(dia0(d0)) : null, foto = localStorage.getItem(FK(t)), btn = (a, l, e) => B(ti, a, l, e);
           const gs = CATS.map(k => ({ k, xs: items.filter(x => catDe(x) === k) })).filter(g => g.xs.length);
-          return `<details class="card tripc" data-trip="${P.esc(t.title)}" ${abertas.has(t.title) ? "open" : ""}><summary><span class="capa" style="background:linear-gradient(135deg,${c[2]},${c[3]})">${foto && /^data:image\//.test(foto) ? `<img src="${P.esc(foto)}" alt="">` : `<span aria-hidden="true">${c[1]}</span>`}</span>
+          return `<details class="card tripc" data-trip="${P.esc(t.title)}" ${abertas.has(t.title) ? "open" : ""}><summary>${capaV(t)}
               <span class="res"><b>${P.esc(t.nome)}</b><span class="small muted">${P.MES[t.m]}/${t.y}${dd !== null && dd >= 0 ? ` · ${dd === 0 ? "é hoje" : dd === 1 ? "falta 1 dia" : "faltam " + dd + " dias"}` : ""}</span></span>
               <span class="tot"><b>${P.brl(total, 2)}</b><span class="small muted">${ptsN || semPreco ? "dinheiro + pontos" : "tudo em dinheiro"}</span></span></summary>
             <div class="dentro"><div class="filters">${btn("cal", "📅 Calendário")}${btn("vip", "⭐ Benefícios VIP")}${btn("lista", "🧳 Lista" + (xs => xs.length ? ` (${xs.filter(x => x.extra.ok).length}/${xs.length})` : "")(tarefas(t)))}${btn("docs", "📎 Reservas")}${btn("div", "🤝 Divisão")}${btn("gasto", "＋ Gasto")}${btn("hide", "Ocultar")}</div>
@@ -810,25 +830,23 @@
             ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
             <div class="filters"><label class="btnf">📷 ${foto ? "Trocar foto" : "Pôr foto da viagem"}<input type="file" accept="image/*" data-foto="${ti}" hidden></label>${foto ? btn("semfoto", "Tirar foto") : ""}<span class="small muted">fica só neste aparelho</span></div></div></details>`;
         }).join("") + "</div>" + (hid.size ? `<section class="card"><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") +
-          `<section class="card"><h2>Resumo das próximas viagens</h2><div class="tiles" style="margin-top:8px">
-            <div class="tile"><div class="k">Próximas viagens</div><div class="v">${tp.length}</div>${hid.size ? `<div class="d">${hid.size} oculta${hid.size > 1 ? "s" : ""}</div>` : ""}</div>
-            <div class="tile"><div class="k">Custo planejado</div><div class="v">${P.brlK(tot)}</div><div class="d">sem os itens tirados do plano</div></div>
-            <button class="tile" data-pend style="text-align:left" aria-haspopup="dialog"><div class="k">Pendências</div><div class="v">${pend}</div><div class="d">toque para ver os detalhes</div></button></div></section>
-          <details class="mais"><summary>Saiba mais: de onde vêm os dados</summary><p class="muted small">Custos: planilha "Planejamento de Viagem" (uma aba por viagem). Voos, cartões e benefícios: abas "Agenda_Viagens", "Cartoes_Beneficiarios" e "Beneficios_Aeroporto" da Base Histórica. Itens tirados do plano, pendências, fotos e benefícios marcados ficam neste aparelho. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} na aba Histórico de viagens.</p></details><dialog class="modalEmp"></dialog>`;
+          `<details class="mais"><summary>Saiba mais: de onde vêm os dados</summary><p class="muted small">Custos: planilha "Planejamento de Viagem" (uma aba por viagem). Voos, cartões e benefícios: abas "Agenda_Viagens", "Cartoes_Beneficiarios" e "Beneficios_Aeroporto" da Base Histórica. Itens tirados do plano, pendências, fotos e benefícios marcados ficam neste aparelho. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} na aba Histórico de viagens.</p></details><dialog class="modalEmp"></dialog>`;
         const dlg = el.querySelector("dialog"); dlg.onclick = e => { if (e.target === dlg || e.target.closest("[data-fecha]")) dlg.close(); };
         el.querySelectorAll("details[data-trip]").forEach(d => d.ontoggle = () => d.open ? abertas.add(d.dataset.trip) : abertas.delete(d.dataset.trip));
-        el.querySelector("[data-pend]").onclick = () => pendencias(dlg, tp);
+        el.querySelectorAll("[data-pend]").forEach(b => b.onclick = () => pendencias(dlg, tp));
+        const rv = el.querySelector("[data-resv]"); if (rv) rv.ontoggle = () => rv.open ? abertas.add("_resumo") : abertas.delete("_resumo");
+        el.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { const d = [...el.querySelectorAll("details[data-trip]")].find(x => x.dataset.trip === b.dataset.ir); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } });
       };
       const cab = t => `<div class="cab"><h2>${t}</h2><button data-fecha aria-label="Fechar">✕</button></div>`;
       const pendencias = (dlg, tp) => {
-        const L = [["Não pagas", "naoPagas", "Têm status, mas ainda não estão pagas, emitidas ou reservadas. Serve para saber o que falta pagar."],
-          ["Pagar no hotel ou cobrança futura", "noHotel", "Reservadas, mas o dinheiro ainda vai sair. Não entram no número de pendências."],
+        const L = [["Noites sem hotel", "noites", "Noites entre a ida e a volta sem hospedagem na agenda."], ["Passaportes e vistos", "docs", "Validade que falta cadastrar ou que vence perto da viagem."], ["Não pagas", "naoPagas", "Têm status, mas ainda não estão pagas, emitidas ou reservadas. Serve para saber o que falta pagar."],
+          ["Pagar no hotel ou cobrança futura", "noHotel", "Reservadas, mas o dinheiro ainda vai sair. Contam em Falta pagar, não em A resolver."],
           ["Zeradas ou sem valor", "zer", "Lançadas sem preço. O total da viagem está menor do que o real até preencher na planilha."],
           ["Adicionadas por você", "adds", "Lembretes criados neste app. Ficam só neste aparelho."],
           ["A receber", "receber", "Reembolsos que outras pessoas devem. Ficam fora do custo da viagem."],
           ["Sugestões em aberto", "sug", "Coisas comuns em uma viagem que ainda não aparecem nesta. Marque \"Não precisa\" se for o caso."],
           ["Fora do plano", "fora", "Itens tirados por você ou dispensados na planilha. Não entram no total."]];
-        dlg.innerHTML = cab("Pendências") + '<p class="sub">O número do painel soma "Não pagas" e "Adicionadas por você".</p>' + L.map(([n, k, d]) => { const xs = tp.flatMap(x => x[k].map(i => ({ v: x.t.nome, i: i.item || i.c, val: i.receber || i.vR })));
+        dlg.innerHTML = cab("Pendências") + '<p class="sub">"A resolver" soma noites sem hotel, passaportes e vistos, não pagas, adicionadas por você e sugestões em aberto.</p>' + L.map(([n, k, d]) => { const xs = tp.flatMap(x => x[k].map(i => ({ v: x.t.nome, i: i.item || i.c, val: i.receber || i.vR })));
           return `<details class="viagem"><summary><span><b>${n}</b><span class="small muted" style="display:block">${d}</span></span><b>${xs.length}</b></summary>${xs.length ? xs.map(x => `<div class="itv lin small" style="justify-content:space-between"><span>${P.esc(x.i)} <span class="muted">${P.esc(x.v)}</span></span><span>${x.val ? P.brl(x.val, 2) : ""}</span></div>`).join("") : '<p class="empty">Nada aqui.</p>'}</details>`; }).join("");
         dlg.showModal(); dlg.scrollTop = 0;
       };
