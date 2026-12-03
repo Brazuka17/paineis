@@ -258,11 +258,20 @@ async function clBusca(el) {
   clIndo = false; bx.filter(b => b.isConnected).forEach(b => { const ab = b.querySelector(".cld[open]"); b.innerHTML = clTxt(JSON.parse(b.dataset.cl)); const d = b.querySelector(".cld"); if (ab && d) d.open = true; });
 }
   const fundoV = t => { const c = cena(t), f = localStorage.getItem("paineis_via_foto_" + t.title); return `<span class="fundo" aria-hidden="true" style="--c1:${c[2]};--c2:${c[3]}">${f && /^data:image\//.test(f) ? `<img src="${P.esc(f)}" alt="">` : `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" fill="currentColor">${DES[TIPO[c[1]] || "campo"]}</svg>`}</span>`; };
-  const COR_IDA = "#1f8a43", COR_VOLTA = "#1f6fd6";
-  function calendario(box, a) {
+  const COR_IDA = "#1f8a43", COR_VOLTA = "#1f6fd6", COR_OC = "#b45309";
+  // oc = viagens já marcadas (agenda): { nome, ini, fim, quem, voo, semVolta }. Todo o período conta como ocupado, com o dia da ida e o da volta
+  function calendario(box, a, oc = [], semData = []) {
     const j = janelaCal(a), hoje = dia0(new Date()), D = diasAlerta(a), tem = D.ida.size || D.volta.size, so = soIda(a);
     let ida = null, volta = null;
     const meses = []; for (let d = new Date(Math.max(+j.ini, +new Date(hoje.getFullYear(), hoje.getMonth(), 1))); d <= j.fim && meses.length < 8; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) meses.push(new Date(d));
+    const ult = meses.length ? new Date(meses[meses.length - 1].getFullYear(), meses[meses.length - 1].getMonth() + 1, 0) : j.fim, pri = meses[0] && +meses[0] > +hoje ? meses[0] : hoje;
+    const vis = oc.filter(o => o.ini <= ult && o.fim >= pri), noDia = d => oc.filter(o => o.ini <= d && d <= o.fim), bate = (x, y) => oc.filter(o => o.ini <= y && x <= o.fim), per = o => +o.ini === +o.fim ? dmaA(o.ini) : dmaA(o.ini) + " a " + dmaA(o.fim), noP = semData.filter(t => new Date(t.y, t.m, 1) <= ult && new Date(t.y, t.m + 1, 0) >= pri);
+    const livres = () => { // períodos livres entre as viagens e os dias da oferta que cabem em cada um
+      const gs = []; let d = pri, antes = null; vis.slice().sort((p, q) => p.ini - q.ini).concat(null).forEach(o => { const f = o ? mais(o.ini, -1) : ult; if (d <= f) gs.push({ i: d, f, antes, dep: o }); if (o && mais(o.fim, 1) > d) { d = mais(o.fim, 1); antes = o; } });
+      const ls = (S, g) => [...S].filter(x => x >= +g.i && x <= +g.f).sort((p, q) => p - q), tx = xs => xs.slice(0, 8).map(x => dma(new Date(x))).join(", ") + (xs.length > 8 ? " e mais " + (xs.length - 8) : "");
+      return gs.map(g => { const I = ls(D.ida, g), V = so ? [] : ls(D.volta, g).filter(x => !D.ida.size || (I.length && x > I[0])), serve = tem && (D.ida.size ? I.length && (so || !D.volta.size || V.length) : V.length);
+        return { serve, some: tem && !serve && !I.length, h: `<div class="itv"><b>${serve ? "✅ " : ""}${dmaA(g.i)} a ${dmaA(g.f)}</b><div class="small">${!tem ? "Sem viagem marcada" : serve ? [I.length && "Ida: " + tx(I), V.length && "Volta: " + tx(V), !D.ida.size && "Ida: confira no site", !so && !D.volta.size && "Volta: confira no site"].filter(Boolean).join(" · ") : I.length ? "Ida: " + tx(I) + ", mas sem volta informada neste período" : "Nenhum dia desta oferta"}${serve && g.dep && (so || !D.volta.size) ? " · volte antes de " + dmaA(g.dep.ini) + " (" + P.esc(g.dep.nome) + ")" : ""}</div></div>` }; }); };
+    const L = livres(), quadro = `<div class="ocq"><b>${vis.length ? "✈️ Você já tem viagem marcada" : "Nenhuma viagem com data marcada neste período"}</b>${vis.map(o => `<div class="itv"><b>${P.esc(o.nome)}</b> · ${per(o)}<div class="small">${[(n => n + (n === 1 ? " dia" : " dias"))(Math.round((o.fim - o.ini) / 864e5) + 1), o.quem, o.voo ? "passagem emitida" : "reserva sem voo"].filter(Boolean).map(P.esc).join(" · ")}${o.semVolta ? ' · <span class="pill warn">volta não cadastrada</span>' : ""}</div></div>`).join("")}${noP.length ? `<p class="aviso" style="margin:8px 0">Sem dias na agenda, então não aparece pintada: ${noP.map(t => P.esc(t.nome) + " (" + P.MES[t.m] + "/" + t.y + ")").join(", ")}.</p>` : ""}${vis.length ? `<b style="display:block;margin-top:10px">${tem ? L.some(x => x.serve) ? "Quando esta oferta cabe" : "⚠️ Os dias informados não cabem entre as suas viagens" : "Períodos livres"}</b>${L.map(x => x.some ? "" : x.h).join("")}` : ""}<p class="small muted" style="margin:8px 0 0">Conta só o que está na agenda do app. O dia da ida e o da volta contam como ocupados.</p></div>`;
     const chip = (cor, txt) => `<span class="lin"><i aria-hidden="true" style="width:18px;height:18px;border-radius:5px;flex:none;background:${cor}"></i><span>${txt}</span></span>`, meio = `linear-gradient(135deg, ${COR_IDA} 50%, ${COR_VOLTA} 50%)`;
     const ambos = [...D.ida].some(x => D.volta.has(x));
     const faltam = [!D.ida.size && "ida", !so && !D.volta.size && "volta"].filter(Boolean);
@@ -270,20 +279,22 @@ async function clBusca(el) {
       : `<p class="small muted" style="margin:8px 0">Dias informados no alerta de ${P.dm(a.d)}. A vaga pode ter acabado: confira no site antes de transferir pontos.${D.faixa ? " Parte dos dias veio como faixa resumida, e algum dia no meio pode não ter vaga." : ""}${D.mais ? " O alerta cita mais datas além das pintadas: veja o texto em \"Saiba mais\"." : ""}</p>${faltam.length ? `<p class="aviso" style="margin:8px 0">O alerta não informou os dias de ${faltam.join(" nem de ")}.</p>` : ""}${/n[ãa]o confirmou|n[ãa]o validado/i.test(a.det || "") ? '<p class="aviso" style="margin:8px 0">Na checagem feita no Seats.aero, esta oferta não foi confirmada.</p>' : ""}`;
     const draw = () => {
       const gf = ida ? "https://www.google.com/travel/flights?hl=pt-BR&q=" + encodeURIComponent(`Voos de ${iata(a.orig)} para ${iata(a.dest)} em ${ymd(ida)}${volta ? " voltando em " + ymd(volta) : " só ida"}`) : "";
-      box.innerHTML = `<div class="legcal">${chip(COR_IDA, "<b>Verde = ida</b>")}${so ? "" : chip(COR_VOLTA, "<b>Azul = volta</b>")}${ambos ? chip(meio, "Metade a metade = serve para ida ou volta") : ""}${tem ? chip("var(--surface-2);border:1px solid var(--border)", "Sem cor = dia não informado no alerta") : ""}</div>${aviso}
+      const cf = ida ? bate(ida, volta || ida) : [], px = ida && !volta ? oc.filter(o => o.ini > ida).sort((p, q) => p.ini - q.ini)[0] : null;
+      box.innerHTML = `${quadro}<div class="legcal">${vis.length ? chip(COR_OC, "<b>Laranja = você já tem viagem</b>") + (vis.some(o => [...D.ida, ...D.volta].some(x => x >= +o.ini && x <= +o.fim)) ? chip(`linear-gradient(to top, ${COR_OC} 40%, ${COR_IDA} 40%)`, "Com faixa laranja = oferta em dia ocupado") : "") : ""}${chip(COR_IDA, "<b>Verde = ida</b>")}${so ? "" : chip(COR_VOLTA, "<b>Azul = volta</b>")}${ambos ? chip(meio, "Metade a metade = serve para ida ou volta") : ""}${tem ? chip("var(--surface-2);border:1px solid var(--border)", "Sem cor = dia não informado no alerta") : ""}</div>${aviso}
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${meses.map(m => {
           const first = m.getDay(), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
           let cells = ""; for (let i = 0; i < first; i++) cells += "<span></span>";
           for (let d = 1; d <= n; d++) {
-            const dt = new Date(m.getFullYear(), m.getMonth(), d), k = +dt, ok = dt >= j.ini && dt <= j.fim && dt >= hoje, eI = D.ida.has(k), eV = D.volta.has(k), sI = ida && k === +ida, sV = volta && k === +volta, mid = ida && volta && dt > ida && dt < volta;
-            const bg = sI && sV ? meio : sI ? COR_IDA : sV ? COR_VOLTA : eI && eV ? meio : eI ? COR_IDA : eV ? COR_VOLTA : mid ? "color-mix(in srgb, var(--text-secondary) 30%, transparent)" : ok ? "var(--surface-2)" : "transparent", cor = sI || sV || eI || eV;
+            const dt = new Date(m.getFullYear(), m.getMonth(), d), k = +dt, ok = dt >= j.ini && dt <= j.fim && dt >= hoje, eI = D.ida.has(k), eV = D.volta.has(k), sI = ida && k === +ida, sV = volta && k === +volta, mid = ida && volta && dt > ida && dt < volta, oq = dt >= hoje ? noDia(dt) : [];
+            const bg0 = sI && sV ? meio : sI ? COR_IDA : sV ? COR_VOLTA : eI && eV ? meio : eI ? COR_IDA : eV ? COR_VOLTA : mid ? "color-mix(in srgb, var(--text-secondary) 30%, transparent)" : ok ? "var(--surface-2)" : "transparent", cor0 = sI || sV || eI || eV, cor = cor0 || oq.length, bg = !oq.length ? bg0 : cor0 ? `linear-gradient(to top, ${COR_OC} 40%, transparent 40%), ${bg0}` : COR_OC;
             const diz = [(eI || sI) && "ida", (eV || sV) && "volta"].filter(Boolean).join(" ou ");
-            cells += `<button ${ok ? `data-d="${ymd(dt)}"` : "disabled"} aria-label="${d} de ${P.MES[m.getMonth()]}${eI || eV ? ", disponível para " + diz : ""}${sI || sV ? ", escolhido" : ""}" style="min-height:34px;padding:0;border-radius:8px;border:0;background:${bg};color:${cor ? "#fff" : "inherit"};opacity:${!ok ? .35 : tem && !cor && !mid ? .7 : 1};font-size:13px;font-weight:${cor ? 700 : 400};${sI || sV ? "outline:3px solid var(--text-primary);outline-offset:-1px;" : ""}">${d}</button>`;
+            cells += `<button ${ok ? `data-d="${ymd(dt)}"` : "disabled"} aria-label="${d} de ${P.MES[m.getMonth()]}${eI || eV ? ", disponível para " + diz : ""}${oq.length ? ", você já tem " + P.esc(oq.map(o => o.nome).join(" e ")) : ""}${sI || sV ? ", escolhido" : ""}" style="min-height:34px;padding:0;border-radius:8px;border:0;background:${bg};color:${cor ? "#fff" : "inherit"};opacity:${oq.length ? 1 : !ok ? .35 : tem && !cor && !mid ? .7 : 1};font-size:13px;font-weight:${cor ? 700 : 400};${sI || sV ? "outline:3px solid var(--text-primary);outline-offset:-1px;" : ""}">${d}</button>`;
           }
           return `<div><div class="small" style="font-weight:600;margin-bottom:4px">${P.MES[m.getMonth()]}/${m.getFullYear()}</div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center" class="small muted">${["D", "S", "T", "Q", "Q", "S", "S"].map(x => `<span>${x}</span>`).join("")}</div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells}</div></div>`;
         }).join("")}</div>
+        ${cf.length ? `<p class="aviso" role="alert" style="margin:10px 0 0">⚠️ <b>Não compre sem conferir.</b> Estes dias batem com ${cf.map(o => `${P.esc(o.nome)} (${per(o)}${o.quem ? ", " + P.esc(o.quem) : ""})`).join(" e ")}.</p>` : ida ? `<p class="small" style="margin:10px 0 0">✅ ${volta ? "Estes dias não batem com nenhuma viagem da agenda." : "Dia livre." + (px ? ` Volte antes de ${dmaA(px.ini)}: começa ${P.esc(px.nome)}.` : "")}${noP.length ? " Confira também a viagem sem dias na agenda." : ""}</p>` : ""}
         <div style="margin-top:10px" class="small">${ida ? `Ida <b>${P.dmy(ida)}</b>${volta ? ` · volta <b>${P.dmy(volta)}</b> (${Math.round((volta - ida) / 86400000)} noites)` : so ? "" : " · toque no dia da volta"}` : `Toque no dia da ida${so ? "" : " e depois no da volta"} para ver o preço.`}
           ${ida ? ` · <a href="${gf}" target="_blank" rel="noopener">preços no Google Voos</a>` : ""}${P.safeUrl(a.link) ? ` · <a href="${P.esc(P.safeUrl(a.link))}" target="_blank" rel="noopener">oferta original</a>` : ""}${ida ? ` · <a href="#" data-limpa>limpar</a>` : ""}</div>`;
       box.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
@@ -298,7 +309,7 @@ async function clBusca(el) {
 
   /* ---------- Apoios da v38 ---------- */
   const DIA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
-  const p2 = n => String(n).padStart(2, "0"), hm = d => p2(d.getHours()) + ":" + p2(d.getMinutes()), dma = d => p2(d.getDate()) + "/" + p2(d.getMonth() + 1);
+  const p2 = n => String(n).padStart(2, "0"), hm = d => p2(d.getHours()) + ":" + p2(d.getMinutes()), dma = d => p2(d.getDate()) + "/" + p2(d.getMonth() + 1), dmaA = d => dma(d) + (d.getFullYear() === new Date().getFullYear() ? "" : "/" + String(d.getFullYear()).slice(2));
   const dia0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()), mais = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const mediana = xs => { const s = xs.filter(x => x !== null && isFinite(x)).sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
@@ -514,6 +525,9 @@ async function clBusca(el) {
     const lugar = t => { if (t.lug) return t.lug; if (!lugT.has(t)) lugT.set(t, lugares(t.nome, apsDe(t))); return lugT.get(t); };
     const ehIntl = t => trajetos(t).some(x => x.intl) || lugar(t).p.length > 0 || /europa|internac|exterior/i.test(t.nome);
     const inicioV = t => { const xs = M.agenda.filter(v => v.tk === norm(t.title) && v.ini).map(v => +v.ini); return xs.length ? new Date(Math.min(...xs)) : null; }, fimV = t => { const xs = M.agenda.filter(v => v.tk === norm(t.title) && (v.fim || v.ini)).map(v => +(v.fim || v.ini)); return xs.length ? new Date(Math.max(...xs)) : null; };
+    // Viagens com data na agenda que ainda não terminaram (para o calendário das ofertas)
+    const ocupadas = () => Object.entries(agrupa(M.agenda.filter(v => v.tk && v.ini), v => v.tk)).map(([tk, vs]) => { const t = M.trips.find(x => norm(x.title) === tk) || { title: tk }, vo = vs.filter(v => v.tipo === "voo");
+      return { nome: t.nome || tk.replace(/ \d{2} \d{4}$/, "").replace(/^./, c => c.toUpperCase()), ini: dia0(inicioV(t)), fim: dia0(fimV(t)), quem: quemVai(t).join(", "), voo: vo.length > 0, semVolta: vo.some(v => /ida/.test(v.sent)) && !vo.some(v => /volta/.test(v.sent)) }; }).filter(o => o.fim >= dia0(new Date())).sort((x, y) => x.ini - y.ini);
     const CX = P.caixa, pendV = (tipo, t) => CX.espera(tipo).filter(o => o.extra.aba === t.title || norm(o.viagem) === norm(viagemN(t)));
     gravaLS("paineis_opts", { viagens: nomesV, pess: PESS, carts: [...new Set(M.anuid.map(a => a.nome).concat(M.cartoes.map(c => c.cartao)))], aps: [...new Set(M.benef.flatMap(b => b.aps).concat(M.agenda.flatMap(v => [v.de, v.para])))].filter(a => /^[A-Z]{3}$/.test(a)).sort(), bens: [...new Set(M.benef.map(b => b.nome))], progs: [...new Set(M.saldos.map(s => famDe(s.prog)).filter(f => f !== "Outros"))].map(n => ({ n, cpm: cpmFam(n) })), fx: M.fx.slice(-200).map(x => [ymd(x.d), x.v]),
       benef: M.benef.map(b => ({ aps: b.aps, progs: b.progs, tipo: b.tipo, nome: b.nome, quando: b.quando, regra: b.regra })), cartoes: M.cartoes.map(c => ({ c: c.cartao, g: c.prog, p: c.pessoa })),
@@ -956,7 +970,7 @@ async function clBusca(el) {
     const abreCalc = t => precosEm(P.janela("💱 Comparar preços" + (t ? " · " + t.nome : ""), "<div data-cg></div>").querySelector("[data-cg]"), t);
 
     /* ---------- v45: modo Simples (escolha deste aparelho) ---------- */
-    const fam = raw.perfil === "familia", EXTRAS = [["pts", "⭐", "Pontos e milhas", pontos], ["cart", "💳", "Cartões e VIP", cartoesT], ["opp", "🔥", "Ofertas", oportunidades], ["calc", "🧮", "Calculadora", el => calcGeral(el)], ["feitas", "🗺️", "Economia e histórico", viagensFeitas]].filter(x => fam ? ["opp", "calc"].includes(x[0]) : x[0] !== "calc");
+    const fam = raw.perfil === "familia", EXTRAS = [["pts", "⭐", "Pontos", pontos], ["cart", "💳", "Cartões", cartoesT], ["opp", "🔥", "Ofertas", oportunidades], ["calc", "🧮", "Calculadora", el => calcGeral(el)], ["feitas", "🗺️", "Economia e histórico", viagensFeitas]].filter(x => fam ? ["opp", "calc"].includes(x[0]) : x[0] !== "calc");
     const usoAt = () => fam || lerLS("via_modo", "completo") === "simples" ? "simples" : "completo", ligados = () => lerLS("via_extras", []).map(x => x === "clubes" ? "pts" : x);
     P.familia = fam; P.modoUso = fam ? null : { at: usoAt, usa: m => { gravaLS("via_modo", m); P.redesenha(); window.scrollTo(0, 0); } };
     document.documentElement.dataset.uso = usoAt(); document.documentElement.dataset.perfil = fam ? "familia" : "";
@@ -1028,13 +1042,13 @@ async function clBusca(el) {
 
     hoje(null);
     // Tela que abre por dentro de outra, com o botão de voltar
-    const dentro = (pai, nome, f) => el => { el.innerHTML = `<button type="button" data-volta style="margin:12px 0">‹ Voltar para ${nome}</button><div></div>`; el.firstChild.onclick = () => P.volta(pai); f(el.lastChild); }, telasH = em => [["hben", "Benefícios e economia", "🎁", beneficios], ["hret", "Retrospectiva", "✨", retro], ["hmap", "Mapa das viagens", "🗺️", mapa]].map(x => ({ id: x[0], label: x[1], ic: x[2], em, render: dentro("feitas", "Histórico", x[3]) })), telaCl = { id: "clubes", label: "Clubes", ic: "🎟️", em: "pts", render: dentro("pts", "Pontos e milhas", clubes) }, telaEs = { id: "estrat", label: "Estratégias", ic: "🧭", em: "pts", render: dentro("pts", "Pontos e milhas", estrategias) };
-    if (usoAt() === "simples") P.tabs(root, [{ id: "hoje", label: "Hoje", ic: "☀️", render: hojeS }, { id: "prox", label: "Viagens", ic: "🧳", sub: "via_s", render: proxS }, ...EXTRAS.filter(x => ligados().includes(x[0])).map(x => ({ id: x[0], label: x[2], curto: { pts: "Pontos e milhas", cart: "Cartões e VIP", opp: "Ofertas", calc: "Contas", clubes: "Clubes", feitas: "Histórico" }[x[0]], ic: x[1], render: x[3] })), ...(!fam && ligados().includes("pts") ? [telaCl, telaEs] : []), ...(!fam && ligados().includes("feitas") ? telasH("feitas") : []), { id: "opcoes", label: "Opções", ic: "⚙️", render: opcoesS }], "via");
+    const dentro = (pai, nome, f) => el => { el.innerHTML = `<button type="button" data-volta style="margin:12px 0">‹ Voltar para ${nome}</button><div></div>`; el.firstChild.onclick = () => P.volta(pai); f(el.lastChild); }, telasH = em => [["hben", "Benefícios e economia", "🎁", beneficios], ["hret", "Retrospectiva", "✨", retro], ["hmap", "Mapa das viagens", "🗺️", mapa]].map(x => ({ id: x[0], label: x[1], ic: x[2], em, render: dentro("feitas", "Histórico", x[3]) })), telaCl = { id: "clubes", label: "Clubes", ic: "🎟️", em: "pts", render: dentro("pts", "Pontos", clubes) }, telaEs = { id: "estrat", label: "Estratégias", ic: "🧭", em: "pts", render: dentro("pts", "Pontos", estrategias) };
+    if (usoAt() === "simples") P.tabs(root, [{ id: "hoje", label: "Hoje", ic: "☀️", render: hojeS }, { id: "prox", label: "Viagens", ic: "🧳", sub: "via_s", render: proxS }, ...EXTRAS.filter(x => ligados().includes(x[0])).map(x => ({ id: x[0], label: x[2], curto: { pts: "Pontos", cart: "Cartões", opp: "Ofertas", calc: "Contas", clubes: "Clubes", feitas: "Histórico" }[x[0]], ic: x[1], render: x[3] })), ...(!fam && ligados().includes("pts") ? [telaCl, telaEs] : []), ...(!fam && ligados().includes("feitas") ? telasH("feitas") : []), { id: "opcoes", label: "Opções", ic: "⚙️", render: opcoesS }], "via");
     else P.tabs(root, [
       { id: "hoje", label: "Hoje", ic: "☀️", render: el => hoje(el) },
       { id: "prox", label: "Próximas viagens", curto: "Viagens", ic: "🧳", render: el => proximas(el) },
-      { id: "pts", label: "Pontos e milhas", ic: "⭐", render: el => pontos(el) },
-      { id: "cart", label: "Cartões e VIP", ic: "💳", render: el => cartoesT(el) },
+      { id: "pts", label: "Pontos", ic: "⭐", render: el => pontos(el) },
+      { id: "cart", label: "Cartões", ic: "💳", render: el => cartoesT(el) },
       { id: "opp", label: "Ofertas", ic: "🔥", render: el => oportunidades(el) },
       telaCl, telaEs,
       { id: "feitas", label: "Histórico de viagens", ic: "🗺️", em: "prox", render: dentro("prox", "Viagens", viagensFeitas) }, ...telasH("prox")
@@ -1573,7 +1587,7 @@ async function clBusca(el) {
         el.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
           const box = el.querySelector(`[data-calbox="${b.dataset.cal}"]`);
           if (box.innerHTML) { box.innerHTML = ""; b.textContent = "📅 Ver no calendário"; return; }
-          b.textContent = "Fechar calendário"; calendario(box, M.alertas[+b.dataset.cal]);
+          b.textContent = "Fechar calendário"; calendario(box, M.alertas[+b.dataset.cal], ocupadas(), M.trips.filter(t => !inicioV(t)));
         });
         el.querySelector("#emit").onchange = e => { soEmitir = e.target.checked; sessionStorage.setItem("via_emit", soEmitir ? "1" : "0"); draw(); };
         el.querySelector("#dd").onchange = e => { dias = +e.target.value; sessionStorage.setItem("via_dias", dias); draw(); };
