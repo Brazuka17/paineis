@@ -119,7 +119,7 @@
         }));
       }
       return [["Viagem", "Ano", "Mês", "Gasto_Detalhe", "Valor", "Tipo"]].concat(rows.map(r => [r[0], r[1], r[2], r[3], r[4], tipoViagem(r[3])]));
-    } catch (e) { if (e instanceof AuthError) throw e; return null; }
+    } catch (e) { if (e instanceof AuthError || e.status === 429) throw e; return null; }
   };
 
   /* ---------- Parsing ---------- */
@@ -374,7 +374,9 @@
         catch (e) { $status.innerHTML = `<div class="banner err"><p>${P.esc(e.message)}</p></div>`; setTimeout(() => loginBanner(msg), 2500); }
       };
     };
+    let tent = 0, relogio = 0;
     async function refresh() {
+      clearTimeout(relogio);
       if (!P.getToken()) {
         loginBanner(cached ? "Mostrando os dados guardados. Entre para atualizar." : "Entre com a sua conta Google para carregar o painel. As planilhas são só lidas.");
         return;
@@ -385,13 +387,16 @@
         const when = Date.now();
         try { localStorage.setItem(CACHE, JSON.stringify({ when, data })); } catch (e) {}
         cached = { when, data };
-        $status.innerHTML = "";
+        $status.innerHTML = ""; tent = 0;
         show(data, when, false);
         P.caixa.enviar().then(n => { if (n) P.redesenha(); }).catch(() => {});
       } catch (e) {
         console.error(e);
         if (e instanceof AuthError) loginBanner("O acesso expirou (dura 1 hora). Toque para renovar.");
-        else {
+        else if (e.status === 429) {
+          const so = tent++ < 3; if (so) relogio = setTimeout(refresh, 65000);
+          $status.innerHTML = `<div class="banner"><p>O Google só deixa ler as planilhas um certo número de vezes por minuto, e passamos do limite. ${cached ? "Nada foi perdido: os dados guardados continuam na tela. " : ""}${so ? "Tento de novo sozinho em 1 minuto." : "Espere alguns minutos e toque em \"Atualizar agora\"."}</p></div>`;
+        } else {
           $status.innerHTML = `<div class="banner err"><p>Não consegui ler as planilhas: ${P.esc(e.message)}</p><button id="btnRetry">Tentar de novo</button></div>`;
           document.getElementById("btnRetry").onclick = refresh;
         }
@@ -408,7 +413,8 @@
     };
     if (cached) show(cached.data, cached.when, true);
     else $root.innerHTML = '<p class="empty" style="margin-top:20px">Nenhum dado carregado ainda.</p>';
-    refresh();
+    // Reabrir logo depois de ler não gasta outra leitura
+    if (!(cached && Date.now() - cached.when < 120000 && P.getToken())) refresh();
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && cached && Date.now() - cached.when > 30 * 60000 && P.getToken()) refresh();
     });
