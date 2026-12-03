@@ -334,7 +334,7 @@
   /* ---------- Shell do módulo ---------- */
   // mod: {id, title, icon, load: async () => data, render: (data, root) => void}
   P.start = function (mod) {
-    document.documentElement.dataset.mod = mod.id;
+    document.documentElement.dataset.mod = mod.id; try { history.scrollRestoration = "manual"; } catch (e) {}
     const CACHE = "paineis_cache_" + mod.id;
     document.body.innerHTML = `
       <header class="top"><div class="bar">
@@ -432,6 +432,51 @@
     return `<nav class="ai" aria-label="Assistentes">${L.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`).join("")}</nav>`;
   };
 
+  /* ---------- v63: Voltar do celular ----------
+     Cada troca de tela vira um passo no histórico; n = 0 é o fundo, onde o app pergunta se quer fechar.
+     Só começa no primeiro toque: o Chrome ignora passos criados sem toque da pessoa. */
+  const ehNav = s => !!s && s.pnl === 1, passo0 = () => ehNav(history.state) ? history.state.n : -1;
+  let aqui = { pnl: 1, n: Math.max(1, passo0()), id: null, sub: "", ant: null, antS: "" }, pula = false, irNav = null, saindo = null;
+  const salta = k => { pula = true; history.go(k); setTimeout(() => { pula = false; }, 2000); };
+  const arma = () => {
+    if (saindo || pula || !aqui.id || passo0() > 0) return;
+    const av = document.querySelector(".saidaAv"); if (av) av.remove();
+    if (passo0() < 0) history.replaceState({ pnl: 1, n: 0 }, "");
+    aqui = { ...aqui, n: 1, ant: null }; history.pushState(aqui, "");
+  };
+  document.addEventListener("click", arma, true);
+  // Anota a tela atual. novo = a pessoa navegou; senão só corrige o passo em que já está
+  const anota = (id, sub, novo) => {
+    if (aqui.id === id && aqui.sub === sub) return;
+    const on = passo0() > 0;
+    if (novo && on) { history.replaceState({ ...aqui, y: window.scrollY }, ""); aqui = { pnl: 1, n: aqui.n + 1, id, sub, ant: aqui.id, antS: aqui.sub }; history.pushState(aqui, ""); }
+    else { aqui = { ...aqui, id, sub }; if (on) history.replaceState(aqui, ""); }
+  };
+  // Botão "Voltar" da tela: desfaz o passo, se o anterior for mesmo aquela tela
+  P.volta = (id, sub = "") => { if (passo0() > 0 && aqui.ant === id && aqui.antS === sub) history.back(); else P.irPara(id); };
+  const perguntaSaida = () => {
+    const d = document.createElement("dialog"), n = aqui.n; let sim = false; saindo = d; d.className = "modalEmp"; d.setAttribute("aria-label", "Fechar o aplicativo");
+    d.innerHTML = '<h2 style="margin:0;font-size:19px">Quer fechar o aplicativo?</h2><div class="simnao"><button type="button" data-nao class="primary">Não</button><button type="button" data-sim>Sim</button></div>';
+    d.querySelector("[data-nao]").onclick = () => d.close(); d.querySelector("[data-sim]").onclick = () => { sim = true; d.close(); };
+    d.addEventListener("close", () => {
+      d.remove(); saindo = null;
+      if (!sim) { if (passo0() === 0) salta(n); return; }
+      // O navegador nem sempre deixa a página se fechar. Se não deixar, o próximo Voltar fecha
+      window.close();
+      setTimeout(() => { if (document.visibilityState !== "visible" || passo0() !== 0) return; const a = document.createElement("div"); a.className = "saidaAv"; a.setAttribute("role", "status"); a.textContent = "Aperte Voltar mais uma vez para fechar."; document.body.appendChild(a); setTimeout(() => a.remove(), 6000); }, 300);
+    });
+    document.body.appendChild(d); d.showModal();
+  };
+  window.addEventListener("popstate", e => {
+    const s = e.state; if (!ehNav(s)) return;
+    if (pula) { pula = false; return; }
+    // Com uma janela aberta, Voltar só fecha a janela
+    const ds = [...document.querySelectorAll("dialog[open]")].filter(d => d !== saindo);
+    if (ds.length && s.n < aqui.n) { salta(aqui.n - s.n); ds.pop().close(); return; }
+    if (s.n === 0) { if (!saindo && !document.documentElement.hasAttribute("data-trava")) perguntaSaida(); return; }
+    aqui = s; if (irNav) irNav(s);
+  });
+
   /* Abas internas simples */
   // tabs: {id, label, ic, curto?, em?, render}. Com "em", a tela não vai ao menu: abre por dentro da tela indicada. No celular as 4 primeiras ficam embaixo e o resto em "Mais"
   P.tabs = function (root, tabs, key) {
@@ -441,7 +486,8 @@
     const menu = tabs.filter(t => !t.em), cabe = menu.length > 5 ? 4 : 5, resto = menu.slice(cabe);
     root.innerHTML = `<nav class="tabs" aria-label="Telas">${menu.map(t => `<button data-t="${t.id}">${P.esc(t.label)}</button>`).join("")}</nav><div id="tabBody"></div><nav class="baixo" aria-label="Telas">${menu.slice(0, cabe).map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.curto || t.label)}</button>`).join("")}${resto.length ? '<button data-resto aria-haspopup="dialog"><span aria-hidden="true">☰</span>Mais</button>' : ""}</nav>`;
     const body = root.querySelector("#tabBody"), mais = root.querySelector("[data-resto]");
-    const go = (id) => {
+    const go = (id, nav = true) => {
+      const tl = tabs.find(t => t.id === id); anota(id, tl.sub ? sessionStorage.getItem(tl.sub) || "" : "", nav);
       cur = id; sessionStorage.setItem("tab_" + key, id);
       root.querySelectorAll("nav button[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === (tabs.find(t => t.id === id).em || id)));
       if (mais) mais.setAttribute("aria-pressed", resto.some(t => t.id === id));
@@ -452,6 +498,10 @@
     root.querySelectorAll("nav button[data-t]").forEach(b => b.onclick = () => go(b.dataset.t));
     if (mais) mais.onclick = () => { const d = P.janela("Mais telas", `<div class="escolhas">${resto.map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.label)}</button>`).join("")}</div>`); d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { d.close(); go(b.dataset.t); }); };
     P.irPara = id => { if (tabs.find(t => t.id === id)) go(id); };
-    go(cur);
+    irNav = s => { const tl = tabs.find(t => t.id === s.id) || tabs[0]; if (tl.sub) s.sub ? sessionStorage.setItem(tl.sub, s.sub) : sessionStorage.removeItem(tl.sub); go(tl.id, false); window.scrollTo(0, s.y || 0); };
+    go(cur, false);
+    // Menu de baixo: todos os nomes em uma linha e do mesmo tamanho; diminui por igual só se não couber
+    const bx = root.querySelector("nav.baixo"), cabeN = () => { if (!bx.isConnected) return window.removeEventListener("resize", cabeN); if (!bx.clientWidth) return; const bs = [...bx.children]; bx.style.removeProperty("--fb"); let f = parseFloat(getComputedStyle(bs[0]).fontSize); while (f > 9 && (bx.scrollWidth > bx.clientWidth || bs.some(b => b.scrollWidth > b.clientWidth))) { f -= .5; bx.style.setProperty("--fb", f + "px"); } };
+    cabeN(); window.addEventListener("resize", cabeN);
   };
 })();
