@@ -330,6 +330,7 @@ async function clBusca(el) {
     draw();
   }
 
+  function nomeSug(c) { return c === "Transporte no destino (carro ou Uber)" ? "Transporte no destino (aluguel de carro ou Uber)" : c; }
   /* ---------- Apoios da v38 ---------- */
   const DIA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
   const p2 = n => String(n).padStart(2, "0"), hm = d => p2(d.getHours()) + ":" + p2(d.getMinutes()), dma = d => p2(d.getDate()) + "/" + p2(d.getMonth() + 1), dmaA = d => dma(d) + (d.getFullYear() === new Date().getFullYear() ? "" : "/" + String(d.getFullYear()).slice(2));
@@ -1318,7 +1319,7 @@ async function clBusca(el) {
       const SUG = [
         { c: "Passagens", re: /passag|voo|a[ée]re/i },
         { c: "Hospedagem", re: /hosped|hotel|airbnb|pousada|resort/i },
-        { c: "Transporte no destino (carro ou Uber)", re: /carro|aluguel|locad|loca[çc]|uber|transfer|transporte|99/i },
+        { c: "Transporte no destino (aluguel de carro ou Uber)", re: /carro|aluguel|locad|loca[çc]|uber|transfer|transporte|99/i },
         { c: "Seguro viagem", re: /seguro/i, intl: true },
         { c: "Ingressos e passeios", re: /ingress|passeio|parque|tour/i, intl: true }
       ];
@@ -1330,7 +1331,7 @@ async function clBusca(el) {
       const calc = () => {
         const st = ld(), hid = new Set(st._ocultas || []);
         return M.trips.map((t, ti) => ({ t, ti })).filter(o => !hid.has(o.t.title)).map(({ t, ti }) => {
-          const s = st[t.title] || {}, off = new Set(s.off || []), adds = s.add || [], skip = new Set(s.skip || []);
+          const s = st[t.title] || {}, off = new Set(s.off || []), adds = s.add || [], skip = new Set((s.skip || []).map(nomeSug));
           const items = t.items.map(x => {
             const tax = x.pts ? (x.din ?? taxaDe(x.ptxt) ?? 0) : 0, cpm = x.pts ? cpmDe(x.ptxt + " " + x.emp) : null;
             // Com valor lançado, os pontos valem o que a planilha diz (milheiro da data); sem valor, usa o milheiro de hoje
@@ -1392,9 +1393,9 @@ async function clBusca(el) {
                 <div class="filters" style="margin:4px 0">${x.fora ? '<span class="pill">Fora do plano</span>' : x.status ? `<span class="pill ${PAGO.test(x.status) ? "good" : "warn"}">${P.esc(x.status)}</span>` : '<span class="pill">sem status</span>'}${x.receber ? "" : x.foraLocal ? btn("on", "Voltar", `data-k="${P.esc(ik(x))}"`) : x.fora || PAGO.test(x.status) ? "" : btn("off", "Tirar", `data-k="${P.esc(ik(x))}"`)}</div>${x.obs && !x.fora ? `<details class="mais"><summary>Observações</summary><div class="m">${P.esc(x.obs)}</div></details>` : ""}</div>`).join("") + "</div></details>"; }).join("") || '<p class="empty">Nada lançado ainda nesta viagem.</p>'}
             ${adds.length ? `<h3 class="small" style="margin:12px 0 4px">Pendências adicionadas por você</h3>` + adds.map((a, j) => `<div class="itv lin" style="justify-content:space-between"><span><span class="pill warn">Pendente</span> ${P.esc(a.item)} <span class="muted small">desde ${P.esc(a.d || "")}</span></span>${btn("rm", "Remover", `data-j="${j}"`)}</div>`).join("") : ""}
             ${temCambio(t) ? `<details class="sec" data-cat="${P.esc(t.title + "|cambio")}" ${abertas.has(t.title + "|cambio") ? "open" : ""}><summary><span class="ic" aria-hidden="true">💱</span><span class="res"><b>Câmbio</b><span class="small muted">${P.esc(moedasDe(t).map(m => m.nome).join(", "))}</span></span></summary><div class="cx">${moedasDe(t).map(linM).join("")}<p class="small muted">Cotação comercial, da última leitura. Cartão e casa de câmbio cobram mais caro.</p>${cotaH(t)}<div class="filters">${btn("moe", "Converter valores")}${M.formas.length ? btn("calc", "🧮 Comparar preços") : ""}${M.formas.length ? btn("pag", "🧾 Como pagar") : ""}</div></div></details>` : ""}
-            ${sug.length ? `<details class="sec" data-cat="${P.esc(t.title + "|sug")}" ${abertas.has(t.title + "|sug") ? "open" : ""}><summary><span class="ic" aria-hidden="true">💡</span><span class="res"><b>Sugestões</b><span class="small muted">ainda não há nada para: ${P.esc(sug.map(g => g.c[0].toLowerCase() + g.c.slice(1)).join(", "))}</span></span></summary><div class="cx">` + sug.map(g => `<div class="itv filters" style="justify-content:space-between"><span>${P.esc(g.c)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${btn("sugadd", /^Transporte/.test(g.c) ? "+ Pendência, aluguel de carro" : "+ Pendência", `data-c="${P.esc(g.c)}"`)}${btn("skip", /^Transporte/.test(g.c) ? "Não precisa, vou de Uber" : "Não precisa", `data-c="${P.esc(g.c)}"`)}</span></div>`).join("") + "</div></details>" : ""}
+            ${sug.length ? `<details class="sec" data-cat="${P.esc(t.title + "|sug")}" ${abertas.has(t.title + "|sug") ? "open" : ""}><summary><span class="ic" aria-hidden="true">💡</span><span class="res"><b>Sugestões</b><span class="small muted">ainda não há nada para: ${P.esc(sug.map(g => g.c[0].toLowerCase() + g.c.slice(1)).join(", "))}</span></span></summary><div class="cx">` + sug.map(g => `<div class="itv filters" style="justify-content:space-between"><span>${P.esc(g.c)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${btn("sugadd", "+ Pendência", `data-c="${P.esc(g.c)}"`)}${btn("skip", "Não precisa", `data-c="${P.esc(g.c)}"`)}</span></div>`).join("") + "</div></details>" : ""}
             <div style="display:flex;gap:6px;margin-top:12px"><input data-in="${ti}" placeholder="Nova pendência (ex.: alugar carro)" aria-label="Nova pendência" style="flex:1;min-width:0">${btn("add", "+ Adicionar")}</div>
-            ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(/^Transporte/.test(c) ? "Transporte no destino (vou de Uber)" : c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
+            ${skipList.length ? `<p class="muted small" style="margin-top:8px">Marcado como "não vamos precisar": ${skipList.map(c => `${P.esc(c)} <a href="#" data-a="unskip" data-t="${ti}" data-c="${P.esc(c)}">desfazer</a>`).join(" · ")}</p>` : ""}
             <div class="filters"><label class="btnf">📷 ${foto ? "Trocar foto" : "Pôr foto da viagem"}<input type="file" accept="image/*" data-foto="${ti}" hidden></label>${foto ? btn("semfoto", "Tirar foto") : ""}<span class="small muted">fica só neste aparelho</span></div></div></details>`;
         }).join("") + "</div>" + resumoV(tp, tot, hid.size) + agendaBx() + (hid.size ? `<section class="card" data-ocu><h3 class="small" style="margin:0 0 6px">Viagens ocultas</h3>${M.trips.map((t, ti) => hid.has(t.title) ? `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(t.nome)} · ${P.MES[t.m]}/${t.y}</span>${B(ti, "show", "Mostrar")}</div>` : "").join("")}</section>` : "") +
           outrosAv() + `<button type="button" class="lc" data-hist style="--c1:#0d74ce">${lcT("🗺️", "Histórico de viagens", "Viagens realizadas, economia, retrospectiva e mapa")}</button><details class="mais"><summary>Saiba mais: de onde vêm os dados</summary><p class="muted small">Custos: planilha "Planejamento de Viagem" (uma aba por viagem). Voos, cartões e benefícios: abas "Agenda_Viagens", "Cartoes_Beneficiarios" e "Beneficios_Aeroporto" da Base Histórica. Itens tirados do plano, pendências, fotos e benefícios marcados ficam neste aparelho. ${raw.pastCount} ${raw.pastCount === 1 ? "viagem anterior fica" : "viagens anteriores ficam"} em Histórico de viagens, logo acima.</p></details><dialog class="modalEmp"></dialog>`;
@@ -1571,7 +1572,7 @@ async function clBusca(el) {
         if (a === "gasto") return P.mais("gasto", { viagem: viagemN(t) });
         if (a === "semfoto") { localStorage.removeItem(FK(t)); return draw(); }
         const st = ld(), s = st[t.title] = st[t.title] || {};
-        s.off = s.off || []; s.add = s.add || []; s.skip = s.skip || [];
+        s.off = s.off || []; s.add = s.add || []; s.skip = (s.skip || []).map(nomeSug);
         const hoje = new Date().toLocaleDateString("pt-BR");
         if (a === "hide" || a === "show") { const o = new Set(st._ocultas || []); a === "hide" ? o.add(t.title) : o.delete(t.title); st._ocultas = [...o]; sv(st); draw(); return; }
         if (a === "off") s.off.push(b.dataset.k);
@@ -1579,7 +1580,7 @@ async function clBusca(el) {
         if (a === "rm") s.add.splice(+b.dataset.j, 1);
         if (a === "skip") s.skip.push(b.dataset.c);
         if (a === "unskip") s.skip = s.skip.filter(c => c !== b.dataset.c);
-        if (a === "sugadd") s.add.push({ item: /^Transporte/.test(b.dataset.c) ? "Aluguel de carro" : b.dataset.c, d: hoje });
+        if (a === "sugadd") s.add.push({ item: b.dataset.c, d: hoje });
         if (a === "add") { const inp = el.querySelector(`[data-in="${b.dataset.t}"]`); const v = (inp && inp.value || "").trim(); if (!v) return; s.add.push({ item: v, d: hoje }); }
         sv(st); draw();
       });
