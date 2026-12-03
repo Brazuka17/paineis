@@ -31,7 +31,7 @@
     try { abas = await P.sheetTitles(S.planejamento); } catch (e) { if (S.familia && (e.status === 403 || e.status === 404)) return loadFamilia(nowKey); throw e; }
     const titles = abas.map(parseTitle).filter(Boolean);
     const up = titles.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
-    const [tripVals, pass, fin, ext, fx, dic, regras, fat, eco, qrs] = await Promise.all([
+    const [tripVals, pass, fin, ext, fx, dic, regras, fat, eco, qrs, moe] = await Promise.all([
       up.length ? P.batchGet(S.planejamento, up.map(t => q(t.title) + "!A1:H80")) : Promise.resolve([]),
       P.batchGet(S.passagens, ["Alertas_Saindo_SP!A1:R5000", "Promos_Pontos!A1:K3000", "Parametros_CPM_e_Compras!A1:G40", "Saldos_Pontos!A1:P200", "Hist_Saldos!A1:E5000", "Clubes!A1:M40", "Bonus_Tempo_Clube!A1:H500"]),
       // Direto do Planejamento; se falhar, a aba importada do Painel (pode estar atrasada); sem nenhuma, o resto do app continua
@@ -43,21 +43,22 @@
       semFalha(P.batchGet(S.passagens, ["Regras_Cartoes!A1:L60"])),
       semFalha(P.batchGet(S.financeiro, ["'Lançamentos Cartões'!A2:I15000"]).then(([ls]) => somaFaturas(ls))),
       semFalha(P.batchGet(S.passagens, ["Economia_Viagens!A1:L500"])),
-      semFalha(P.batchGet(S.passagens, ["QR_Reservas!A1:H200"]))
+      semFalha(P.batchGet(S.passagens, ["QR_Reservas!A1:H200"])),
+      semFalha(P.batchGet(S.passagens, ["Moedas!A1:F60"]))
     ]);
-    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), agenda: ext[0] || [], cartoes: ext[1] || [], benef: ext[2] || [], usados: ext[3] || [], anuid: ext[4] || [], fx: fx[0] || [], dicas: dic[0] || [], regras: regras[0] || [], econ: eco[0] || [], qrs: qrs[0] || [], fat, pastCount: titles.length - up.length };
+    return { up, tripVals, alertas: pass[0], promos: pass[1], cpm: pass[2], saldos: pass[3] || [], histSaldos: pass[4] || [], clubes: pass[5] || [], bonusTempo: pass[6] || [], viagens: fin ? fin[0] || [] : null, viagDireto: !!(fin && fin[1]), agenda: ext[0] || [], cartoes: ext[1] || [], benef: ext[2] || [], usados: ext[3] || [], anuid: ext[4] || [], fx: fx[0] || [], dicas: dic[0] || [], regras: regras[0] || [], econ: eco[0] || [], qrs: qrs[0] || [], moedas: moe[0] || [], fat, pastCount: titles.length - up.length };
   }
 
   // Planilha própria: agenda em comum e dados de mercado chegam por fórmula; as viagens só da pessoa ficam nela
   async function loadFamilia(nowKey) {
-    const N = ["Agenda_Comum!A1:M300", "Agenda_Minhas!A1:M300", "Custos_Minhas!A1:I400", "Alertas!A1:R5000", "Promos!A1:K3000", "Milheiro!A1:B40", "Beneficios!A1:L300", "Cartoes!A1:G100", "Dolar!A1:B3000"], R = await P.batchGet(S.familia, N), falhas = [];
+    const N = ["Agenda_Comum!A1:M300", "Agenda_Minhas!A1:M300", "Custos_Minhas!A1:I400", "Alertas!A1:R5000", "Promos!A1:K3000", "Milheiro!A1:B40", "Beneficios!A1:L300", "Cartoes!A1:G100", "Dolar!A1:B3000"], [R, moe] = await Promise.all([P.batchGet(S.familia, N), semFalha(P.batchGet(S.familia, ["Moedas!A1:F60"]))]), falhas = [];
     // Fórmula com erro vira aviso na tela, nunca lista vazia sem explicação
     const [comum, minhas, custos, alertas, promos, cpm, benef, cartoes, fx] = R.map((v, i) => { if (/^#|^Loading|^Carregando/i.test(String((v[0] || [])[0] || "")) || (!v.length && i !== 1 && i !== 2)) { falhas.push(N[i].split("!")[0]); return []; } return v; });
     const agenda = [["h"], ...comum.slice(1), ...minhas.slice(1)].filter(r => r[0]), cs = custos.slice(1).filter(r => r[0]);
     const ts = [...new Set(agenda.slice(1).concat(cs).map(r => String(r[0]).trim()))].map(parseTitle).filter(Boolean), up = ts.filter(t => t.y * 12 + t.m >= nowKey).sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
     const tripVals = up.map(t => [[], [], ["Pessoas", "Gasto_Detalhe"], ...cs.filter(r => String(r[0]).trim() === t.title).map(r => r.slice(1))]);
     const viagens = [["h"], ...cs.map(r => [parseTitle(String(r[0]).trim()), r]).filter(x => x[0]).map(([t, r]) => [t.nome, t.y, t.m + 1, r[2], r[4], "Outros"])];
-    return { perfil: "familia", falhas, up, tripVals, alertas, promos, cpm, saldos: [], histSaldos: [], clubes: [], bonusTempo: [], viagens, viagDireto: true, agenda, cartoes, benef, usados: [], anuid: [], fx: fx.slice(1), dicas: [], regras: [], econ: [], qrs: [], fat: [], pastCount: ts.length - up.length };
+    return { perfil: "familia", falhas, up, tripVals, alertas, promos, cpm, saldos: [], histSaldos: [], clubes: [], bonusTempo: [], viagens, viagDireto: true, agenda, cartoes, benef, usados: [], anuid: [], fx: fx.slice(1), dicas: [], regras: [], econ: [], qrs: [], moedas: moe[0] || [], fat: [], pastCount: ts.length - up.length };
   }
 
   function model(raw) {
@@ -104,7 +105,9 @@
     feitas.forEach(v => { const k = [norm(v.viagem), v.ano, norm(v.det)].join("|"); vez[k] = (vez[k] || 0) + 1; v.e = econ.get(k + "|" + vez[k]) || null; });
     const fx = (raw.fx || []).map(r => ({ d: P.date(r[0]), v: P.num(r[1]) })).filter(x => x.d && x.v).map(x => ({ ...x, d: dia0(x.d) })).sort((a, b) => a.d - b.d);
     const dicas = corpo(raw.dicas).map(r => ({ tipo: T(r[0]), prog: T(r[1]), txt: T(r[2]), lim: P.num(r[3]), merc: P.num(r[4]), dia: typeof r[5] === "number" ? dma(P.date(r[5])) : T(r[5]), pag: T(r[6]), obs: T(r[7]) }));
-    return { dicas, trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo, agenda, cartoes, benef, usados, anuid, fx, regras, fat, qrs };
+    // Aba "Moedas": r = reais por 1, u = quanto R$ 1 compra, em = pedaços do nome da viagem (* = todas)
+    const moedas = (raw.moedas || []).slice(1).map(r => ({ nome: T(r[0]), cod: T(r[1]), r: P.num(r[2]), u: P.num(r[3]), em: T(r[4]).split(",").map(norm).filter(Boolean), todas: T(r[4]).trim() === "*" })).filter(m => /^[A-Z]{3}$/.test(m.cod) && m.r > 0);
+    return { moedas, dicas, trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo, agenda, cartoes, benef, usados, anuid, fx, regras, fat, qrs };
   }
 
   const recPill = r => {
@@ -273,17 +276,18 @@
   const agrupa = (xs, f) => { const g = {}; xs.forEach(x => { const k = f(x); (g[k] = g[k] || []).push(x); }); return g; };
   // Barras agrupadas com o valor em cima; rola para o lado se não couber
   function barrasG(el, grupos, series, o = {}) {
-    const ns = series.length, slot0 = ns * 38 + 8, H = 230, T = 26, B = 34, vals = grupos.flatMap(g => g.vals).filter(v => v !== null && isFinite(v));
+    const ns = series.length, slot0 = ns * 38 + 8, ex = o.meses ? 16 : 0, H = 230 + ex, T = 26, B = 34 + ex, vals = grupos.flatMap(g => g.vals).filter(v => v !== null && isFinite(v));
     if (!vals.length) { el.innerHTML = '<p class="empty">Sem dados para mostrar.</p>'; return; }
     const W = Math.max(Math.floor(el.clientWidth || 320), grupos.length * slot0 + 8), slot = (W - 8) / grupos.length, bw = Math.min(38, (slot - 8) / ns - 3), gw = ns * (bw + 4) - 4;
     const top = Math.max(...vals, o.ref || 0) * 1.05 || 1, sy = v => T + (1 - v / top) * (H - T - B);
     let s = `<line class="gridline" x1="4" x2="${W - 4}" y1="${H - B}" y2="${H - B}"/>`;
     grupos.forEach((g, i) => { const x0 = 4 + i * slot + (slot - gw) / 2;
+      if (o.meses) o.meses.forEach((m, j) => s += `<text class="axis" x="${x0 + j * (bw + 4) + bw / 2}" y="${H - B + 14}" text-anchor="middle">${P.esc(m)}</text>`);
       g.vals.forEach((v, j) => { if (v === null || !isFinite(v)) { s += `<text class="axis" x="${x0 + j * (bw + 4) + bw / 2}" y="${H - B - 5}" text-anchor="middle">s/d</text>`; return; }
         const x = x0 + j * (bw + 4), y = sy(Math.max(0, v)), h = H - B - y, r = Math.min(4, h), cor = g.color || series[j].color;
         s += `<path d="M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + bw - r} Q${x + bw} ${y} ${x + bw} ${y + r} V${y + h} Z" fill="${cor}" fill-opacity="${series[j].alpha || 1}"><title>${P.esc(g.label + " · " + series[j].name + ": " + P.fmt(v))}</title></path>
           <text class="axis" x="${x + bw / 2}" y="${y - 5}" text-anchor="middle" style="fill:var(--text-primary);font-weight:600">${P.esc(curto(v))}${g.marca && g.marca[j] ? "*" : ""}</text>`; });
-      s += `<text class="axis" x="${4 + i * slot + slot / 2}" y="${H - 18}" text-anchor="middle">${P.esc(g.label)}</text>${g.sub ? `<text class="axis" x="${4 + i * slot + slot / 2}" y="${H - 5}" text-anchor="middle">${P.esc(g.sub)}</text>` : ""}`; });
+      s += `<text class="axis" x="${4 + i * slot + slot / 2}" y="${H - 18}" text-anchor="middle" ${o.meses ? 'style="fill:var(--text-primary);font-weight:600"' : ""}>${P.esc(g.label)}</text>${g.sub ? `<text class="axis" x="${4 + i * slot + slot / 2}" y="${H - 5}" text-anchor="middle">${P.esc(g.sub)}</text>` : ""}`; });
     if (o.ref) s += `<line x1="4" x2="${W - 4}" y1="${sy(o.ref)}" y2="${sy(o.ref)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
     el.classList.add("chart");
     el.innerHTML = `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px" role="img" aria-label="${P.esc(o.label || "Gráfico de barras")}">${s}</svg></div>
@@ -418,6 +422,19 @@
       box.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (!b) return; i0 = null; S[b.dataset.k] = b.dataset.v; go(); box.querySelector(`[data-k="${b.dataset.k}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); });
       go();
     };
+    /* Moedas: dólar e euro sempre, mais as do destino e dos vizinhos */
+    const moedasLocais = t => { const n = " " + norm(t.nome) + " "; return M.moedas.filter(m => !m.todas && m.em.some(x => n.includes(" " + x + " "))); }, moedasDe = t => moedasLocais(t).concat(M.moedas.filter(m => m.todas)),
+      cotacao = m => m.r >= 0.1 ? `1 ${m.cod} = R$ ${P.fmt(m.r, 2)}` : `R$ 1 = ${P.fmt(m.u || 1 / m.r, 2)} ${m.cod}`, linM = m => `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(m.nome)}</span><b>${P.esc(cotacao(m))}</b></div>`;
+    const abreMoedas = t => { const ms = t ? moedasDe(t) : M.moedas, lo = t ? moedasLocais(t) : [];
+      const d = P.janela("💱 Moedas" + (t ? " · " + t.nome : ""), ms.length ? `<p style="margin:8px 0">${lo.length ? "Moedas que você pode usar nessa viagem e nos países vizinhos, mais dólar e euro." : "Cotações para comparar preços na viagem."}</p>
+        <form class="formb"><label>Valor<input name="v" inputmode="decimal" value="100"></label><label>Em<select name="de"><option value="BRL">Real (R$)</option>${ms.map(m => `<option value="${m.cod}">${P.esc(m.nome)}</option>`).join("")}</select></label></form><div data-m aria-live="polite" style="margin-top:10px"></div>
+        <p class="small muted">Cotação comercial do Google Finance, da última leitura das planilhas. Cartão e casa de câmbio cobram mais caro: confira antes de pagar.</p>` : '<p class="empty">Ainda sem cotações. Feche e toque em "Atualizar agora".</p>');
+      const f = d.querySelector("form"); if (!f) return; f.onsubmit = e => e.preventDefault();
+      const taxa = m => m.r < 0.1 && m.u ? m.u : 1 / m.r, go = () => { const v = P.din(f.elements.v.value), de = ms.find(m => m.cod === f.elements.de.value), rs = de ? v / taxa(de) : v, ok = v > 0;
+        d.querySelector("[data-m]").innerHTML = `${de ? `<div class="itv lin" style="justify-content:space-between"><span>Em reais</span><b>${ok ? "R$ " + P.fmt(rs, 2) : "—"}</b></div>` : ""}${ms.filter(m => m !== de).map(m => `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(m.nome)}<span class="small muted" style="display:block">${P.esc(cotacao(m))}</span></span><b>${ok ? P.fmt(rs * taxa(m), rs * taxa(m) >= 1000 ? 0 : 2) + " " + m.cod : "—"}</b></div>`).join("")}`; };
+      f.oninput = f.onchange = go; go(); };
+    const cardMoedas = t => { const b = M.moedas.filter(m => m.todas), lo = t ? moedasLocais(t) : []; return `<section class="card"><h2>💱 Moedas</h2>${M.moedas.length ? b.map(linM).join("") + (lo.length ? `<h3 class="catv">Para ${P.esc(t.nome)}</h3>${lo.map(linM).join("")}` : "") + '<button data-moe style="margin-top:10px">Converter valores</button>' : '<p class="empty">As cotações chegam na próxima leitura. Toque em "Atualizar agora".</p>'}</section>`; };
+
     /* Divisão de gastos, em centavos para não sobrar diferença */
     const acertos = xs => { const s = {}; xs.forEach(o => { const c = Math.round(o.valor * 100), e = o.extra.entre || []; if (!e.length) return; s[o.quem] = (s[o.quem] || 0) + c; e.forEach((p, i) => s[p] = (s[p] || 0) - Math.floor(c / e.length) - (i < c % e.length ? 1 : 0)); });
       const dv = Object.entries(s).filter(x => x[1] < 0).map(x => [x[0], -x[1]]).sort((a, b) => b[1] - a[1]), cr = Object.entries(s).filter(x => x[1] > 0).map(x => [...x]).sort((a, b) => b[1] - a[1]), out = [];
@@ -456,8 +473,8 @@
       const tf = vs.filter(x => days(x.i) <= 30).flatMap(x => tarefas(x.t).filter(y => !y.extra.ok)); if (tf.length) xs.push({ ic: "🧳", tab: "prox", nivel: "warn", t: `${tf.length} ${tf.length === 1 ? "item" : "itens"} por fazer na lista`, s: tf.slice(0, 3).map(x => x.desc).join(", ") });
       metas().filter(m => m.pronto && m.tot < m.alvo).forEach(m => xs.push({ ic: "🎯", tab: "cart", nivel: "warn", t: `${m.cartao}: abaixo da meta`, s: `${P.brl(m.tot)} de ${P.brl(m.alvo)} nas faturas lidas` }));
       P.avisos("viagens", xs); if (!el) return;
-      el.innerHTML = `${esp.length ? `<section class="card"><h2>📥 ${esp.length} ${esp.length === 1 ? "entrada aguardando" : "entradas aguardando"}</h2><p class="sub">Preenchidas no app e ainda fora da planilha final.</p><button data-cx>Ver entradas</button></section>` : ""}<div class="hoje3">${P.hojeHtml("../")}</div><section class="card"><h2>Atalhos</h2><div class="filters"><button data-dc>🛂 Passaportes e vistos</button>${pz.length ? `<button data-ag>📅 Pôr ${pz.length} prazos na agenda</button>` : ""}</div><p class="small muted">A agenda recebe um arquivo com vencimentos de pontos, clubes e documentos do próximo ano. Abrir o arquivo de novo depois pode repetir eventos.</p></section>`;
-      const c = el.querySelector("[data-cx]"); if (c) c.onclick = P.verCaixa; el.querySelector("[data-dc]").onclick = abreDocs;
+      el.innerHTML = `${esp.length ? `<section class="card"><h2>📥 ${esp.length} ${esp.length === 1 ? "entrada aguardando" : "entradas aguardando"}</h2><p class="sub">Preenchidas no app e ainda fora da planilha final.</p><button data-cx>Ver entradas</button></section>` : ""}<div class="hoje3">${P.hojeHtml("../", "viagens")}${cardMoedas(vs.length ? vs[0].t : null)}</div><section class="card"><h2>Atalhos</h2><div class="filters"><button data-dc>🛂 Passaportes e vistos</button>${pz.length ? `<button data-ag>📅 Pôr ${pz.length} prazos na agenda</button>` : ""}</div><p class="small muted">A agenda recebe um arquivo com vencimentos de pontos, clubes e documentos do próximo ano. Abrir o arquivo de novo depois pode repetir eventos.</p></section>`;
+      const c = el.querySelector("[data-cx]"); if (c) c.onclick = P.verCaixa; el.querySelector("[data-dc]").onclick = abreDocs; const mo = el.querySelector("[data-moe]"); if (mo) mo.onclick = () => abreMoedas(vs.length ? vs[0].t : null);
       const a = el.querySelector("[data-ag]"); if (a) a.onclick = () => P.ics("Prazos", pz.map(x => ({ uid: norm(x.t + x.s + ymd(x.d)).replace(/ /g, "-"), ini: x.d, al: 10080, t: x.ic + " " + x.t, s: x.s })));
     }
 
@@ -526,9 +543,9 @@
     const prontoX = () => { if (!X.vip) proximas(document.createElement("div"), X); return X; };
     const avisosDe = t => [...noitesSem(t).map(n => "Sem hotel: " + noiteTxt(n)), ...(fam ? [] : docsV(t).map(x => x.s)), ...prontoX().calc().filter(x => x.t === t && x.items.length).flatMap(x => [...x.naoPagas.map(i => "Ainda não pago: " + i.item), ...x.adds.map(a => "Pendente: " + a.item), ...x.sug.map(g => "Ainda não há nada para: " + g.c)]), ...X.alertasVoo(t).map(a => a.s)];
     const abreAvisos = t => { const xs = avisosDe(t); P.janela("🔔 Avisos · " + t.nome, xs.map(x => `<p class="aviso">${P.esc(x)}</p>`).join("") || '<p class="empty">Nada pedindo atenção.</p>'); };
-    const comuns = (t, i) => { const n = avisosDe(t).length, tf = tarefas(t), temVoo = trajetos(t).length; return [temVoo && linhaS("🛋️", "O que posso usar", "Sala VIP, comida, massagem", `data-s="vip" data-t="${i}"`), linhaS("🧳", "O que levar", tf.length ? `${tf.filter(x => x.extra.ok).length} de ${tf.length} prontos` : "Sua lista de mala", `data-s="lista" data-t="${i}"`), linhaS("🔔", n ? (n === 1 ? "1 aviso" : n + " avisos") : "Nenhum aviso", n ? "Toque para ver" : "", `data-s="av" data-t="${i}"`)].filter(Boolean).join(""); };
+    const comuns = (t, i) => { const n = avisosDe(t).length, tf = tarefas(t), temVoo = trajetos(t).length; return [temVoo && linhaS("🛋️", "O que posso usar", "Sala VIP, comida, massagem", `data-s="vip" data-t="${i}"`), linhaS("🧳", "O que levar", tf.length ? `${tf.filter(x => x.extra.ok).length} de ${tf.length} prontos` : "Sua lista de mala", `data-s="lista" data-t="${i}"`), M.moedas.length && (moedasLocais(t).length || trajetos(t).some(x => x.vs.some(v => !ehBR(v.para)))) && linhaS("💱", "Moedas", moedasDe(t).map(m => m.nome).join(", "), `data-s="moe" data-t="${i}"`), linhaS("🔔", n ? (n === 1 ? "1 aviso" : n + " avisos") : "Nenhum aviso", n ? "Toque para ver" : "", `data-s="av" data-t="${i}"`)].filter(Boolean).join(""); };
     const acoesS = el => el.addEventListener("click", ev => { const b = ev.target.closest("[data-s]"); if (!b) return; const t = M.trips[+b.dataset.t], a = b.dataset.s;
-      if (a === "cod") return abreQR(t, b.dataset.v === undefined ? null : M.agenda[+b.dataset.v]); if (a === "lista") return abreLista(t); if (a === "av") return abreAvisos(t);
+      if (a === "cod") return abreQR(t, b.dataset.v === undefined ? null : M.agenda[+b.dataset.v]); if (a === "lista") return abreLista(t); if (a === "moe") return abreMoedas(t); if (a === "av") return abreAvisos(t);
       if (a === "abre") { sessionStorage.setItem("via_s", t.title); return P.irPara("prox"); }
       if (a === "volta") { sessionStorage.removeItem("via_s"); return P.irPara("prox"); }
       if (a === "custo") { const c = prontoX().calc().find(x => x.t === t); P.janela("💰 " + t.nome, c.items.filter(x => !x.fora).map(x => `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(x.item)}<span class="small muted" style="display:block">${P.esc([x.emp, x.status].filter(Boolean).join(" · "))}</span></span><b>${x.vR !== null ? P.brl(x.vR, 2) : x.receber ? "a receber " + P.brl(x.receber, 2) : "sem valor"}</b></div>`).join("") + `<div class="itv lin" style="justify-content:space-between"><b>Total</b><b>${P.brl(c.total, 2)}</b></div>`); return; }
@@ -604,19 +621,19 @@
       el.innerHTML = `<section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("estrela", "#d28e05")}Quanto custam 1.000 pontos${atualizar("custo do milheiro ponderado de todos os programas (aba Parametros_CPM_e_Compras, coluna C, e colunas F, N e O de Saldos_Pontos), a partir das compras e transferências comprovadas no Drive e no Gmail")}</h2>
           ${P.table(linhasCpm, [
             { h: "Programa", f: c => c.saldo ? "<b>Saldos</b><div class=\"muted small\">todos os programas</div>" : P.esc(c.prog) },
-            { h: "Nosso custo", n: 1, f: c => c.saldo ? `<b>${P.brl(tot, 2)}</b><div class="muted small">carteira</div><div class="muted small">${ds.length ? P.dmy(new Date(Math.max(...ds))) : "—"}</div>` : c.x ? `<b>R$ ${P.esc(c.x[1])}</b>${c.x[2] ? `<div class="muted small">${P.esc(c.x[2])}</div>` : ""}` : "—" },
+            { h: "Nosso custo (milheiro)", n: 1, f: c => c.saldo ? `<b>${P.brl(tot, 2)}</b><div class="muted small">carteira</div><div class="muted small">${ds.length ? P.dmy(new Date(Math.max(...ds))) : "—"}</div>` : c.x ? `<b>R$ ${P.esc(c.x[1])}</b>${c.x[2] ? `<div class="muted small">${P.esc(c.x[2])}</div>` : ""}` : "—" },
             { h: "Referência", n: 1, f: c => c.saldo ? `${P.brl(mercT, 2)}<div class="muted small">mercado</div>${dm.length ? `<div class="muted small">${P.dmy(new Date(Math.max(...dm)))}</div>` : ""}` : P.brl(c.base, 2) }], { rowAttr: c => c.saldo ? 'style="background:var(--surface-2)"' : "" })}
           <details class="mais"><summary>Saiba mais: como foi calculado</summary><div class="m">Milheiro = preço de 1.000 pontos. Referência = limite para decidir compra. Nosso custo = média ponderada do que as compras de fato custaram. Carteira = saldo × meu milheiro. Mercado = saldo × milheiro de mercado.${ds.length ? " Saldo mais antigo: " + P.dmy(new Date(Math.min(...ds))) + "." : ""}</div>${M.cpm.filter(c => c.hist).map(c => `<div class="m"><b>${P.esc(c.prog)}</b>: ${P.esc(c.hist)}</div>`).join("")}</details></section>
         <div class="comMenu"><details class="menuEmp" ${largo ? "open" : ""}><summary>Empresas (${grupos.length})</summary><nav aria-label="Empresas">${grupos.map((g, i) => { const r = resumo(g);
           return `<button data-emp="${i}" aria-haspopup="dialog">${badge(g.f, 28)}<span><b>${P.esc(g.f)}</b><small>${P.fmt(r.pts)} pts · ${P.brlK(r.val)}</small>${r.vence ? '<small class="down">▲ pontos vencendo</small>' : ""}${r.falta ? '<small style="color:var(--warning)">saldo a informar</small>' : ""}</span></button>`; }).join("") || '<p class="empty">Nenhum programa cadastrado.</p>'}</nav></details>
-        <div class="conteudo"><details class="card recolhe" id="todosProg"><summary><span><b>Todos os programas</b><small>${P.brl(tot, 2)} em ${Object.keys(porProg).length} programas</small>${alertas.length ? `<small class="down">▲ ${alertas.length} vencendo em 60 dias</small>` : ""}${pend.length ? `<small style="color:var(--warning)">${pend.length} ${pend.length === 1 ? "saldo" : "saldos"} a informar</small>` : ""}</span></summary><div style="display:flex;justify-content:flex-end;margin-bottom:8px">${atualizar("todos os saldos, validades, milheiros, clubes e bônus por tempo de clube (todas as abas de pontos)")}</div><div class="tiles">
+        <div class="conteudo"><details class="card recolhe" id="todosProg"><summary><span><b>Todos os programas</b><small>${P.brl(tot, 2)} em ${Object.keys(porProg).length} programas</small>${alertas.length ? `<small class="down">▲ ${alertas.length} vencendo em 60 dias</small>` : ""}${pend.length ? `<small style="color:var(--warning)">${pend.length} ${pend.length === 1 ? "saldo" : "saldos"} a informar</small>` : ""}</span></summary><div style="display:flex;justify-content:flex-end;margin-bottom:8px">${atualizar("todos os saldos, validades, milheiros, clubes e bônus por tempo de clube (todas as abas de pontos)")}</div><div class="tiles mini">
           <div class="tile"><div class="k">Vencendo em 60 dias</div><div class="v ${alertas.length ? "down" : ""}">${alertas.length}</div><div class="d">${alertas.length ? alertas.map(a => P.esc(a.prog)).join(", ") : "nenhum"}</div></div>
           ${(() => { const r = M.clubes.filter(c => c.renovD && days(c.renovD) >= 0 && days(c.renovD) <= 90); return `<div class="tile"><div class="k">Clubes renovando em 90 dias</div><div class="v ${r.some(c => days(c.renovD) <= 30) ? "down" : ""}">${r.length}</div><div class="d">${r.length ? r.map(c => P.esc(c.tit + " " + c.prog.replace(" Fidelidade", "")) + " " + P.dm(c.renovD)).join(", ") : "nenhum"}</div></div>`; })()}
           <div class="tile"><div class="k">Saldos a informar</div><div class="v">${pend.length}</div><div class="d">${velho.length ? velho.length + " com mais de 30 dias" : "demais em dia"}</div></div></div>
           <div class="duo">
             ${Object.keys(porProg).length ? '<div><h2>Onde está o valor</h2><div id="pv"></div></div>' : ""}
           </div></details>
-        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Aba "Hist_Saldos": uma linha por atualização.</p><div id="hs"></div></section></div></div><dialog class="modalEmp" aria-label="Dados da empresa"></dialog>`;
+        <section class="card"><h2 style="display:flex;align-items:center;gap:10px">${icone("mala", "#12a594")}Histórico de saldos</h2><p class="sub">Quantos pontos havia em cada mês. O mês está escrito embaixo de cada barra.</p><div id="hs"></div></section></div></div><dialog class="modalEmp" aria-label="Dados da empresa"></dialog>`;
       const dlg = el.querySelector(".modalEmp");
       el.querySelectorAll("[data-emp]").forEach(b => b.onclick = () => { const g = grupos[+b.dataset.emp], r = resumo(g);
         dlg.innerHTML = `<div class="cab">${badge(g.f)}<h2>${P.esc(g.f)}</h2><button data-fecha aria-label="Fechar">✕</button></div>
@@ -638,7 +655,7 @@
         box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${[null, ...fams].map(f => `<button class="btn small" data-fam="${f || ""}" style="display:inline-flex;align-items:center;gap:6px;${so === f ? "background:var(--accent);border-color:var(--accent);color:var(--on-accent)" : ""}">${f ? badge(f, 20) : ""}${f ? P.esc(f) : "Todos"}</button>`).join("")}</div><div id="hsg"></div>
           ${gs.some(g => g.marca[0] || g.marca[1]) ? `<p class="muted small">* ${gs.some(g => g.marca[0]) ? "Mês anterior parcial: faltava o saldo de alguma conta (" + P.esc(vis.filter(c => !c.a).map(c => c.prog.replace(" Fidelidade", "") + " " + c.tit).join(", ")) + "). " : ""}${gs.some(g => g.marca[1]) ? "Sem leitura neste mês: vale o último saldo conhecido (" + P.esc(vis.filter(c => !c.novo).map(c => c.prog.replace(" Fidelidade", "") + " " + c.tit).join(", ")) + ")." : ""}</p>` : ""}
           <p class="muted small">Último saldo conhecido no fim de cada mês. s/d = sem dado. Toque num programa para ver as contas separadas.</p>`;
-        barrasG(box.querySelector("#hsg"), gs, [{ name: nomeM(m0), color: "var(--series-1)", legenda: "var(--text-secondary)", alpha: 0.4 }, { name: nomeM(m1) + " (atual)", color: "var(--series-1)", legenda: "var(--text-primary)" }], { inicio: 1, label: "Saldos: mês anterior e mês atual" });
+        barrasG(box.querySelector("#hsg"), gs, [{ name: nomeM(m0), color: "var(--series-1)", legenda: "var(--text-secondary)", alpha: 0.4 }, { name: nomeM(m1) + " (atual)", color: "var(--series-1)", legenda: "var(--text-primary)" }], { inicio: 1, meses: [P.MES[m0 % 12], P.MES[m1 % 12]], label: "Saldos: mês anterior e mês atual" });
         box.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { so = b.dataset.fam || null; desenha(); });
       };
       desenha();
@@ -825,7 +842,7 @@
           return `<details class="card tripc" data-trip="${P.esc(t.title)}" ${abertas.has(t.title) ? "open" : ""}><summary>${capaV(t)}
               <span class="res"><b>${P.esc(t.nome)}</b><span class="small muted">${P.MES[t.m]}/${t.y}${dd !== null && dd >= 0 ? ` · ${dd === 0 ? "é hoje" : dd === 1 ? "falta 1 dia" : "faltam " + dd + " dias"}` : ""}</span></span>
               <span class="tot"><b>${P.brl(total, 2)}</b><span class="small muted">${ptsN || semPreco ? "dinheiro + pontos" : "tudo em dinheiro"}</span></span></summary>
-            <div class="dentro"><div class="filters">${btn("cal", "📅 Calendário")}${btn("vip", "⭐ Benefícios VIP")}${btn("lista", "🧳 Lista" + (xs => xs.length ? ` (${xs.filter(x => x.extra.ok).length}/${xs.length})` : "")(tarefas(t)))}${btn("docs", "📎 Reservas")}${btn("div", "🤝 Divisão")}${btn("gasto", "＋ Gasto")}${btn("hide", "Ocultar")}</div>
+            <div class="dentro"><div class="filters">${btn("cal", "📅 Calendário")}${btn("vip", "⭐ Benefícios VIP")}${btn("lista", "🧳 Lista" + (xs => xs.length ? ` (${xs.filter(x => x.extra.ok).length}/${xs.length})` : "")(tarefas(t)))}${btn("docs", "📎 Reservas")}${btn("div", "🤝 Divisão")}${btn("moe", "💱 Moedas")}${btn("gasto", "＋ Gasto")}${btn("hide", "Ocultar")}</div>
             ${noitesSem(t).map(n => `<div class="aviso small">🛏️ Sem hotel: ${P.esc(noiteTxt(n))}</div>`).join("")}${docsV(t).length ? `<details class="mais"><summary>🛂 Passaporte e visto: ${docsV(t).length} a conferir</summary>${docsV(t).map(x => `<div class="aviso small" ${x.n === "bad" ? 'style="border-color:var(--critical)"' : ""}>${P.esc(x.s)}</div>`).join("")}${btn("pass", "Cadastrar validade")}</details>` : ""}
             ${(ps => ps.length ? `<div class="roteiro"><b>📥 Aguardando ir para a planilha</b>${ps.map(o => `<div class="lin small" style="justify-content:space-between;margin-top:6px"><span>${P.esc(o.desc)}${o.pts ? ` · ${P.fmt(o.pts)} pts` : ""}</span><b>${o.valor !== null ? P.brl(o.valor, 2) : "sem valor"}</b></div>`).join("")}<p class="small muted" style="margin:6px 0 0">Ainda fora do total da viagem.</p></div>` : "")(pendV("gasto", t))}
             <p class="small muted" style="margin:0 0 6px">${ptsN ? `${P.brl(total - ptsR, 2)} em dinheiro + ${P.fmt(ptsN)} pts (${P.brl(ptsR, 2)} pelo milheiro lançado na planilha)` : semPreco ? "há pontos sem milheiro cadastrado" : "tudo em dinheiro"}${corte ? ` · ${P.brl(corte)} fora do plano` : ""}${receber.length ? ` · <span class="pill warn">${P.brl(receber.reduce((a, x) => a + (x.receber || 0), 0))} a receber</span>` : ""}${zer.length ? ` · <span class="pill warn">${zer.length} sem valor</span>` : ""}</p>
@@ -962,6 +979,7 @@
         const a = b.dataset.a, dlg = el.querySelector("dialog");
         if (a === "cal") return calViagem(dlg, t);
         if (a === "vip") return vip(dlg, t);
+        if (a === "moe") return abreMoedas(t);
         if (a === "lista") return abreLista(t);
         if (a === "docs") return abreLinks(t);
         if (a === "div") return abreDiv(t);
