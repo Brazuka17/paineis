@@ -10,6 +10,7 @@ window.PAINEIS_CONFIG = {
     mercado:    "1EYqb83X3MFde2miJpx3nDEQUoBBpeI6_B2OVByC9iDY",   // Radar de Mercado - Pablo Spyer
     passagens:  "1XQGmNMrm0NPdVwfaPTR5IAHDFw4dKZsGm_zEZ9pBD0U",   // Base Histórica de Passagens — Saindo de SP
     orlando:    "1fb39KERGrhmW0jtI4rZWWLjxYaLGkxmJbBsYHeN8rXw",   // Ingressos Orlando 2027
-    planejamento: "1choYIen8w2CNU1GE9UGV4RksM2aO6-8CtOV80VJyjto"  // Planejamento de Viagem
+    planejamento: "1choYIen8w2CNU1GE9UGV4RksM2aO6-8CtOV80VJyjto",  // Planejamento de Viagem
+    familia:      "1catQzx9ZGkeAvlJtVEQdbeLNxP8LWgOBzyEED784_vM"   // Viagens de quem não tem acesso às planilhas principais
   }
 };

@@ -243,11 +243,14 @@
   const menu = async () => {
     const pode = await T.podeTravar(), n = C.espera().filter(o => TIPOS.some(t => t[0] === o.tipo)).length;
     const d = P.janela("Menu", `<h3 class="catv">Aparência</h3><div class="filters" role="group" aria-label="Aparência">${[["auto", "Igual ao celular"], ["claro", "Claro"], ["escuro", "Escuro"]].map(m => `<button data-m="${m[0]}" aria-pressed="${T.modo() === m[0]}" class="chip">${m[1]}</button>`).join("")}</div>
-      <h3 class="catv">Entradas do app</h3><button data-cx>📥 Ver entradas${n ? ` (${n} aguardando)` : ""}</button>
+      ${P.modoUso ? `<h3 class="catv">Como quer usar</h3><div class="filters" role="group" aria-label="Como quer usar">${[["simples", "🙂 Simples"], ["completo", "🚀 Completo"]].map(m => `<button data-us="${m[0]}" aria-pressed="${P.modoUso.at() === m[0]}" class="chip">${m[1]}</button>`).join("")}</div>` : ""}
+      ${document.documentElement.dataset.mod === "viagens" && !P.familia ? `<h3 class="catv">Assistentes</h3>${P.aiLinks()}` : ""}
+      <h3 class="catv" data-ent>Entradas do app</h3><button data-cx>📥 Ver entradas${n ? ` (${n} aguardando)` : ""}</button>
       <h3 class="catv">Bloqueio por digital</h3>${T.temTrava() ? '<button data-tr="0">Desligar bloqueio</button>' : pode ? '<button data-tr="1">🔒 Ligar neste aparelho</button>' : '<p class="small muted">Este aparelho ou navegador não oferece digital, rosto ou PIN para o app.</p>'}<p class="small muted" data-tm role="status">Esconde a tela ao abrir o app e depois de 2 minutos fora dele. Não cifra os dados nem substitui o bloqueio do celular.</p>
       <h3 class="catv">Conta</h3><button data-sair>Sair e apagar os dados deste aparelho</button>`);
     d.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { T.usar(b.dataset.m); d.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
     d.querySelector("[data-cx]").onclick = P.verCaixa;
+    d.querySelectorAll("[data-us]").forEach(b => b.onclick = () => { d.close(); P.modoUso.usa(b.dataset.us); });
     const tr = d.querySelector("[data-tr]"); if (tr) tr.onclick = async () => { const m = d.querySelector("[data-tm]"); try { tr.dataset.tr === "1" ? await T.ligaTrava() : await T.desligaTrava(); m.textContent = tr.dataset.tr === "1" ? "Bloqueio ligado neste aparelho." : "Bloqueio desligado."; tr.hidden = true; } catch (e) { m.textContent = "Não foi confirmado, nada mudou."; } };
     d.querySelector("[data-sair]").onclick = () => { const k = C.fila().length; if (confirm((k ? `ATENÇÃO: ${k} ${k === 1 ? "entrada ainda não foi enviada e será perdida" : "entradas ainda não foram enviadas e serão perdidas"}. ` : "") + "Sair da conta Google e apagar os dados guardados neste aparelho?")) P.logout(); };
   };
