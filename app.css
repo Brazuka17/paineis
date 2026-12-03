@@ -6,6 +6,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--surface-0); color: var(--text-primary); }
 body { padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
+.ic3 { filter: drop-shadow(0 1px 1px #0006); flex: none; }
 a { color: var(--accent); }
 main { max-width: 980px; margin: 0 auto; padding: 0 14px; }
 

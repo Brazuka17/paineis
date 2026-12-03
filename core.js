@@ -338,7 +338,7 @@
     const CACHE = "paineis_cache_" + mod.id;
     document.body.innerHTML = `
       <header class="top"><div class="bar">
-        <a href="../" aria-label="Todos os painéis"><img src="../icons/${mod.id}-192.png" alt=""></a>
+        <a href="../" aria-label="Todos os painéis"><img src="../icons/${mod.icone || mod.id}-192.png" alt=""></a>
         <h1>${P.esc(mod.title)}<span class="meta" id="meta">—</span></h1>
         <button class="icon" id="btnBusca" aria-label="Buscar">🔍</button>
         ${mod.id === "mercado" ? "" : '<button class="icon" id="btnOlho">👁</button>'}
