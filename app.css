@@ -264,3 +264,5 @@ html, body { overscroll-behavior-y: none; } body > :not(dialog) { touch-action: 
 .passos { list-style: none; margin: 10px 0 0; padding: 0; counter-reset: p; } .passos > li { counter-increment: p; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
 .passos > li::before { content: counter(p); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--accent); color: var(--on-accent); }
 .est h4 { margin: 14px 0 4px; font-size: 14px; } .est h4:first-child { margin-top: 4px; } .est .itv .lin { flex-wrap: wrap; } .est .itv .lin > b { white-space: normal; }
+/* v68: viagens já marcadas no calendário das ofertas */
+.ocq { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-left: 4px solid #b45309; border-radius: 12px; background: var(--surface-1); } .ocq .itv { margin-top: 6px; }
