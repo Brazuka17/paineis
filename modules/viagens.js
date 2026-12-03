@@ -1207,13 +1207,13 @@
         Object.entries(agrupa(tjs, x => x.quem)).forEach(([q, xs]) => { const i = xs.find(x => /ida/i.test(x.sent)), v = xs.find(x => /volta/i.test(x.sent)); if (!i || !v) return; const a = i.vs[0].de, b = v.vs[v.vs.length - 1].para; if (a !== b) add(q, `🚗 Aeroportos diferentes: vai por ${a} e volta por ${b}. Cuidado com o carro no estacionamento${temEst ? " reservado" : ""}.`); });
         return Object.entries(out).map(([s, q]) => ({ s, q: [...q] })); };
       const calAb = {};
-      const calViagem = (dlg, t) => {
+      const calViagem = (dlg, t) => { if (!dlg.open) delete calAb[t.title]; // ao abrir, tudo recolhido; ao redesenhar, fica como a pessoa deixou
         const ev = M.agenda.filter(v => v.tk === norm(t.title) && v.ini), tjs = trajetos(t);
         if (!ev.length) { dlg.innerHTML = cab("📅 " + P.esc(t.nome)) + '<p class="empty">Sem datas cadastradas. Peça ao Claude para preencher a aba "Agenda_Viagens" da Base Histórica.</p>'; dlg.showModal(); return; }
         const i0 = dia0(new Date(Math.min(...ev.map(v => v.ini)))), f0 = dia0(new Date(Math.max(...ev.map(v => v.fim || v.ini)))), dv = s => new Set(tjs.filter(x => s.test(x.sent)).flatMap(x => x.vs.flatMap(v => [v.ini, v.fim].filter(Boolean).map(ymd)))), ida = dv(/ida/i), vol = dv(/volta/i);
         const ms = []; for (let m = new Date(i0.getFullYear(), i0.getMonth(), 1); m <= f0 && ms.length < 12; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) ms.push(m);
         const al = alertasVoo(t), nq = new Set(tjs.map(x => x.quem)).size;
-        const ab = calAb[t.title] = calAb[t.title] || new Set(["pp"]), sec = (k, ic, ti, s, corpo) => `<details class="sec" data-k="${k}" ${ab.has(k) ? "open" : ""}><summary>${ic}<span class="res"><b>${ti}</b><span class="small muted">${s}</span></span></summary><div class="cx">${corpo}</div></details>`, emo = e => `<span class="ic" aria-hidden="true">${e}</span>`;
+        const ab = calAb[t.title] = calAb[t.title] || new Set(), sec = (k, ic, ti, s, corpo) => `<details class="sec" data-k="${k}" ${ab.has(k) ? "open" : ""}><summary>${ic}<span class="res"><b>${ti}</b><span class="small muted">${s}</span></span></summary><div class="cx">${corpo}</div></details>`, emo = e => `<span class="ic" aria-hidden="true">${e}</span>`;
         const meses = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">${ms.map(m => { const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); let c = "<span></span>".repeat(m.getDay());
           for (let d = 1; d <= n; d++) { const x = new Date(m.getFullYear(), m.getMonth(), d), k = ymd(x), bg = ida.has(k) ? "#0d74ce" : vol.has(k) ? "#b45309" : x >= i0 && x <= f0 ? "color-mix(in srgb, var(--accent) 28%, transparent)" : ""; c += `<span class="dc" style="${bg ? `background:${bg};color:${ida.has(k) || vol.has(k) ? "#fff" : "inherit"};font-weight:700` : "opacity:.5"}">${d}</span>`; }
           return `<div><b class="small">${P.MES[m.getMonth()]}/${m.getFullYear()}</b><div class="gcal small muted">${[..."DSTQQSS"].map(x => `<span>${x}</span>`).join("")}</div><div class="gcal">${c}</div></div>`; }).join("")}</div>
