@@ -253,3 +253,6 @@ nav.baixo button, [data-uso="simples"] nav.baixo button, [data-uso="simples"] na
 .saidaAv { position: fixed; left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 9; max-width: 420px; margin: auto; padding: 14px 16px; border-radius: 14px; background: var(--text-primary); color: var(--surface-1); text-align: center; font-size: 16px; }
 .simnao { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } .simnao button { min-height: 52px; font-size: 16px; }
 .tripc .ecm { display: block; font-size: 12px; } [data-uso="simples"] .tripc .ecm { font-size: 16px; }
+/* v64: Turistando */
+.turl { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; } .turl > label { display: flex; align-items: center; justify-content: center; min-height: 64px; cursor: pointer; } .turl > label input { width: 26px; height: 26px; min-height: 0; margin: 0; } .turl > details.sec { margin: 5px 0; } .turl.sim > details.sec { border-color: var(--accent); } .turl .feito { text-decoration: line-through; opacity: .7; } .turl select { max-width: 100%; }
+.heroi .acoes:not(.q4) > :nth-child(3n+1):last-child { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 52px; } .heroi .acoes:not(.q4) > :nth-child(3n+2):last-child { grid-column: span 2; }
