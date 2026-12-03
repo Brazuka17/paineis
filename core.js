@@ -432,17 +432,17 @@
   };
 
   /* Abas internas simples */
-  // tabs: {id, label, ic, curto?, render}. No celular as 4 primeiras ficam embaixo e o resto em "Mais"
+  // tabs: {id, label, ic, curto?, em?, render}. Com "em", a tela não vai ao menu: abre por dentro da tela indicada. No celular as 4 primeiras ficam embaixo e o resto em "Mais"
   P.tabs = function (root, tabs, key) {
     const h = (location.hash.match(/^#tab=([\w-]+)/) || [])[1], saved = tabs.find(t => t.id === h) ? h : sessionStorage.getItem("tab_" + key);
     if (h) history.replaceState(null, "", location.pathname);
     let cur = tabs.find(t => t.id === saved) ? saved : tabs[0].id;
-    const cabe = tabs.length > 5 ? 4 : 5, resto = tabs.slice(cabe);
-    root.innerHTML = `<nav class="tabs" aria-label="Telas">${tabs.map(t => `<button data-t="${t.id}">${P.esc(t.label)}</button>`).join("")}</nav><div id="tabBody"></div><nav class="baixo" aria-label="Telas">${tabs.slice(0, cabe).map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.curto || t.label)}</button>`).join("")}${resto.length ? '<button data-resto aria-haspopup="dialog"><span aria-hidden="true">☰</span>Mais</button>' : ""}</nav>`;
+    const menu = tabs.filter(t => !t.em), cabe = menu.length > 5 ? 4 : 5, resto = menu.slice(cabe);
+    root.innerHTML = `<nav class="tabs" aria-label="Telas">${menu.map(t => `<button data-t="${t.id}">${P.esc(t.label)}</button>`).join("")}</nav><div id="tabBody"></div><nav class="baixo" aria-label="Telas">${menu.slice(0, cabe).map(t => `<button data-t="${t.id}"><span aria-hidden="true">${t.ic || "•"}</span>${P.esc(t.curto || t.label)}</button>`).join("")}${resto.length ? '<button data-resto aria-haspopup="dialog"><span aria-hidden="true">☰</span>Mais</button>' : ""}</nav>`;
     const body = root.querySelector("#tabBody"), mais = root.querySelector("[data-resto]");
     const go = (id) => {
       cur = id; sessionStorage.setItem("tab_" + key, id);
-      root.querySelectorAll("nav button[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === id));
+      root.querySelectorAll("nav button[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === (tabs.find(t => t.id === id).em || id)));
       if (mais) mais.setAttribute("aria-pressed", resto.some(t => t.id === id));
       const novo = body.cloneNode(false); // começa limpo: sem ouvintes da tela anterior
       root.querySelector("#tabBody").replaceWith(novo); tabs.find(t => t.id === id).render(novo);
