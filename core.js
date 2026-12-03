@@ -59,7 +59,8 @@
     const t = P.getToken();
     if (t && window.google && google.accounts) { try { google.accounts.oauth2.revoke(t, () => {}); } catch (e) {} }
     try {
-      Object.keys(localStorage).filter(k => k.startsWith("paineis_")).forEach(k => localStorage.removeItem(k));
+      Object.keys(localStorage).filter(k => k.startsWith("paineis_") || k === "via_qr").forEach(k => localStorage.removeItem(k));
+      indexedDB.deleteDatabase("paineis_docs"); // documentos guardados no aparelho
     } catch (e) {}
     location.reload();
   };
