@@ -263,17 +263,125 @@
     "África": "CMN RAK JNB CPT LOS CAI",
     "Ásia e Oriente Médio": "DOH DXB PEK NRT TYO ICN DEL MLE IST",
     "Oceania": "SYD AKL",
-    "Brasil": "REC CNF CWB SDU FLN VIX GIG RIO FOR POA SSA MCZ UDI BSB NAT CXJ NVT BPS AJU JPA IGU CGR GYN RAO JJD PFB CLV CMG JDO XAP MGF JOI CAC FEN PNZ BYO CGB PPB SJP JDF IOS SLZ CFB BHZ MAO PVH PMW LDB IZA GRU CGH VCP SAO BEL"
+    "Brasil": "REC CNF CWB SDU FLN VIX GIG RIO FOR POA SSA MCZ UDI BSB NAT CXJ NVT BPS AJU JPA IGU CGR GYN RAO JJD PFB CLV CMG JDO XAP MGF JOI CAC FEN PNZ BYO CGB PPB SJP JDF IOS SLZ CFB BHZ MAO PVH PMW LDB IZA GRU CGH VCP SAO BEL THE IMP CPV VDC BVB MCP RBR STM MAB TBT MOC UBA IPN BAU URG PET BGX"
   };
   const REGBR = {
-    "Sudeste": "GRU CGH VCP SAO GIG SDU RIO CFB CNF BHZ UDI IZA JDF VIX RAO SJP PPB",
-    "Sul": "LDB CWB FLN POA NVT CXJ IGU PFB XAP MGF JOI CAC",
-    "Nordeste": "REC SSA FOR MCZ NAT BPS AJU JPA JJD FEN PNZ IOS SLZ JDO",
+    "Sudeste": "GRU CGH VCP SAO GIG SDU RIO CFB CNF BHZ UDI IZA JDF VIX RAO SJP PPB MOC UBA IPN BAU",
+    "Sul": "LDB CWB FLN POA NVT CXJ IGU PFB XAP MGF JOI CAC URG PET BGX",
+    "Nordeste": "REC SSA FOR MCZ NAT BPS AJU JPA JJD FEN PNZ IOS SLZ JDO THE IMP CPV VDC",
     "Centro-Oeste": "BSB CGR GYN CLV CMG BYO CGB",
-    "Norte": "MAO PVH PMW BEL"
+    "Norte": "MAO PVH PMW BEL BVB MCP RBR STM MAB TBT"
   }, regioesBR = t => { const c = codigos(t), r = Object.keys(REGBR).filter(k => c.some(x => REGBR[k].split(" ").includes(x))); return r.length ? r : ["Outros"]; };
   const REGDE = {}; Object.entries(REG).forEach(([r, s]) => s.split(" ").forEach(c => REGDE[c] = r));
   const codigos = t => [...new Set((String(t || "").replace(/\bLON\b(?=.*(Interior|Londrina))/i, "LDB").match(/\b[A-Z]{3}\b/g) || []).filter(c => REGDE[c]))];
+  /* Moedas por lugar. Linha: nome | moedas prováveis | aeroportos | nomes (sem acento). Fronteiras somam a moeda do vizinho */
+  const linhasL = s => s.trim().split("\n").map(l => { const [n, m, a, p] = l.trim().split("|"); return { n, m: m.split(" "), a: (a || "").split(" ").filter(Boolean), p: (p || "").split(",").filter(Boolean) }; });
+  const FRONT = linhasL(`
+    Foz do Iguaçu e vizinhos|BRL PYG ARS USD|IGU IGR AGT|foz,iguacu,puerto iguazu,ciudad del este
+    Corumbá e Bolívia|BRL BOB|CMG|corumba
+    Ponta Porã e Paraguai|BRL PYG USD||ponta pora,pedro juan caballero
+    Guaíra e Paraguai|BRL PYG USD||guaira,salto del guaira
+    Fronteira com o Uruguai|BRL UYU USD||chui,livramento,santana do livramento,rivera,jaguarao,quarai
+    Fronteira do RS com a Argentina|BRL ARS|URG|uruguaiana,sao borja,dionisio cerqueira
+    Tabatinga, Colômbia e Peru|BRL COP PEN|TBT|tabatinga
+    Acre e Rondônia com a Bolívia|BRL BOB||guajara mirim,brasileia,epitaciolandia
+    Oiapoque e Guiana Francesa|BRL EUR||oiapoque
+    Patagônia (Argentina e Chile)|ARS CLP USD|USH FTE PUQ PNT|ushuaia,calafate,punta arenas,torres del paine,puerto natales,patagonia
+    Bariloche e lagos chilenos|ARS CLP USD|BRC PMC|bariloche,puerto varas,puerto montt
+    Atacama e Uyuni|CLP BOB USD|CJC|atacama,uyuni
+    Titicaca (Peru e Bolívia)|PEN BOB USD||puno,titicaca
+    Buenos Aires e Colônia|ARS UYU USD|EZE AEP BUE|buenos aires,colonia do sacramento
+    Niágara|CAD USD|BUF|niagara
+    San Diego e Tijuana|USD MXN|TIJ|san diego,tijuana
+    Copenhague e Malmö|DKK SEK|CPH|copenhague,malmo
+    Hong Kong e China|HKD CNY|HKG|hong kong,macau
+    Singapura e Malásia|SGD MYR|SIN|singapura`);
+  const LUGS = linhasL(`
+    Estados Unidos|USD|MCO MIA FLL TPA ATL JFK EWR LGA NYC LAX LAS SFO DFW IAH ORD CHI BOS WAS IAD DCA HNL SEA DEN PHL MSY CLT DTW MSP SLC PHX AUS BNA RSW SJU|eua,estados unidos,orlando,disney,miami,nova york,new york,las vegas,los angeles,chicago,boston,washington,havai,california,florida,texas,san francisco,porto rico
+    Canadá|CAD|YYZ YUL YVR YOW YYC YQB YHZ|canada,toronto,montreal,vancouver,quebec,banff
+    México|MXN USD|MEX CUN SJD GDL TQO PVR CZM MTY|mexico,cancun,playa del carmen,tulum,los cabos,cozumel
+    Costa Rica|CRC USD|SJO LIR|costa rica
+    Panamá|USD|PTY|panama
+    Guatemala|GTQ USD|GUA|guatemala
+    República Dominicana|DOP USD|PUJ SDQ|punta cana,republica dominicana,santo domingo
+    Jamaica|JMD USD|MBJ KIN|jamaica,montego bay
+    Bahamas|BSD USD|NAS|bahamas,nassau
+    Barbados|BBD USD|BGI|barbados
+    Aruba|AWG USD|AUA|aruba
+    Curaçao|XCG USD|CUR|curacao
+    Saint Martin|XCG EUR USD|SXM|saint martin,st martin,sint maarten,st maarten
+    Cuba|EUR USD|HAV VRA|cuba,havana,varadero
+    Argentina|ARS USD|EZE AEP BUE BRC MDZ USH FTE COR SLA IGR ROS NQN|argentina,buenos aires,bariloche,mendoza,ushuaia,calafate
+    Bolívia|BOB USD|LPB VVI CBB SRE|bolivia,uyuni,santa cruz de la sierra
+    Chile|CLP USD|SCL CJC PMC PUQ IPC PNT|chile,santiago,atacama,valparaiso,vina del mar,ilha de pascoa,torres del paine
+    Colômbia|COP USD|BOG CTG MDE ADZ CLO SMR|colombia,bogota,cartagena,medellin,san andres
+    Equador|USD|UIO GYE GPS|equador,quito,guayaquil,galapagos
+    Paraguai|PYG USD BRL|ASU AGT|paraguai,assuncao,ciudad del este
+    Peru|PEN USD|LIM CUZ AQP|peru,lima,cusco,machu picchu
+    Uruguai|UYU USD BRL|MVD PDP|uruguai,montevideu,punta del este,colonia do sacramento
+    Portugal|EUR|LIS OPO FNC PDL FAO|portugal,lisboa,algarve,ilha da madeira,acores
+    Espanha|EUR|MAD BCN IBZ AGP SVQ PMI VLC TFS TFN LPA BIO SCQ|espanha,madri,barcelona,ibiza,sevilha,malaga,maiorca,santiago de compostela
+    França|EUR|CDG ORY PAR NCE LYS MRS TLS BOD|franca,paris,nice,marselha
+    Itália|EUR|FCO ROM MXP LIN MIL VCE NAP FLR BLQ PSA CTA PMO TRN|italia,roma,milao,florenca,napoles,sicilia,toscana
+    Alemanha|EUR|FRA BER MUC HAM DUS CGN STR|alemanha,frankfurt,berlim,munique
+    Países Baixos|EUR|AMS|holanda,paises baixos,amsterda
+    Bélgica|EUR|BRU|belgica,bruxelas,bruges
+    Áustria|EUR|VIE SZG INN|austria,viena,salzburgo
+    Irlanda|EUR|DUB|irlanda,dublin
+    Grécia|EUR|ATH JTR JMK HER|grecia,atenas,santorini,mykonos
+    Finlândia|EUR|HEL RVN|finlandia,helsinque,laponia
+    Luxemburgo|EUR|LUX|luxemburgo
+    Croácia|EUR|SPU ZAG DBV|croacia,dubrovnik,zagreb
+    Malta|EUR|MLA|ilha de malta
+    Eslovênia|EUR|LJU|eslovenia,liubliana
+    Eslováquia|EUR|BTS|eslovaquia,bratislava
+    Bálticos|EUR|TLL RIX VNO|estonia,letonia,lituania
+    Chipre|EUR|LCA PFO|chipre
+    Bulgária|EUR|SOF|bulgaria,sofia
+    Reino Unido|GBP|LHR LGW STN LTN LON EDI MAN GLA|inglaterra,londres,escocia,edimburgo,reino unido,manchester
+    Suíça|CHF EUR|ZRH GVA BSL|suica,zurique,genebra
+    Dinamarca|DKK|CPH|dinamarca,copenhague
+    Suécia|SEK|ARN GOT|suecia,estocolmo
+    Noruega|NOK|OSL BGO TOS|noruega,oslo,tromso,bergen
+    Islândia|ISK|KEF|islandia,reykjavik
+    República Tcheca|CZK EUR|PRG|tcheca,tchequia,praga
+    Polônia|PLN|WAW KRK|polonia,varsovia,cracovia
+    Hungria|HUF EUR|BUD|hungria,budapeste
+    Romênia|RON|OTP|romenia,bucareste
+    Turquia|TRY EUR|IST SAW AYT ASR|turquia,istambul,capadocia,antalya
+    Marrocos|MAD EUR|CMN RAK FEZ TNG|marrocos,casablanca,marrakech
+    Egito|EGP USD|CAI HRG SSH|egito,cairo
+    África do Sul|ZAR|JNB CPT|africa do sul,joanesburgo,cidade do cabo
+    Nigéria|NGN|LOS ABV|nigeria
+    Quênia|KES USD|NBO|quenia,nairobi
+    Tanzânia|TZS USD|DAR ZNZ JRO|tanzania,zanzibar,serengeti
+    Ilhas Maurício|MUR|MRU|mauricio ilhas,ilhas mauricio
+    Emirados Árabes|AED|DXB AUH DWC|emirados,dubai,abu dhabi
+    Catar|QAR|DOH|catar,qatar,doha
+    Arábia Saudita|SAR|RUH JED|arabia saudita,riade
+    Jordânia|JOD|AMM|jordania,petra jordania
+    Israel|ILS|TLV|israel,jerusalem,tel aviv
+    Índia|INR|DEL BOM|india,nova delhi,mumbai
+    China|CNY|PEK PKX PVG CAN|china,pequim,xangai
+    Hong Kong|HKD|HKG|hong kong
+    Taiwan|TWD|TPE|taiwan,taipei
+    Coreia do Sul|KRW|ICN GMP|coreia,seul
+    Japão|JPY|NRT HND TYO KIX|japao,toquio,osaka,kyoto
+    Tailândia|THB|BKK HKT CNX|tailandia,bangkok,phuket
+    Singapura|SGD|SIN|singapura
+    Indonésia|IDR|DPS CGK|indonesia,bali
+    Malásia|MYR|KUL|malasia,kuala lumpur
+    Vietnã|VND|SGN HAN DAD|vietna,hanoi
+    Filipinas|PHP|MNL CEB|filipinas,manila
+    Maldivas|MVR USD|MLE|maldivas
+    Sri Lanka|LKR USD|CMB|sri lanka
+    Austrália|AUD|SYD MEL BNE PER|australia,sydney,melbourne
+    Nova Zelândia|NZD|AKL ZQN CHC|nova zelandia,auckland,queenstown
+    Polinésia Francesa|XPF EUR|PPT|polinesia,bora bora,taiti`);
+  const APS_L = new Set(FRONT.concat(LUGS).flatMap(x => x.a)), codsDe = xs => [...new Set(xs.flatMap(x => x.m))];
+  const lugares = (txt, aps) => { const n = " " + norm(txt) + " ", ok = x => x.a.some(c => aps.includes(c)) || x.p.some(p => n.includes(" " + p + " ")), f = FRONT.filter(ok), p = LUGS.filter(ok); return { f, p, cods: codsDe(f.concat(p)) }; };
+  // Texto do alerta: vale o código do aeroporto; sem código, vale o nome
+  const lugarA = s => { const t = String(s || "").replace(/\bLON\b(?=.*(Interior|Londrina))/i, ""), todos = t.match(/\b[A-Z]{3}\b/g) || [], aps = todos.filter(c => APS_L.has(c)); return aps.length || todos.some(c => REGDE[c] === "Brasil") ? lugares("", aps) : lugares(t, []); };
   const destK = t => codigos(t).sort().join("/") || String(t || "").trim();
   const regiao = t => { const rs = [...new Set(codigos(t).map(c => REGDE[c]))]; return !rs.length ? "Outros" : rs.length === 1 ? rs[0] : rs.find(r => r !== "Brasil"); };
   const exec = a => /executiva|primeira/i.test(a.cab || "");
@@ -342,7 +450,9 @@
     const cambio = d => M.fx.filter(x => x.d <= d && d - x.d <= 7 * 86400000).pop() || null;
     const viagemN = t => t.title.replace(/\s*_\s*(?=\d)/, " "), nomesV = M.trips.map(t => ({ n: viagemN(t), aba: t.title })).concat(M.feitas.slice().sort((a, b) => b.ano * 12 + b.mes - a.ano * 12 - a.mes).map(v => ({ n: v.viagem }))).filter((v, i, a) => a.findIndex(x => x.n === v.n) === i);
     const PESS = [...new Set(M.cartoes.map(c => c.pessoa).concat("Rafa", "Tati", "Davi", "Vini"))].filter(Boolean), quemVai = t => { const s = M.agenda.filter(v => v.tk === norm(t.title)).map(v => v.quem).join(" "); return /fam[íi]lia/i.test(s) && !/rafa|tati|vini/i.test(s) ? ["Rafa", "Tati", "Davi"] : PESS.filter(p => new RegExp("(^|[^\\p{L}])" + p + "($|[^\\p{L}])", "u").test(s)); };
-    const ehIntl = t => trajetos(t).some(x => x.intl) || /orlando|cura[çc]ao|eua|europa|internac|disney|chile|argentin|portugal/i.test(t.nome);
+    const apsDe = t => [...new Set(trajetos(t).filter(x => !/volta/i.test(x.sent)).flatMap(x => x.vs.filter((v, i) => !x.vs[i + 1] || x.vs[i + 1].ini - (v.fim || v.ini) > 864e5).map(v => v.para)))], lugT = new Map();
+    const lugar = t => { if (t.lug) return t.lug; if (!lugT.has(t)) lugT.set(t, lugares(t.nome, apsDe(t))); return lugT.get(t); };
+    const ehIntl = t => trajetos(t).some(x => x.intl) || lugar(t).p.length > 0 || /europa|internac|exterior/i.test(t.nome);
     const inicioV = t => { const xs = M.agenda.filter(v => v.tk === norm(t.title) && v.ini).map(v => +v.ini); return xs.length ? new Date(Math.min(...xs)) : null; }, fimV = t => { const xs = M.agenda.filter(v => v.tk === norm(t.title) && (v.fim || v.ini)).map(v => +(v.fim || v.ini)); return xs.length ? new Date(Math.max(...xs)) : null; };
     const CX = P.caixa, pendV = (tipo, t) => CX.espera(tipo).filter(o => o.extra.aba === t.title || norm(o.viagem) === norm(viagemN(t)));
     gravaLS("paineis_opts", { viagens: nomesV, pess: PESS, carts: [...new Set(M.anuid.map(a => a.nome).concat(M.cartoes.map(c => c.cartao)))], aps: [...new Set(M.benef.flatMap(b => b.aps).concat(M.agenda.flatMap(v => [v.de, v.para])))].filter(a => /^[A-Z]{3}$/.test(a)).sort(), bens: [...new Set(M.benef.map(b => b.nome))], progs: [...new Set(M.saldos.map(s => famDe(s.prog)).filter(f => f !== "Outros"))].map(n => ({ n, cpm: cpmFam(n) })), fx: M.fx.slice(-200).map(x => [ymd(x.d), x.v]),
@@ -428,9 +538,9 @@
       go();
     };
     /* Moedas: dólar e euro sempre, mais as do destino e dos vizinhos */
-    const moedasLocais = t => { const n = " " + norm(t.nome) + " "; return M.moedas.filter(m => !m.todas && m.em.some(x => n.includes(" " + x + " "))); }, moedasDe = t => moedasLocais(t).concat(M.moedas.filter(m => m.todas)),
+    const moedasLocais = t => { const n = " " + norm(t.nome) + " "; const cs = lugar(t).cods; return cs.map(c => M.moedas.find(m => m.cod === c && !m.todas)).filter(Boolean).concat(M.moedas.filter(m => !m.todas && !cs.includes(m.cod) && m.em.some(x => n.includes(" " + x + " ")))); }, moedasDe = t => { const c = lugar(t).cods, td = M.moedas.filter(m => m.todas); return moedasLocais(t).concat(td.filter(m => c.includes(m.cod)), td.filter(m => !c.includes(m.cod))); },
       cotacao = m => m.r >= 0.1 ? `1 ${m.cod} = R$ ${P.fmt(m.r, 2)}` : `R$ 1 = ${P.fmt(m.u || 1 / m.r, 2)} ${m.cod}`, linM = m => `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(m.nome)}</span><b>${P.esc(cotacao(m))}</b></div>`;
-    const abreMoedas = t => { const ms = t ? moedasDe(t) : M.moedas, lo = t ? moedasLocais(t) : [];
+    const abreMoedas = t => { const ms = t ? moedasDe(t) : M.moedas.filter(m => m.todas), lo = t ? moedasLocais(t) : [];
       const d = P.janela("💱 Moedas" + (t ? " · " + t.nome : ""), ms.length ? `<p style="margin:8px 0">${lo.length ? "Moedas que você pode usar nessa viagem e nos países vizinhos, mais dólar e euro." : "Cotações para comparar preços na viagem."}</p>
         <form class="formb"><label>Valor<input name="v" inputmode="decimal" value="100"></label><label>Em<select name="de"><option value="BRL">Real (R$)</option>${ms.map(m => `<option value="${m.cod}">${P.esc(m.nome)}</option>`).join("")}</select></label></form><div data-m aria-live="polite" style="margin-top:10px"></div>
         <p class="small muted">Cotação comercial do Google Finance, da última leitura das planilhas. Cartão e casa de câmbio cobram mais caro: confira antes de pagar.</p>${M.formas.length ? '<div class="filters"><button type="button" class="primary" data-cg>🧮 Comparar preços na calculadora</button></div>' : ""}` : '<p class="empty">Ainda sem cotações. Feche e toque em "Atualizar agora".</p>');
@@ -438,7 +548,10 @@
       const taxa = m => m.r < 0.1 && m.u ? m.u : 1 / m.r, go = () => { const v = P.din(f.elements.v.value), de = ms.find(m => m.cod === f.elements.de.value), rs = de ? v / taxa(de) : v, ok = v > 0;
         d.querySelector("[data-m]").innerHTML = `${de ? `<div class="itv lin" style="justify-content:space-between"><span>Em reais</span><b>${ok ? "R$ " + P.fmt(rs, 2) : "—"}</b></div>` : ""}${ms.filter(m => m !== de).map(m => `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(m.nome)}<span class="small muted" style="display:block">${P.esc(cotacao(m))}</span></span><b>${ok ? P.fmt(rs * taxa(m), rs * taxa(m) >= 1000 ? 0 : 2) + " " + m.cod : "—"}</b></div>`).join("")}`; };
       f.oninput = f.onchange = go; go(); };
-    const temCambio = t => !!M.moedas.length && (moedasLocais(t).length > 0 || ehIntl(t));
+    const temCambio = t => !!M.moedas.length && (lugar(t).cods.length > 0 || moedasLocais(t).length > 0 || ehIntl(t));
+    // Destino avulso (oportunidade ou país escolhido) com a mesma forma de uma viagem
+    const viagemL = (nome, lug) => ({ title: "Destino " + lug.f.concat(lug.p).map(x => x.n).join(", "), nome, lug });
+    const nomesM = lug => lug.cods.map(c => c === "BRL" ? "Real" : (M.moedas.find(m => m.cod === c) || { nome: c }).nome).join(", ");
     const cardMoedas = t => { const c = t && temCambio(t); return `<section class="card"><h2>💱 ${c ? "Câmbio para " + P.esc(t.nome) : "Moedas"}</h2>${M.moedas.length ? (c ? moedasDe(t) : M.moedas.filter(m => m.todas)).map(linM).join("") + '<div class="filters" style="margin-top:10px"><button data-moe>Converter valores</button>' + (M.formas.length ? "<button data-calc>🧮 Calculadora</button><button data-pag>🧾 Como pagar</button>" : "") + "</div>" : '<p class="empty">As cotações chegam na próxima leitura. Toque em "Atualizar agora".</p>'}</section>`; };
 
     /* Divisão de gastos, em centavos para não sobrar diferença */
@@ -505,7 +618,7 @@
     /* Como compensa pagar: compara cartão, Pix, dinheiro e cripto em reais. Taxas na aba "Formas_Pagamento"; cotações da loja só neste aparelho */
     const PG = "paineis_via_pagar", pagarEm = (el, t0) => {
       const st = { v: "100", c: "USD", off: [], f: {}, pts: false, em: "", ...lerLS(PG, {}) }, ab = new Set(), guarda = () => gravaLS(PG, st);
-      const vs = M.trips.filter(t => t === t0 || moedasLocais(t).length || trajetos(t).some(x => x.vs.some(v => !ehBR(v.para)))); let t = t0 || vs[0] || null;
+      const vs = M.trips.filter(temCambio); let t = t0 || vs[0] || null;
       const moe = c => M.moedas.find(m => m.cod === c), rs = c => c === "BRL" ? 1 : (m => m.r < 0.1 && m.u ? 1 / m.u : m.r)(moe(c)), nomeC = c => c === "BRL" ? "R$" : c, num = x => P.din(x);
       const daV = k => k + "@" + (t ? t.nome : "") + "@"; const moedasT = () => t ? moedasDe(t) : M.moedas.filter(m => m.todas);
       // Par de moedas sempre escrito com a mais forte valendo 1
@@ -628,12 +741,14 @@
       ...[...new Map(M.cartoes.map(c => [c.cartao + c.prog, c])).values()].map(c => ({ t: c.cartao, s: c.prog + " · " + c.regra, tab: "cart" })), ...M.benef.map(b => ({ t: b.nome, s: [b.tipo, b.aps.join(" "), b.onde].join(" · "), tab: "prox" })), ...M.dicas.map(d => ({ t: d.prog + ": " + d.tipo, s: d.txt, tab: "calc" })), ...M.feitas.filter(v => v.valor).slice(-500).map(v => ({ t: v.det || v.viagem, s: `${v.viagem} · ${P.brl(v.valor, 2)}`, tab: "feitas" }))]);
 
     /* Comparar preços: o mesmo produto em várias moedas, com as taxas da melhor forma de pagar. Preços só neste aparelho */
-    const PRC = "paineis_via_precos", moedasPreco = t => !t ? ["BRL", "USD"] : [...new Set([...(ehIntl(t) ? [] : ["BRL"]), ...moedasLocais(t).map(m => m.cod), trajetos(t).some(x => x.vs.some(v => REGDE[v.para] === "Europa")) ? "EUR" : "USD"])];
+    const PRC = "paineis_via_precos", moedasPreco = t => { const cs = t ? [...new Set([...lugar(t).cods, ...moedasLocais(t).map(m => m.cod)])] : []; return cs.length ? cs : t && ehIntl(t) ? ["USD"] : ["BRL", "USD"]; };
+    // Países e fronteiras citados nos alertas de passagens vêm primeiro na lista de destinos
+    const destsL = () => { const op = new Set(M.alertas.flatMap(a => { const l = lugarA(a.dest); return l.f.concat(l.p); })), td = FRONT.concat(LUGS), ord = xs => xs.sort((a, b) => a.n.localeCompare(b.n, "pt-BR")); return [["Das oportunidades", ord(td.filter(x => op.has(x)))], ["Outros destinos", ord(td.filter(x => !op.has(x)))]]; };
     const precosEm = (el, t0) => {
       const vs = M.trips.filter(temCambio); let t = t0 || vs[0] || null; const G = lerLS(PRC, {}), ab = new Set();
       const st = () => { const k = t ? t.title : "-"; return G[k] = { v: {}, mais: [], ...G[k] }; }, guarda = () => gravaLS(PRC, G);
       const moe = c => M.moedas.find(m => m.cod === c), nomeM = c => c === "BRL" ? "Real" : moe(c) ? moe(c).nome : c, simb = c => c === "BRL" ? "R$" : c, com = (c, v) => { const m = moe(c); return c === "BRL" ? v : v * (m.r < 0.1 && m.u ? 1 / m.u : m.r); };
-      const codigosM = () => [...new Set(moedasPreco(t).concat(st().mais))].filter(c => c === "BRL" || moe(c)), rs = x => "R$ " + P.fmt(x, 2);
+      const codigosM = () => { const k = [...new Set(moedasPreco(t).concat(st().mais))].filter(c => c === "BRL" || moe(c)); return k.length ? k : ["USD"]; }, rs = x => "R$ " + P.fmt(x, 2);
       const opcoes = (c, txt) => c === "BRL" ? [{ f: { nome: "Pix ou dinheiro em reais" }, c: { n: P.din(txt), pct: 0 } }] : pagarEm(null, t)(c, txt).sort((a, b) => !!a.c.est - !!b.c.est || a.c.n - b.c.n);
       const lista = () => { const S = st(), xs = codigosM().filter(c => P.din(S.v[c]) > 0).map(c => { const v = P.din(S.v[c]), o = opcoes(c, S.v[c]); return { c, v, o, m: o[0], com: com(c, v) }; }).filter(x => x.m).sort((a, b) => a.m.c.n - b.m.c.n), cx = el.querySelector("[data-res]");
         if (!xs.length) { cx.innerHTML = '<p class="empty">Digite o preço da etiqueta em cada moeda. Deixe vazio o que a loja não oferece.</p>'; return; }
@@ -648,15 +763,19 @@
           ${xs.map((x, i) => `<details class="sala" data-op="${x.c}" ${ab.has(x.c) ? "open" : ""}><summary><span class="res"><b>${i + 1}º ${P.esc(nomeM(x.c))}</b><span class="small muted">${P.esc(etq(x))} com ${P.esc(x.m.f.nome)}</span>${i ? `<span class="small muted">${rs(x.m.c.n - w.m.c.n)} a mais (${P.fmt((x.m.c.n / w.m.c.n - 1) * 100, 1)}%)</span>` : ""}</span><b style="flex:none">${ap(x)}</b></summary><div class="cx">${x.o.slice(0, 6).map(o => `<div class="itv lin" style="justify-content:space-between"><span>${P.esc(o.f.nome)}${o.c.est ? '<span class="small muted" style="display:block">sem a cotação da loja</span>' : ""}</span><b>${x.c === "BRL" ? "" : "≈ "}${rs(o.c.n)}</b></div>`).join("")}${x.c === "BRL" ? '<p class="small muted">Fora do Brasil, cartão cobrado em reais pode ter IOF e câmbio da máquina. Prefira Pix ou dinheiro.</p>' : `<div class="filters"><button type="button" class="small" data-aj="${x.c}">Ajustar taxas e cotação da loja</button></div>`}</div></details>`).join("")}`;
         cx.querySelectorAll("details.sala").forEach(d => d.ontoggle = () => d.open ? ab.add(d.dataset.op) : ab.delete(d.dataset.op));
         cx.querySelectorAll("[data-aj]").forEach(b => b.onclick = () => { gravaLS(PG, { ...lerLS(PG, {}), c: b.dataset.aj, v: st().v[b.dataset.aj] }); abrePagar(t); }); };
-      const tela = () => { const S = st(), cs = codigosM(), ad = ["BRL", ...M.moedas.filter(m => m.todas || t && moedasLocais(t).includes(m)).map(m => m.cod)].filter(c => !cs.includes(c));
+      const tela = () => { const S = st(), cs = codigosM(), ad = ["BRL", ...M.moedas.filter(m => m.todas || t && moedasLocais(t).includes(m)).map(m => m.cod)].filter(c => !cs.includes(c)), ou = M.moedas.filter(m => !cs.includes(m.cod) && !ad.includes(m.cod)), semC = moedasPreco(t).filter(c => c !== "BRL" && !moe(c)), td = FRONT.concat(LUGS), avulso = t && !vs.includes(t);
         el.innerHTML = `<p class="sub">Preço do mesmo produto em cada moeda. O app passa tudo para reais, com as taxas, e mostra o melhor.</p>
           ${!t0 && vs.length > 1 ? `<div class="filters" role="group" aria-label="Viagem">${vs.map((x, i) => `<button type="button" class="chip small" data-tv="${i}" aria-pressed="${x === t}">${cena(x)[1]} ${P.esc(x.nome)}</button>`).join("")}</div>` : ""}
+          ${!t0 ? `<label class="small" style="display:block;margin:8px 0">Outro destino<select data-dl style="display:block;width:100%;margin-top:4px"><option value="">Escolha para montar as moedas</option>${destsL().map(([g, xs]) => xs.length ? `<optgroup label="${g}">${xs.map(x => `<option value="${td.indexOf(x)}" ${avulso && t.nome === x.n ? "selected" : ""}>${P.esc(x.n)}</option>`).join("")}</optgroup>` : "").join("")}</select></label>` : ""}
+          ${t ? `<p class="small muted">Moedas prováveis em ${P.esc(t.nome)}${lugar(t).f.length ? ", com as dos vizinhos" : ""}.</p>` : ""}${t && ehIntl(t) && !lugar(t).cods.length ? '<div class="aviso small">Não reconheci o país desta viagem. Escolha a moeda em "Outra moeda".</div>' : ""}${semC.length ? `<div class="aviso small">Sem cotação agora: ${P.esc(semC.join(", "))}. Toque em "Atualizar agora".</div>` : ""}
           <form class="formb">${cs.map(c => `<label>${P.esc(nomeM(c))} (${simb(c)})<input inputmode="decimal" data-pv="${c}" value="${P.esc(S.v[c] || "")}" placeholder="0"></label>`).join("")}</form>
-          <div class="filters" style="margin:8px 0">${ad.map(c => `<button type="button" class="small" data-ad="${c}">+ ${c === "BRL" ? "Preço no Brasil (R$)" : P.esc(nomeM(c))}</button>`).join("")}<button type="button" class="small" data-lp>Limpar</button></div>
+          <div class="filters" style="margin:8px 0">${ad.map(c => `<button type="button" class="small" data-ad="${c}">+ ${c === "BRL" ? "Preço no Brasil (R$)" : P.esc(nomeM(c))}</button>`).join("")}${ou.length ? `<select data-om aria-label="Outra moeda"><option value="">+ Outra moeda</option>${ou.map(m => `<option value="${m.cod}">${P.esc(m.nome)}</option>`).join("")}</select>` : ""}<button type="button" class="small" data-lp>Limpar</button></div>
           <div data-res aria-live="polite"></div>
           <p class="small muted">≈ é estimativa: câmbio comercial da última leitura, mais spread e IOF da aba Formas de pagamento. Não inclui imposto da alfândega: se passar da cota, confira na Receita Federal antes de comprar.</p>`;
         el.querySelector("form").onsubmit = e => e.preventDefault(); el.querySelectorAll("[data-pv]").forEach(i => i.oninput = () => { st().v[i.dataset.pv] = i.value.trim(); guarda(); lista(); });
-        el.querySelectorAll("[data-tv]").forEach(b => b.onclick = () => { t = vs[+b.dataset.tv]; tela(); }); el.querySelectorAll("[data-ad]").forEach(b => b.onclick = () => { st().mais.push(b.dataset.ad); guarda(); tela(); el.querySelector(`[data-pv="${b.dataset.ad}"]`).focus(); });
+        const poe = c => { st().mais.push(c); guarda(); tela(); el.querySelector(`[data-pv="${c}"]`).focus(); }, om = el.querySelector("[data-om]"), dl = el.querySelector("[data-dl]"); if (om) om.onchange = () => om.value && poe(om.value);
+        if (dl) dl.onchange = () => { const x = td[+dl.value]; t = dl.value === "" ? vs[0] || null : viagemL(x.n, { f: FRONT.includes(x) ? [x] : [], p: LUGS.includes(x) ? [x] : [], cods: x.m }); tela(); };
+        el.querySelectorAll("[data-tv]").forEach(b => b.onclick = () => { t = vs[+b.dataset.tv]; tela(); }); el.querySelectorAll("[data-ad]").forEach(b => b.onclick = () => poe(b.dataset.ad));
         el.querySelector("[data-lp]").onclick = () => { G[t ? t.title : "-"] = { v: {}, mais: [] }; guarda(); tela(); }; lista(); };
       if (!M.formas.length || !moe("USD")) { el.innerHTML = '<p class="empty">As cotações chegam na próxima leitura. Toque em "Atualizar agora".</p>'; return; } tela(); };
     const calcGeral = (el, t) => { const sim = !!sessionStorage.getItem("via_sim") && !t;
@@ -674,7 +793,7 @@
     const prontoX = () => { if (!X.vip) proximas(document.createElement("div"), X); return X; };
     const avisosDe = t => [...noitesSem(t).map(n => "Sem hotel: " + noiteTxt(n)), ...(fam ? [] : docsV(t).map(x => x.s)), ...prontoX().calc().filter(x => x.t === t && x.items.length).flatMap(x => [...x.naoPagas.map(i => "Ainda não pago: " + i.item), ...x.adds.map(a => "Pendente: " + a.item), ...x.sug.map(g => "Ainda não há nada para: " + g.c)]), ...X.alertasVoo(t).map(a => a.s)];
     const abreAvisos = t => { const xs = avisosDe(t); P.janela("🔔 Avisos · " + t.nome, xs.map(x => `<p class="aviso">${P.esc(x)}</p>`).join("") || '<p class="empty">Nada pedindo atenção.</p>'); };
-    const comuns = (t, i) => { const n = avisosDe(t).length, tf = tarefas(t), temVoo = trajetos(t).length; return [temVoo && linhaS("🛋️", "O que posso usar", "Sala VIP, comida, massagem", `data-s="vip" data-t="${i}"`), linhaS("🧳", "O que levar", tf.length ? `${tf.filter(x => x.extra.ok).length} de ${tf.length} prontos` : "Sua lista de mala", `data-s="lista" data-t="${i}"`), M.moedas.length && (moedasLocais(t).length || trajetos(t).some(x => x.vs.some(v => !ehBR(v.para)))) && linhaS("💱", "Moedas", moedasDe(t).map(m => m.nome).join(", "), `data-s="moe" data-t="${i}"`), M.formas.length && M.moedas.length && (moedasLocais(t).length || trajetos(t).some(x => x.vs.some(v => !ehBR(v.para)))) && linhaS("🧾", "Como pagar", "Cartão, Pix ou dinheiro: o que sai mais barato", `data-s="pag" data-t="${i}"`), linhaS("🔔", n ? (n === 1 ? "1 aviso" : n + " avisos") : "Nenhum aviso", n ? "Toque para ver" : "", `data-s="av" data-t="${i}"`)].filter(Boolean).join(""); };
+    const comuns = (t, i) => { const n = avisosDe(t).length, tf = tarefas(t), temVoo = trajetos(t).length; return [temVoo && linhaS("🛋️", "O que posso usar", "Sala VIP, comida, massagem", `data-s="vip" data-t="${i}"`), linhaS("🧳", "O que levar", tf.length ? `${tf.filter(x => x.extra.ok).length} de ${tf.length} prontos` : "Sua lista de mala", `data-s="lista" data-t="${i}"`), temCambio(t) && linhaS("💱", "Moedas", moedasDe(t).map(m => m.nome).join(", "), `data-s="moe" data-t="${i}"`), M.formas.length && temCambio(t) && linhaS("🧾", "Como pagar", "Cartão, Pix ou dinheiro: o que sai mais barato", `data-s="pag" data-t="${i}"`), linhaS("🔔", n ? (n === 1 ? "1 aviso" : n + " avisos") : "Nenhum aviso", n ? "Toque para ver" : "", `data-s="av" data-t="${i}"`)].filter(Boolean).join(""); };
     const acoesS = el => el.addEventListener("click", ev => { const b = ev.target.closest("[data-s]"); if (!b) return; const t = M.trips[+b.dataset.t], a = b.dataset.s;
       if (a === "cod") return abreQR(t, b.dataset.v === undefined ? null : M.agenda[+b.dataset.v]); if (a === "lista") return abreLista(t); if (a === "moe") return abreMoedas(t); if (a === "pag") return abrePagar(t); if (a === "av") return abreAvisos(t);
       if (a === "abre") { sessionStorage.setItem("via_s", t.title); return P.irPara("prox"); }
@@ -928,7 +1047,7 @@
       ];
       const CATS = [["Reembolsos a receber", null, "cracha", "#d28e05"], ["Estacionamento", /estacion/i, "carro", "#0d9488"], ["Passagens", /passag|voo|a[ée]re|bagag|mala/i, "aviao", "#0d74ce"], ["Hospedagem", /hosped|hotel|airbnb|pousada|resort/i, "cama", "#8e4ec6"], ["Transporte no destino", /carro|aluguel|uber|transfer|mobilidade|ped[áa]gio|combust/i, "carro", "#0d9488"], ["Ingressos e passeios", /ingress|passeio|parque|tour/i, "ticket", "#e5484d"], ["Seguro viagem", /seguro/i, "cracha", "#12a594"], ["Outros", /./, "mala", "#9c9c9c"]];
       const catDe = x => x.receber || /reembolso/i.test(x.item) ? CATS[0] : CATS.slice(1).find(c => c[1].test(x.item || " ")) || CATS[7];
-      const intl = t => /orlando|cura[çc]ao|eua|europa|internac|disney|chile|argentin|portugal/i.test(t.nome);
+      const intl = ehIntl;
       const alvoV = X ? null : sessionStorage.getItem("via_s"), abertas = new Set(alvoV ? [alvoV] : []); if (alvoV) { sessionStorage.removeItem("via_s"); setTimeout(() => { const d = el.querySelector("details[data-trip][open]"); if (d) d.scrollIntoView({ block: "start" }); }, 80); }
       const FK = t => "paineis_via_foto_" + t.title;
       const calc = () => {
@@ -1171,6 +1290,10 @@
     function custoDe(a) { const c = cpmFam(famDe(a.prog)) ?? a.cpm; return a.milhas && c ? { v: a.milhas / 1000 * c + (a.taxas || 0), cpm: c, semTaxa: a.taxas === null } : { v: a.custo, cpm: null }; }
     function trechoK(a) { return destK(a.dest) + (soIda(a) ? "|ida" : "") + (exec(a) ? "|exec" : "|eco"); }
 
+    // Moedas do destino do alerta, com a calculadora já montada
+    const botL = dest => { const l = lugarA(dest); return l.cods.length && M.moedas.length ? `<div class="m">💱 ${P.esc(nomesM(l))}${M.formas.length ? ` <button type="button" class="small" data-lu="${P.esc(dest)}">🧮 Calculadora</button>` : ""}</div>` : ""; };
+    const ligaL = el => el.querySelectorAll("[data-lu]").forEach(b => b.onclick = () => { const l = lugarA(b.dataset.lu); abreCalc(viagemL((l.p.length ? l.p : l.f).map(x => x.n).join(", "), l)); });
+
     function passagens(el) {
       let soEmitir = sessionStorage.getItem("via_emit") === "1", dias = +sessionStorage.getItem("via_dias") || 15; const abertos = new Set();
       const porT = agrupa(M.alertas.filter(a => a.pag), trechoK), med = {}; Object.entries(porT).forEach(([k, xs]) => med[k] = { m: mediana(xs.map(a => a.pag)), n: xs.length });
@@ -1187,10 +1310,10 @@
             <div class="m">${P.dm(a.d)} · ${P.esc(a.prog)} · ${P.esc(a.cab || "")}${a.milhas ? " · " + P.fmt(a.milhas) + " milhas " + (soIda(a) ? "só ida" : "ida e volta") : ""}${a.per ? " · " + P.esc(a.per) : ""}</div>
             <p>Emissão <b>${P.brl(c.v)}</b> × mediana <b>${m ? P.brl(m.m) : "—"}</b> ${link(a.link, "ver oferta")}</p>
             <div class="m">${c.cpm ? `${P.fmt(a.milhas)} × ${P.brl(c.cpm, 2)}/mil${c.semTaxa ? "" : " + " + P.brl(a.taxas, 2) + " de taxas"}` : "custo gravado no alerta"}${c.semTaxa ? ' <span class="pill warn">taxas não informadas: a economia real é menor</span>' : ""} · mediana de ${m ? m.n : 0} ${m && m.n === 1 ? "preço" : "preços"}${m && m.n < 5 ? ' <span class="pill warn">histórico curto</span>' : ""}${a.pag ? " · pagante no dia " + P.brl(a.pag) : ""}</div>
-            <div class="m">${recPill(a.rec)}</div>${saiba(a.det)}
+            <div class="m">${recPill(a.rec)}</div>${saiba(a.det)}${botL(a.dest)}
             ${janelaCal(a) ? `<button class="btn small" data-cal="${ix}" style="margin-top:6px">📅 Ver no calendário</button><div class="cal" data-calbox="${ix}"></div>` : ""}</div>`; }).join("")}</div></details>`).join("") || '<p class="empty">Nenhum alerta neste período.</p>'}
           <details class="mais"><summary>Saiba mais: como a economia é calculada</summary><div class="m">Custo da emissão = pontos × meu milheiro de hoje + taxas. Economia = (mediana − custo) ÷ mediana. A mediana usa os preços pagantes de todos os alertas do mesmo destino saindo de SP, separando econômica de executiva e só ida de ida e volta. As emissões sem as taxas informadas ficam no fim da lista. Quando o programa não está nos saldos, vale o milheiro gravado no alerta. Confira a disponibilidade no site antes de transferir pontos.</div></details></section>`;
-        el.querySelectorAll("details[data-g]").forEach(d => d.ontoggle = () => d.open ? abertos.add(d.dataset.g) : abertos.delete(d.dataset.g));
+        ligaL(el); el.querySelectorAll("details[data-g]").forEach(d => d.ontoggle = () => d.open ? abertos.add(d.dataset.g) : abertos.delete(d.dataset.g));
         el.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => {
           const box = el.querySelector(`[data-calbox="${b.dataset.cal}"]`);
           if (box.innerHTML) { box.innerHTML = ""; b.textContent = "📅 Ver no calendário"; return; }
@@ -1265,6 +1388,7 @@
             <div class="tiles" style="padding-bottom:10px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${[["Média", P.brl(x.me), "pelos dias observados"], ["Mediana", P.brl(x.md), ""], ["Máximo", P.brl(x.mx), ""], ["Dias observados", x.n, x.n < 5 ? "histórico curto" : ""]].map(t => `<div class="tile"><div class="k">${t[0]}</div><div class="v" style="font-size:17px">${t[1]}</div><div class="d">${t[2]}</div></div>`).join("")}</div>
             <p class="small muted" style="margin:0">Menor preço de cada dia, ${x.k.includes("|ida") ? "só ida" : "ida e volta"}, em R$.${x.n > 20 ? ` Últimos 20 de ${x.n} dias.` : ""}</p><div data-hc></div>
             <details class="tbl"><summary>Ver alertas (${x.xs.length})</summary>${P.table(x.xs.slice().sort((a, b) => b.d - a.d), [{ h: "Data", f: a => P.dm(a.d) }, { h: "Origem", f: a => P.esc(a.orig) }, { h: "Programa", f: a => P.esc(a.prog) }, { h: "Milhas", n: 1, f: a => P.brl(a.v) }, { h: "Pagante", n: 1, f: a => P.brl(a.pag) }])}</details>`;
+          c.insertAdjacentHTML("beforeend", botL(x.b.dest)); ligaL(c);
           barrasG(c.querySelector("[data-hc]"), vis.map(y => ({ label: P.dm(y.d), vals: [mn(y.xs.map(a => a.v)), mn(y.xs.map(a => a.pag))] })), [{ name: "Com milhas", color: "var(--series-1)" }, { name: "Pagante", color: "var(--series-2)" }], { ref, refNome: "Mediana pagante do trecho", label: "Preços por dia" }); };
         el.querySelectorAll("[data-ar]").forEach(b => b.onclick = () => { if (st.area !== b.dataset.ar) { st.area = b.dataset.ar; st.reg = ""; } draw(); });
         el.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { st.reg = b.dataset.rg; draw(); });
