@@ -1086,9 +1086,9 @@ async function clBusca(el) {
     const dentro = (pai, nome, f) => el => { el.innerHTML = `<button type="button" data-volta style="margin:12px 0">‹ Voltar para ${nome}</button><div></div>`; el.firstChild.onclick = () => P.volta(pai); f(el.lastChild); }, telasH = em => [["hben", "Benefícios e economia", "🎁", beneficios], ["hret", "Retrospectiva", "✨", retro], ["hmap", "Mapa das viagens", "🗺️", mapa]].map(x => ({ id: x[0], label: x[1], ic: x[2], em, render: dentro("feitas", "Histórico", x[3]) })), telaCl = { id: "clubes", label: "Clubes", ic: "🎟️", em: "pts", render: dentro("pts", "Pontos", clubes) }, telaEs = { id: "estrat", label: "Estratégias", ic: "🧭", em: "pts", render: dentro("pts", "Pontos", estrategias) };
     if (usoAt() === "simples") P.tabs(root, [{ id: "hoje", label: "Hoje", ic: "☀️", render: hojeS }, { id: "prox", label: "Viagens", ic: "🧳", sub: "via_s", render: proxS }, ...EXTRAS.filter(x => ligados().includes(x[0])).map(x => ({ id: x[0], label: x[2], curto: { pts: "Pontos", cart: "Cartões", opp: "Ofertas", calc: "Contas", clubes: "Clubes", feitas: "Histórico" }[x[0]], ic: x[1], render: x[3] })), ...(!fam && ligados().includes("pts") ? [telaCl, telaEs] : []), ...(!fam && ligados().includes("feitas") ? telasH("feitas") : []), { id: "opcoes", label: "Opções", ic: "⚙️", render: opcoesS }], "via");
     else P.tabs(root, [
-      { id: "hoje", label: "Hoje", ic: "☀️", render: el => hoje(el) },
-      { id: "prox", label: "Próximas viagens", curto: "Viagens", ic: "🧳", render: el => proximas(el) },
       { id: "pts", label: "Pontos", ic: "⭐", render: el => pontos(el) },
+      { id: "prox", label: "Próximas viagens", curto: "Viagens", ic: "🧳", render: el => proximas(el) },
+      { id: "hoje", label: "Hoje", ic: "☀️", ini: true, render: el => hoje(el) },
       { id: "cart", label: "Cartões", ic: "💳", render: el => cartoesT(el) },
       { id: "opp", label: "Ofertas", ic: "🔥", render: el => oportunidades(el) },
       telaCl, telaEs,
