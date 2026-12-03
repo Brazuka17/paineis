@@ -477,6 +477,14 @@
     aqui = s; if (irNav) irNav(s);
   });
 
+  /* ---------- v65: zoom só nas janelas ----------
+     Com zoom, o celular empurra a barra de baixo para fora da tela. Nas janelas (documentos, QR) o zoom
+     continua liberado; ao fechar, a trava volta e a tela volta ao tamanho normal. */
+  const vpm = document.querySelector('meta[name="viewport"]'), vp0 = vpm ? vpm.content : "";
+  const zoom = () => { if (!vpm) return; const c = vp0 + (document.querySelector("dialog[open]") ? "" : ", maximum-scale=1, user-scalable=no"); if (vpm.content !== c) vpm.content = c; };
+  const abreD = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function () { const r = abreD.apply(this, arguments); zoom(); return r; };
+  document.addEventListener("close", () => setTimeout(zoom), true); document.addEventListener("click", () => setTimeout(zoom), true); zoom();
+
   /* Abas internas simples */
   // tabs: {id, label, ic, curto?, em?, render}. Com "em", a tela não vai ao menu: abre por dentro da tela indicada. No celular as 4 primeiras ficam embaixo e o resto em "Mais"
   P.tabs = function (root, tabs, key) {

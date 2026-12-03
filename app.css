@@ -256,3 +256,7 @@ nav.baixo button, [data-uso="simples"] nav.baixo button, [data-uso="simples"] na
 /* v64: Turistando */
 .turl { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; } .turl > label { display: flex; align-items: center; justify-content: center; min-height: 64px; cursor: pointer; } .turl > label input { width: 26px; height: 26px; min-height: 0; margin: 0; } .turl > details.sec { margin: 5px 0; } .turl.sim > details.sec { border-color: var(--accent); } .turl .feito { text-decoration: line-through; opacity: .7; } .turl select { max-width: 100%; }
 .heroi .acoes:not(.q4) > :nth-child(3n+1):last-child { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 52px; } .heroi .acoes:not(.q4) > :nth-child(3n+2):last-child { grid-column: span 2; }
+/* v65: a barra fica parada. Sem esticar a tela no fim da rolagem e sem zoom fora das janelas */
+html, body { overscroll-behavior-y: none; } body > :not(dialog) { touch-action: pan-x pan-y; }
+/* v65: total dos pontos em reais */
+.totR { display: flex; align-items: center; gap: 14px; } .totR > span { font-size: 40px; line-height: 1; } section.card.topo .totR h2 { font-size: 26px; margin: 2px 0; }
