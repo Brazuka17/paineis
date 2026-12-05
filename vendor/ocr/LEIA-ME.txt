@@ -1,0 +1,6 @@
+Leitor de texto usado pelo app Viagens para ler o cartão a partir de um print (v87, 05/12/2026).
+Roda só no aparelho; o print não sai do celular. Baixado do registro oficial npm, conferido pelo campo integrity (sha512):
+- tesseract.js 7.0.0 (tesseract.min.js, worker.min.js) - Apache-2.0
+- tesseract.js-core 7.0.0 (tesseract-core-relaxedsimd-lstm.wasm.js, tesseract-core-simd-lstm.wasm.js, tesseract-core-lstm.wasm.js; o aparelho baixa só um) - Apache-2.0
+- @tesseract.js-data/eng 1.0.0 (4.0.0_best_int/eng.traineddata.gz) - Apache-2.0
+Não editar estes arquivos. Para atualizar, baixar de novo do npm e conferir o integrity.
