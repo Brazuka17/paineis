@@ -20,3 +20,4 @@ self.addEventListener("fetch", e => {
     return r;
   }).catch(() => caches.match(e.request)));
 });
+// v86: boarding pass (Wallet style) and Mastercard card
