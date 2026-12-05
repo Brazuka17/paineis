@@ -4,13 +4,60 @@
   // Categorias que não são gasto de consumo (mesma regra da aba Celular da planilha).
   const EXCL = ["Transferências internas", "Investimentos e reservas"];
 
+  // Carreira: uma leitura por planilha; aba que falta ou sem acesso só some do app, o resto continua
+  async function loadCarreira() {
+    const C = PAINEIS_CONFIG.carreira; if (!C) return null;
+    const itens = C.perfis.map(p => ({ k: "p:" + p.id, sheet: p.sheet, r: "'" + p.aba + "'!A1:AL200" })).concat(C.mercado ? [{ k: "mercado", sheet: C.mercado.sheet, r: "'" + C.mercado.aba + "'!A1:J200" }] : []);
+    const out = {}, grupos = {};
+    itens.forEach(x => (grupos[x.sheet] = grupos[x.sheet] || []).push(x));
+    const fatal = e => e instanceof P.AuthError || e.status === 429;
+    await Promise.all(Object.entries(grupos).map(async ([sheet, xs]) => {
+      try { const v = await P.batchGet(sheet, xs.map(x => x.r)); xs.forEach((x, i) => out[x.k] = v[i] || []); }
+      catch (e) {
+        if (fatal(e)) throw e;
+        // Uma aba com problema derruba a leitura junta: tenta cada uma sozinha
+        await Promise.all(xs.map(async x => { try { out[x.k] = (await P.batchGet(sheet, [x.r]))[0] || []; } catch (e2) { if (fatal(e2)) throw e2; out[x.k] = null; } }));
+      }
+    }));
+    return { perfis: C.perfis.map(p => ({ id: p.id, nome: p.nome, rows: out["p:" + p.id] })), mercado: out.mercado || [] };
+  }
+
   async function load() {
-    const [[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto, falta] = await Promise.all([P.batchGet(ID, [
+    const [[[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto, falta], carreira] = await Promise.all([Promise.all([P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
       "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300", "Vencimentos!A1:J200", "'Cartões App'!A1:P8000"
-    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(e => { if (e.status === 429) throw e; return null; })]);
+    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(e => { if (e.status === 429) throw e; return null; })]), loadCarreira()]);
     // Viagens direto do Planejamento, igual ao app de Viagens; a aba importada só entra se a leitura direta falhar
-    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart, falta };
+    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart, falta, carreira };
+  }
+
+  // Carreira de cada perfil. Colunas da aba: A:F salário · H:R bônus e PLR · T:W remuneração atual · Y:AE benefícios · AG:AL líquido por mês
+  function modelCarreira(c) {
+    if (!c) return { perfis: [], mercado: [] };
+    const txt = v => v === null || v === undefined ? "" : String(v).trim();
+    const vig = v => { if (typeof v === "number") { if (v > 1900 && v < 2200) return null; const d = P.date(v); return d && new Date(d.getFullYear(), d.getMonth(), 1); }
+      const m = txt(v).match(/^(\d{4})-(\d{2})/) || txt(v).match(/^(\d{1,2})\/(\d{4})$/); if (!m) { const d = P.date(v); return d && new Date(d.getFullYear(), d.getMonth(), 1); }
+      return m[0].includes("/") ? new Date(+m[2], +m[1] - 1, 1) : new Date(+m[1], +m[2] - 1, 1); };
+    const perfis = c.perfis.map(p => {
+      const rows = p.rows === null ? null : (p.rows || []).slice(1);
+      if (!rows) return { id: p.id, nome: p.nome, erro: true };
+      const sal = rows.map(r => ({ x: vig(r[0]), v: P.num(r[1]), comp: txt(r[3]), cargo: txt(r[4]), fonte: txt(r[5]) })).filter(s => s.x && s.v).sort((a, b) => a.x - b.x);
+      const rv = rows.map(r => { const ano = P.num(r[7]), b = P.num(r[8]), l = P.num(r[9]); const tot = P.num(r[10]) ?? (b !== null || l !== null ? (b || 0) + (l || 0) : null);
+        return { ano, bonus: b, plr: l, total: tot, email: P.num(r[11]), cargo: txt(r[13]), pago: r[14], liq: P.num(r[15]), fonte: txt(r[17]) }; })
+        .filter(x => x.ano >= 1990 && x.ano <= 2100 && Number.isInteger(x.ano) && (x.total !== null || x.email !== null)).sort((a, b) => a.ano - b.ano);
+      const atual = rows.map(r => ({ item: txt(r[19]), valor: r[20], desde: r[21], obs: txt(r[22]) })).filter(x => x.item);
+      const benef = rows.map(r => ({ nome: txt(r[24]), plano: txt(r[25]), dep: txt(r[26]), cp: P.num(r[27]), ce: P.num(r[28]), desde: r[29] }))
+        .filter(x => x.nome && !/^total/i.test(x.nome) && (x.cp !== null || x.ce !== null || x.plano));
+      const liq = rows.map(r => { const m = txt(r[32]).match(/^(\d{4})-(\d{2})$/); return m && { y: +m[1], m: +m[2] - 1, sal: P.num(r[33]) || 0, fer: P.num(r[34]) || 0, d13: P.num(r[35]) || 0, rv: P.num(r[36]) || 0 }; })
+        .filter(x => x && x.sal + x.fer + x.d13 + x.rv > 0);
+      const achaAt = re => atual.find(a => re.test(a.item));
+      const mensal = P.num((achaAt(/sal[aá]rio mensal/i) || {}).valor) ?? (sal.length ? sal[sal.length - 1].v : null);
+      return { id: p.id, nome: p.nome, sal, rv, atual, benef, liq, mensal, cargo: txt((achaAt(/^cargo/i) || {}).valor), pacote: P.num((achaAt(/pacote total/i) || {}).valor), alvo: P.num((achaAt(/alvo de b[oô]nus/i) || {}).valor),
+        vazio: !sal.length && !rv.length && !atual.length && !benef.length && !liq.length };
+    });
+    const mercado = (c.mercado || []).slice(1).map(r => ({ pessoa: txt(r[0]), cargo: txt(r[1]), fonte: txt(r[2]), ano: P.num(r[3]), min: P.num(r[4]), med: P.num(r[5]), max: P.num(r[6]), qual: txt(r[7]), obs: txt(r[8]), link: P.safeUrl(r[9]) }))
+      .filter(x => x.pessoa && (x.min !== null || x.med !== null || x.max !== null));
+    return { perfis, mercado };
   }
 
   function model(raw) {
@@ -62,7 +109,7 @@
     if (isFinite(ultG)) for (let k = ultG + 1; k <= fechado; k++) falta.push({ key: k, dado: "Aba de gastos de " + nome(k), obs: "Sem lançamentos" });
     const ultP = posm.length ? posm[posm.length - 1].x : null, faltaPat = [];
     if (ultP) for (let k = ultP.getFullYear() * 12 + ultP.getMonth() + 1; k <= fechado; k++) faltaPat.push({ key: k, dado: "Saldos de " + nome(k), obs: "" });
-    return { falta, faltaPat, faltaErro: raw.falta === null || raw.falta === undefined, months, renda, pat, metas, viag, reservas, resHdr, bench, posm, venc, cartCat, cartRank, cartParc };
+    return { falta, faltaPat, faltaErro: raw.falta === null || raw.falta === undefined, months, renda, pat, metas, viag, reservas, resHdr, bench, posm, venc, cartCat, cartRank, cartParc, car: modelCarreira(raw.carreira) };
   }
 
   const sum = a => a.reduce((s, v) => s + (v || 0), 0);
@@ -83,6 +130,16 @@
     if (mU) { const ac = M.metas.filter(t => (mU.cats[t.cat] || 0) > t.meta); if (ac.length) av.push({ ic: "🎯", tab: "mes", nivel: "warn", t: `${ac.length} ${ac.length === 1 ? "categoria acima" : "categorias acima"} da meta em ${P.MES[mU.m]}/${mU.y}`, s: ac.slice(0, 3).map(x => x.cat).join(", ") }); }
     M.venc.forEach(v => { if (v.venc && dK(v.venc) >= 0 && dK(v.venc) <= 90) av.push({ ic: "🏦", tab: "pat", d: P.ymd(v.venc), t: "Vence " + v.ativo, s: v.inst }); if (v.cupom && dK(v.cupom) >= 0 && dK(v.cupom) <= 30) av.push({ ic: "💰", tab: "pat", d: P.ymd(v.cupom), t: "Juros de " + v.ativo, s: v.inst }); });
     const nF = M.falta.length + M.faltaPat.length; if (nF) av.push({ ic: "❓", tab: "hist", nivel: "warn", t: `${nF} ${nF === 1 ? "dado faltando" : "dados faltando"}`, s: M.falta.concat(M.faltaPat).sort((a, b) => b.key - a.key).slice(0, 2).map(f => f.dado).join(", ") });
+    // Carreira: perfil escolhido neste aparelho (só muda a visão; quem lê a planilha vê todas as abas)
+    const carOk = M.car.perfis.filter(p => !p.erro);
+    const carSel = () => { const s = localStorage.getItem("paineis_fin_perfil"); return carOk.find(p => p.id === s) || carOk[0] || null; };
+    const cp0 = carSel();
+    if (cp0 && !cp0.vazio) {
+      const mes = h0.getMonth(), ano = h0.getFullYear(), temRv = cp0.rv.some(r => r.ano >= ano - 3), adiant = cp0.liq.some(l => l.m === 8 && l.rv > 0), dissidio = cp0.sal.some(s => s.x.getMonth() === 8);
+      if (temRv && (mes === 11 || mes <= 1)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(mes === 11 ? ano + 1 : ano, 1, 28)), t: `Bônus + PLR de ${mes === 11 ? ano : ano - 1} costuma cair em fevereiro`, s: cp0.nome + (cp0.alvo ? " · alvo de bônus " + P.brlK(cp0.alvo) : "") });
+      if (adiant && (mes === 7 || mes === 8)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(ano, 8, 30)), t: "Adiantamento da PLR costuma cair no fim de setembro", s: cp0.nome });
+      if (dissidio && (mes === 7 || mes === 8)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(ano, 8, 1)), t: "Dissídio: o salário costuma mudar em setembro", s: cp0.nome + " · confira o reajuste no holerite" });
+    }
     P.avisos("financeiro", av);
     P.indice("financeiro", [...M.cartRank.slice().sort((a, b) => b.ano - a.ano || b.v - a.v).slice(0, 500).map(r => ({ t: r.est, s: `${r.ano} · ${r.n} compras · ${P.brl(r.v)}`, tab: "cart" })), ...M.cartParc.map(p => ({ t: p.est, s: `parcela ${p.parc} · ${p.cartao} · ${P.brl(p.v, 2)}`, tab: "cart" })), ...M.metas.map(m => ({ t: m.cat, s: "meta mensal " + P.brl(m.meta), tab: "mes" })), ...M.venc.map(v => ({ t: v.ativo, s: [v.inst, v.venc && "vence " + P.dmy(v.venc)].filter(Boolean).join(" · "), tab: "pat" })), ...[...new Set(M.viag.map(v => v.viagem))].map(v => ({ t: v, s: "viagem", tab: "viag" }))]);
     P.tabs(root, [
@@ -92,6 +149,7 @@
       { id: "cart", label: "Cartões", ic: "💳", render: el => cartoes(el) },
       { id: "cat", label: "Categorias e metas", ic: "🧾", render: el => categorias(el) },
       { id: "viag", label: "Viagens", ic: "🧳", render: el => viagens(el) },
+      ...(carOk.length ? [{ id: "carr", label: "Carreira", ic: "💼", render: el => carreira(el) }] : []),
       { id: "hist", label: "Histórico", ic: "📈", render: el => historico(el) }
     ], "fin");
 
@@ -348,6 +406,95 @@
       yearSel(el, () => viagens(el));
       P.barChart(el.querySelector("#va"), anos.map(a => ({ label: String(a), value: sum(M.viag.filter(v => v.ano === a).map(v => v.valor)) })), { tipFmt: v => P.brl(v), color: "var(--series-2)", highlight: anos.indexOf(year) >= 0 ? anos.indexOf(year) : undefined });
       P.hbars(el.querySelector("#vt"), Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, note: tot ? P.pct(v / tot, 0) : "" })), { color: "var(--series-2)" });
+    }
+
+    function carreira(el) {
+      const p = carSel(); if (!p) { el.innerHTML = '<section class="card"><p class="empty">Sem acesso às abas de carreira.</p></section>'; return; }
+      const dv = v => { if (typeof v === "number" && v > 20000) return P.dmy(P.date(v)); return P.esc(v === null || v === undefined ? "" : v); };
+      const vv = v => typeof v === "number" ? P.brl(v, 2) : P.esc(v || "");
+      const seletor = carOk.length > 1 ? `<div class="filters" role="group" aria-label="Ver carreira de">${carOk.map(x => `<button class="btn small${x.id === p.id ? " primary" : ""}" data-pf="${P.esc(x.id)}" aria-pressed="${x.id === p.id}">${P.esc(x.nome)}</button>`).join("")}</div>
+        <p class="muted small">O perfil escolhido fica guardado neste aparelho e só muda o que aparece aqui. Quem tem acesso à planilha consegue abrir todas as abas.</p>` : "";
+      const liga = () => el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { localStorage.setItem("paineis_fin_perfil", b.dataset.pf); carreira(el); });
+      if (p.vazio) {
+        el.innerHTML = `<section class="card"><h2>Carreira de ${P.esc(p.nome)}</h2>${seletor}<p class="empty">Ainda sem dados. Preencha a aba "Carreira_${P.esc(p.nome)}" do Painel Financeiro: salário (A:F), bônus e PLR (H:R), remuneração atual (T:W), benefícios (Y:AE) e líquido por mês (AG:AL). Em breve dá para mandar prints e PDFs por aqui.</p></section>`;
+        liga(); return;
+      }
+      // Salário vigente no fim de cada ano (ano corrente: hoje) e aumento real contra o IPCA da aba Benchmarks
+      const vigEm = d => { let s = null; p.sal.forEach(x => { if (x.x <= d) s = x; }); return s; };
+      const anoAt = h0.getFullYear(), anos = [];
+      if (p.sal.length) for (let y = p.sal[0].x.getFullYear(); y <= anoAt; y++) { const s = vigEm(y === anoAt ? h0 : new Date(y, 11, 31)); if (s) anos.push({ y, v: s.v, cargo: s.cargo }); }
+      const ipca = y => { const b = M.bench.find(q => q.ano === y); return b ? b.ipca : null; };
+      anos.forEach((a, i) => { const ant = anos[i - 1]; a.nom = ant ? a.v / ant.v - 1 : null; a.ip = ipca(a.y); a.real = a.nom !== null && a.ip !== null ? (1 + a.nom) / (1 + a.ip) - 1 : null; a.parcial = a.y === anoAt; });
+      const comI = anos.slice(1).filter(a => a.ip !== null), base = anos[0], ult = anos[anos.length - 1];
+      const nomAc = base && ult && ult !== base ? ult.v / base.v - 1 : null;
+      const ipAc = comI.length === anos.length - 1 && comI.length ? comI.reduce((s, a) => s * (1 + a.ip), 1) - 1 : null;
+      const realAc = nomAc !== null && ipAc !== null ? (1 + nomAc) / (1 + ipAc) - 1 : null;
+      const ultRv = p.rv.filter(r => r.total).slice(-1)[0];
+      // Mercado: só fontes do perfil; posição do salário mensal na faixa
+      const merc = M.car.mercado.filter(m => m.pessoa.toLowerCase() === p.nome.toLowerCase());
+      const pos = m => { const v = p.mensal; if (v === null) return "—"; if (m.min !== null && v < m.min) return '<span class="down">abaixo da faixa</span>'; if (m.max !== null && v > m.max) return '<span class="up">acima da faixa</span>';
+        if (m.med !== null) return v >= m.med ? '<span class="up">acima da mediana</span>' : "dentro, abaixo da mediana"; if (m.min === null) return "abaixo do teto"; if (m.max === null) return "acima do piso"; return "dentro da faixa"; };
+      const faixa = m => { const lo = Math.min(...[m.min, m.med, m.max, p.mensal].filter(v => v !== null)) * 0.9, hi = Math.max(...[m.min, m.med, m.max, p.mensal].filter(v => v !== null)) * 1.05, x = v => ((v - lo) / (hi - lo) * 100).toFixed(1);
+        const a = m.min ?? m.med ?? m.max, b = m.max ?? m.med ?? m.min;
+        return `<div style="position:relative;height:14px;background:var(--surface-2);border-radius:7px;margin:4px 0 2px" aria-hidden="true"><span style="position:absolute;left:${x(a)}%;width:${Math.max(1, x(b) - x(a))}%;top:0;bottom:0;background:var(--series-3);opacity:.5;border-radius:7px"></span>${m.med !== null ? `<span style="position:absolute;left:${x(m.med)}%;top:0;bottom:0;width:2px;background:var(--series-3)"></span>` : ""}${p.mensal !== null ? `<span title="Você" style="position:absolute;left:calc(${x(p.mensal)}% - 6px);top:1px;width:12px;height:12px;border-radius:6px;background:var(--series-1);border:2px solid var(--surface-1)"></span>` : ""}</div>`; };
+      const liqAnos = [...new Set(p.liq.map(l => l.y))].sort((a, b) => b - a).map(y => { const ls = p.liq.filter(l => l.y === y); return { y, n: ls.length, sal: sum(ls.map(l => l.sal)), fer: sum(ls.map(l => l.fer)), d13: sum(ls.map(l => l.d13)), rv: sum(ls.map(l => l.rv)) }; });
+      el.innerHTML = `
+        <section class="card"><h2>Carreira de ${P.esc(p.nome)}</h2>${seletor}${p.cargo ? `<p class="sub">${P.esc(p.cargo)}</p>` : ""}
+          <div class="tiles">
+            <div class="tile"><div class="k">Salário mensal</div><div class="v">${P.brlK(p.mensal)}</div><div class="d">${ult && ult.nom !== null ? P.arrow(ult.nom) + " " + P.pct(ult.nom, 1, true) + " no ano" : ""}</div></div>
+            <div class="tile"><div class="k">Aumento real desde ${base ? base.y : "—"}</div><div class="v ${realAc < 0 ? "down" : "up"}">${P.pct(realAc, 0, true)}</div><div class="d">Nominal ${P.pct(nomAc, 0, true)} · IPCA ${P.pct(ipAc, 0, true)}</div></div>
+            <div class="tile"><div class="k">Bônus + PLR ${ultRv ? ultRv.ano : ""}</div><div class="v">${P.brlK(ultRv && ultRv.total)}</div><div class="d">${p.alvo ? "Alvo de bônus " + P.brlK(p.alvo) : "bruto"}</div></div>
+            <div class="tile"><div class="k">Pacote total no ano</div><div class="v">${P.brlK(p.pacote)}</div><div class="d">salário, PLR, bônus e benefícios</div></div>
+          </div></section>
+        ${p.sal.length ? `<section class="card"><h2>Salário ao longo do tempo</h2><p class="sub">Salário mensal bruto em cada mudança.</p><div id="cs1"></div>
+          ${P.table(p.sal.slice().reverse(), [
+            { h: "Desde", f: s => P.MES[s.x.getMonth()] + "/" + s.x.getFullYear() },
+            { h: "Salário", n: 1, f: s => P.brl(s.v, 2) },
+            { h: "Mudança", n: 1, f: s => { const i = p.sal.indexOf(s); return i ? `<span class="${s.v < p.sal[i - 1].v ? "down" : "up"}">${P.pct(s.v / p.sal[i - 1].v - 1, 1, true)}</span>` : "—"; } },
+            { h: "Cargo / evento", f: s => P.esc([s.cargo, s.comp].filter(Boolean).join(" · ")) }
+          ])}</section>` : ""}
+        ${anos.length > 1 ? `<section class="card"><h2>Aumento real × IPCA</h2><p class="sub">Salário vigente no fim de cada ano, contra a inflação do ano (aba Benchmarks). Aumento real = quanto o salário cresceu acima da inflação.</p><div id="cs2"></div>
+          ${P.table(anos.slice(1).reverse(), [
+            { h: "Ano", f: a => a.y + (a.parcial ? "*" : "") },
+            { h: "Salário", n: 1, f: a => P.brlK(a.v) },
+            { h: "Nominal", n: 1, f: a => P.pct(a.nom, 1, true) },
+            { h: "IPCA", n: 1, f: a => P.pct(a.ip, 1) },
+            { h: "Real", n: 1, f: a => a.real === null ? "—" : `<b class="${a.real < 0 ? "down" : "up"}">${P.pct(a.real, 1, true)}</b>` }
+          ])}<p class="muted small">* Ano corrente: salário de hoje e IPCA acumulado até o último mês divulgado.</p></section>` : ""}
+        ${p.rv.length ? `<section class="card"><h2>Bônus e PLR por ano</h2><p class="sub">Valores brutos, pelo ano de referência (pagos no começo do ano seguinte).</p><div id="cs3"></div>
+          ${P.table(p.rv.slice().reverse(), [
+            { h: "Ano", f: r => r.ano },
+            { h: "Bônus", n: 1, f: r => P.brlK(r.bonus) },
+            { h: "PLR", n: 1, f: r => P.brlK(r.plr) },
+            { h: "Total", n: 1, f: r => `<b>${P.brlK(r.total ?? r.email)}</b>${r.total === null && r.email !== null ? ' <span class="muted small">(anotação)</span>' : ""}` },
+            { h: "Líquido", n: 1, f: r => r.liq !== null && r.total ? P.brlK(r.liq) + ` <span class="muted small">${P.pct(r.liq / r.total, 0)}</span>` : "—" },
+            { h: "Cargo", f: r => P.esc(r.cargo) }
+          ])}</section>` : ""}
+        ${liqAnos.length ? `<section class="card"><h2>O que caiu na conta</h2><p class="sub">Depósitos líquidos (depois de impostos e descontos), lidos dos extratos.</p>
+          ${P.table(liqAnos, [
+            { h: "Ano", f: a => a.y + (a.n < 12 ? ` <span class="muted small">(${a.n} meses)</span>` : "") },
+            { h: "Salário", n: 1, f: a => P.brlK(a.sal) }, { h: "Férias", n: 1, f: a => P.brlK(a.fer) }, { h: "13º", n: 1, f: a => P.brlK(a.d13) },
+            { h: "Bônus/PLR", n: 1, f: a => P.brlK(a.rv) }, { h: "Total", n: 1, f: a => `<b>${P.brlK(a.sal + a.fer + a.d13 + a.rv)}</b>` }
+          ])}</section>` : ""}
+        ${merc.length ? `<section class="card"><h2>Comparação com o mercado</h2><p class="sub">Salário mensal fixo (sem bônus) contra pesquisas salariais. Faixa na barra colorida, mediana no traço, você na bolinha.</p>
+          ${merc.map(m => `<div style="margin:12px 0"><div><b>${P.esc(m.cargo)}</b> <span class="muted small">${P.esc(m.fonte)}${m.ano ? " " + m.ano : ""}${m.qual ? " · confiabilidade " + P.esc(m.qual.toLowerCase()) : ""}</span></div>${faixa(m)}
+            <div class="small">${[m.min !== null ? "de " + P.brlK(m.min) : "", m.med !== null ? "mediana " + P.brlK(m.med) : "", m.max !== null ? "até " + P.brlK(m.max) : ""].filter(Boolean).join(" · ")} → ${pos(m)}${m.link ? ` · <a href="${P.esc(m.link)}" target="_blank" rel="noopener noreferrer">fonte</a>` : ""}</div>${m.obs ? `<p class="muted small">${P.esc(m.obs)}</p>` : ""}</div>`).join("")}
+          <p class="muted small">Pesquisas de mercado são referência, não regra: os cargos raramente batem 100% e não incluem bônus nem PLR.</p></section>` : ""}
+        ${p.atual.length ? `<section class="card"><h2>Remuneração atual</h2>${P.table(p.atual, [
+            { h: "Item", f: a => P.esc(a.item) }, { h: "Valor", n: 1, f: a => vv(a.valor) }, { h: "Desde", f: a => dv(a.desde) }, { h: "Observação", f: a => P.esc(a.obs) }
+          ])}</section>` : ""}
+        ${p.benef.length ? `<section class="card"><h2>Benefícios</h2>${P.table(p.benef, [
+            { h: "Benefício", f: b => `<b>${P.esc(b.nome)}</b>${b.plano ? `<br><span class="muted small">${P.esc(b.plano)}</span>` : ""}` },
+            { h: "Quem", f: b => P.esc(b.dep) }, { h: "Você paga/mês", n: 1, f: b => P.brl(b.cp, 2) }, { h: "Empresa paga/mês", n: 1, f: b => P.brl(b.ce, 2) }, { h: "Desde", f: b => dv(b.desde) }
+          ])}<p class="small">Total por mês: você ${P.brl(sum(p.benef.map(b => b.cp)), 2)} · empresa ${P.brl(sum(p.benef.map(b => b.ce)), 2)}</p></section>` : ""}`;
+      liga();
+      const cs1 = el.querySelector("#cs1");
+      if (cs1) { const pts = []; p.sal.forEach((s, i) => { if (i) pts.push({ x: new Date(+s.x - 864e5), y: p.sal[i - 1].v }); pts.push({ x: s.x, y: s.v }); }); pts.push({ x: h0, y: p.sal[p.sal.length - 1].v });
+        P.lineChart(cs1, [{ name: "Salário", color: "var(--series-1)", points: pts }], { xFmt: v => String(new Date(v).getFullYear()), tipFmt: v => P.brl(v, 2), label: "Salário mensal ao longo do tempo" }); }
+      const cs2 = el.querySelector("#cs2");
+      if (cs2) P.barChart(cs2, anos.slice(1).map(a => ({ label: String(a.y) + (a.parcial ? "*" : ""), value: a.real === null ? null : a.real * 100, color: a.real < 0 ? "var(--series-2)" : "var(--series-1)" })), { yFmt: v => P.fmt(v, 0) + "%", tipFmt: v => P.fmt(v, 1) + "% real", label: "Aumento real por ano" });
+      const cs3 = el.querySelector("#cs3");
+      if (cs3) P.barChart(cs3, p.rv.map(r => ({ label: String(r.ano), value: r.total ?? r.email })), { tipFmt: v => P.brl(v), color: "var(--series-3)", label: "Bônus e PLR por ano" });
     }
 
     function historico(el) {
