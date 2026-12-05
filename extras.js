@@ -111,14 +111,19 @@
     const locais = () => { const m = new Map(); O.benef.filter(b => CATS[cat.i][2].test(b.tipo) && b.aps.includes(S.ap) && b.quando.split(" ").includes(S.mom)).forEach(b => partes(b).forEach(n => { if (!m.has(n)) m.set(n, []); m.get(n).push(b); })); return m; };
     const cartoes = () => { const vs = locais().get(S.desc) || [], pg = new Set(vs.flatMap(b => b.progs)), q = [...S.quem], dela = O.cartoes.filter(c => !q.length || q.includes(c.p)), bate = dela.filter(c => pg.has(c.g)); return [...new Set((bate.length ? bate : dela).map(c => c.c))]; };
     // Crédito em dólar do lugar, pelo programa do cartão escolhido
-    const credito = () => { const vs = locais().get(S.desc) || [], g = new Set(O.cartoes.filter(c => c.c === S.cartao).map(c => c.g)), b = vs.find(b => usdDe(b.regra) && b.progs.some(p => g.has(p))) || (S.cartao ? null : vs.find(b => usdDe(b.regra))); return b ? { v: usdDe(b.regra), t: b.regra } : null; };
+    // v88: sala VIP sem crédito em dólar usa o preço avulso de referência (aba Beneficios_Aeroporto, coluna M). A pessoa pode trocar o valor
+    const precoDe = s => { const m = /(R\$|US\$)\s*(\d+(?:[.,]\d+)?)/.exec(s || ""); return m ? { modo: m[1] === "R$" ? "conta" : "dólar", v: m[2].replace(".", ",") } : null; };
+    const credito = () => { const vs = locais().get(S.desc) || [], g = new Set(O.cartoes.filter(c => c.c === S.cartao).map(c => c.g)), b = vs.find(b => usdDe(b.regra) && b.progs.some(p => g.has(p))) || (S.cartao ? null : vs.find(b => usdDe(b.regra)));
+      if (b) return { v: usdDe(b.regra), t: b.regra, modo: "dólar" };
+      const p = cat.i === 0 ? vs.find(b => precoDe(b.preco) && b.progs.some(x => g.has(x))) || vs.find(b => precoDe(b.preco)) : null, x = p && precoDe(p.preco);
+      return x ? { v: x.v, t: "preço avulso de referência, " + p.preco, modo: x.modo } : null; };
     const ajusta = o => {
       if (o !== "ap") { const ps = pass(); if (ps.length && !ps.some(p => p.ap === S.ap)) S.ap = ps[0].ap; else if (!ps.length && o === "viagem") S.ap = ""; }
       const p = pass().find(p => p.ap === S.ap); if (p && !S.mexeuD) S.data = ymd(new Date(p.d)); else if (!p && !S.mexeuD) S.data = ymd(new Date());
       if (o === "viagem") { const v = new Set(PS.filter(p => p.n === S.viagem).flatMap(p => p.quem)); S.quem = new Set([...S.quem].filter(q => !v.size || v.has(q))); if (v.size === 1) S.quem = v; }
       const L = locais(); if (S.desc && !S.livre && !L.has(S.desc)) S.desc = ""; if (!S.desc && !S.livre && L.size === 1) S.desc = [...L.keys()][0];
       if (o !== "cartao") { const cs = cartoes(), pp = ini.prog ? cs.filter(c => O.cartoes.some(x => x.c === c && x.g === ini.prog)) : []; if (S.cartao && !S.maisC && !cs.includes(S.cartao) && S.cartao !== ini.cartao) S.cartao = ""; if (!S.cartao) S.cartao = cs.length === 1 ? cs[0] : pp.length === 1 ? pp[0] : (pp.length ? pp : cs).includes(ult.cartao) ? ult.cartao : ""; }
-      if (!S.mexeu) { const c = credito(); S.valor = c ? c.v : ""; S.modo = c || cat.i === 1 ? "dólar" : "conta"; }
+      if (!S.mexeu) { const c = credito(); S.valor = c ? c.v : ""; S.modo = c ? c.modo : cat.i === 1 ? "dólar" : "conta"; }
     };
     const chips = (k, xs, at) => xs.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<button type="button" class="chip" data-k="${k}" data-v="${E(v)}" aria-pressed="${at instanceof Set ? at.has(v) : at === v}">${E(l)}</button>`; }).join("");
     const grupo = (t, h) => `<div class="gchip" role="group" aria-label="${E(t)}"><b>${t}</b><div>${h}</div></div>`;
@@ -133,7 +138,7 @@
         ${grupo("Lugar", chips("desc", L, S.livre ? "" : S.desc) + (S.livre || !L.length ? `<input data-t="desc" maxlength="120" placeholder="Nome do lugar" aria-label="Nome do lugar" value="${E(S.desc)}">` : '<button type="button" class="chip" data-m="livre">Outro…</button>'))}
         ${grupo("Quem usou", chips("quem", pess, S.quem) + (vai.length && !S.maisP ? '<button type="button" class="chip" data-m="maisP">Outra…</button>' : ""))}
         ${grupo("Cartão ou clube", chips("cartao", cs.concat(S.cartao && !cs.includes(S.cartao) ? S.cartao : []), S.cartao) + (S.maisC ? `<select data-s="cartao" aria-label="Outro cartão ou clube"><option value="">Escolha</option>${O.carts.map(x => `<option ${x === S.cartao ? "selected" : ""}>${E(x)}</option>`).join("")}</select>` : '<button type="button" class="chip" data-m="maisC">Outro…</button>'))}
-        ${grupo("Quanto economizou" + (S.quem.size > 1 ? " (cada pessoa)" : ""), chips("modo", [["dólar", "US$"], ["conta", "R$"]], S.modo) + `<input data-t="valor" inputmode="decimal" size="8" placeholder="0,00" aria-label="Valor" value="${E(S.valor)}">`)}${c ? `<p class="small muted">Sugestão do cadastro: ${E(c.t)}. Troque se foi outro valor.</p>` : ""}
+        ${grupo("Quanto economizou" + (S.quem.size > 1 ? " (cada pessoa)" : ""), chips("modo", [["dólar", "US$"], ["conta", "R$"]], S.modo) + `<input data-t="valor" inputmode="decimal" size="8" placeholder="0,00" aria-label="Valor" value="${E(S.valor)}">`)}${c ? `<p class="small muted">Sugestão do cadastro: ${E(c.t)}. Se quiser outro valor, é só trocar o número (e R$ ou US$).</p>` : ""}
         <label class="small">Data <input type="date" data-t="data" value="${E(S.data)}"></label>${fut ? ' <span class="pill warn">data futura: confira</span>' : ""}
         <p class="small muted" data-prev role="status"></p><button class="primary" style="width:100%">Salvar</button></form><p class="small muted">Se não souber o valor, deixe vazio: a economia fica em aberto. Não escreva senhas nem números de documentos.</p>`;
       d.scrollTop = y; prev();
