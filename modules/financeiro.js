@@ -7,7 +7,7 @@
   // Carreira: uma leitura por planilha; aba que falta ou sem acesso só some do app, o resto continua
   async function loadCarreira() {
     const C = PAINEIS_CONFIG.carreira; if (!C) return null;
-    const itens = C.perfis.map(p => ({ k: "p:" + p.id, sheet: p.sheet, r: "'" + p.aba + "'!A1:AL200" })).concat(C.mercado ? [{ k: "mercado", sheet: C.mercado.sheet, r: "'" + C.mercado.aba + "'!A1:J200" }] : []);
+    const itens = C.perfis.map(p => ({ k: "p:" + p.id, sheet: p.sheet, r: "'" + p.aba + "'!A1:BH200" })).concat(C.mercado ? [{ k: "mercado", sheet: C.mercado.sheet, r: "'" + C.mercado.aba + "'!A1:J200" }] : []);
     const out = {}, grupos = {};
     itens.forEach(x => (grupos[x.sheet] = grupos[x.sheet] || []).push(x));
     const fatal = e => e instanceof P.AuthError || e.status === 429;
@@ -32,6 +32,25 @@
   }
 
   // Carreira de cada perfil. Colunas da aba: A:F salário · H:R bônus e PLR · T:W remuneração atual · Y:AE benefícios · AG:AL líquido por mês
+  // AN:AU IR do salário por ano · AX:BC IR do bônus+PLR por ciclo · BF:BH parâmetros da projeção
+  // Projeção do próximo bônus+PLR: bônus = alvo × cenário; PLR = salário atual × (PLR ÷ salário de dezembro nos últimos anos);
+  // IR pela tabela exclusiva da PLR (alíquota máxima − parcela a deduzir); em fevereiro cai o líquido menos o adiantamento de setembro.
+  function projetaRv(sal, rv, alvo, par) {
+    const pick = re => { const x = par.find(q => re.test(q.nome)); return x ? x.v : null; };
+    const aliq = pick(/al[ií]quota m[aá]xima/i), ded = pick(/parcela a deduzir/i), ciclo = pick(/ciclo projetado/i);
+    const cen = [pick(/conservador/i), pick(/cen[aá]rio base/i), pick(/otimista/i)];
+    if (!alvo || aliq === null || ded === null || !ciclo || cen.some(c => c === null) || !sal.length) return null;
+    const vigEm = d => { let s = null; sal.forEach(x => { if (x.x <= d) s = x; }); return s; };
+    const raz = rv.filter(r => r.plr && r.ano < ciclo).slice(-3).map(r => { const s = vigEm(new Date(r.ano, 11, 31)); return s ? r.plr / s.v : null; }).filter(x => x);
+    const salHoje = vigEm(new Date(ciclo, 11, 31)) || sal[sal.length - 1];
+    if (!raz.length) return null;
+    const plr = [Math.min(...raz), raz[raz.length - 1], Math.max(...raz)].map(r => r * salHoje.v);
+    const adiant = pick(/adiantamento/i) || 0, diss = pick(/diss[ií]dio esperado/i);
+    const cenarios = ["Conservador", "Base", "Otimista"].map((nome, i) => { const bonus = alvo * cen[i], bruto = bonus + plr[i], ir = Math.max(0, bruto * aliq - ded), liq = bruto - ir;
+      return { nome, pct: cen[i], bonus, plr: plr[i], bruto, ir, liq, fev: liq - adiant }; });
+    return { ciclo, cenarios, adiant, salHoje: salHoje.v, diss, salProx: diss !== null ? salHoje.v * (1 + diss) : null, raz };
+  }
+
   function modelCarreira(c) {
     if (!c) return { perfis: [], mercado: [] };
     const txt = v => v === null || v === undefined ? "" : String(v).trim();
@@ -52,8 +71,16 @@
         .filter(x => x && x.sal + x.fer + x.d13 + x.rv > 0);
       const achaAt = re => atual.find(a => re.test(a.item));
       const mensal = P.num((achaAt(/sal[aá]rio mensal/i) || {}).valor) ?? (sal.length ? sal[sal.length - 1].v : null);
-      return { id: p.id, nome: p.nome, sal, rv, atual, benef, liq, mensal, cargo: txt((achaAt(/^cargo/i) || {}).valor), pacote: P.num((achaAt(/pacote total/i) || {}).valor), alvo: P.num((achaAt(/alvo de b[oô]nus/i) || {}).valor),
-        vazio: !sal.length && !rv.length && !atual.length && !benef.length && !liq.length };
+      const anoOk = a => Number.isInteger(a) && a >= 1990 && a <= 2100;
+      const irSal = rows.map(r => ({ ano: P.num(r[39]), trib: P.num(r[40]), ir: P.num(r[41]), inss: P.num(r[42]), d13: P.num(r[44]), ir13: P.num(r[45]), base: txt(r[46]) }))
+        .filter(x => anoOk(x.ano) && x.trib && x.ir !== null).sort((a, b) => a.ano - b.ano);
+      const irRv = rows.map(r => ({ ano: P.num(r[49]), bruto: P.num(r[50]), ir: P.num(r[51]), liq: P.num(r[52]), pago: txt(r[54]) }))
+        .filter(x => anoOk(x.ano) && x.bruto && x.ir !== null).sort((a, b) => a.ano - b.ano);
+      const par = rows.map(r => ({ nome: txt(r[57]), v: P.num(r[58]), obs: txt(r[59]) })).filter(x => x.nome && x.v !== null);
+      const alvo = P.num((achaAt(/alvo de b[oô]nus/i) || {}).valor);
+      return { id: p.id, nome: p.nome, sal, rv, atual, benef, liq, mensal, cargo: txt((achaAt(/^cargo/i) || {}).valor), pacote: P.num((achaAt(/pacote total/i) || {}).valor), alvo,
+        irSal, irRv, par, proj: projetaRv(sal, rv, alvo, par),
+        vazio: !sal.length && !rv.length && !atual.length && !benef.length && !liq.length && !irSal.length && !irRv.length };
     });
     const mercado = (c.mercado || []).slice(1).map(r => ({ pessoa: txt(r[0]), cargo: txt(r[1]), fonte: txt(r[2]), ano: P.num(r[3]), min: P.num(r[4]), med: P.num(r[5]), max: P.num(r[6]), qual: txt(r[7]), obs: txt(r[8]), link: P.safeUrl(r[9]) }))
       .filter(x => x.pessoa && (x.min !== null || x.med !== null || x.max !== null));
@@ -136,7 +163,7 @@
     const cp0 = carSel();
     if (cp0 && !cp0.vazio) {
       const mes = h0.getMonth(), ano = h0.getFullYear(), temRv = cp0.rv.some(r => r.ano >= ano - 3), adiant = cp0.liq.some(l => l.m === 8 && l.rv > 0), dissidio = cp0.sal.some(s => s.x.getMonth() === 8);
-      if (temRv && (mes === 11 || mes <= 1)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(mes === 11 ? ano + 1 : ano, 1, 28)), t: `Bônus + PLR de ${mes === 11 ? ano : ano - 1} costuma cair em fevereiro`, s: cp0.nome + (cp0.alvo ? " · alvo de bônus " + P.brlK(cp0.alvo) : "") });
+      if (temRv && (mes === 11 || mes <= 1)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(mes === 11 ? ano + 1 : ano, 1, 28)), t: `Bônus + PLR de ${mes === 11 ? ano : ano - 1} costuma cair em fevereiro`, s: cp0.nome + (cp0.proj && cp0.proj.ciclo === (mes === 11 ? ano : ano - 1) ? ` · previsão de ${P.brlK(cp0.proj.cenarios[0].fev)} a ${P.brlK(cp0.proj.cenarios[2].fev)} líquidos` : cp0.alvo ? " · alvo de bônus " + P.brlK(cp0.alvo) : "") });
       if (adiant && (mes === 7 || mes === 8)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(ano, 8, 30)), t: "Adiantamento da PLR costuma cair no fim de setembro", s: cp0.nome });
       if (dissidio && (mes === 7 || mes === 8)) av.push({ ic: "💼", tab: "carr", d: P.ymd(new Date(ano, 8, 1)), t: "Dissídio: o salário costuma mudar em setembro", s: cp0.nome + " · confira o reajuste no holerite" });
     }
@@ -416,7 +443,7 @@
         <p class="muted small">O perfil escolhido fica guardado neste aparelho e só muda o que aparece aqui. Quem tem acesso à planilha consegue abrir todas as abas.</p>` : "";
       const liga = () => el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { localStorage.setItem("paineis_fin_perfil", b.dataset.pf); carreira(el); });
       if (p.vazio) {
-        el.innerHTML = `<section class="card"><h2>Carreira de ${P.esc(p.nome)}</h2>${seletor}<p class="empty">Ainda sem dados. Preencha a aba "Carreira_${P.esc(p.nome)}" do Painel Financeiro: salário (A:F), bônus e PLR (H:R), remuneração atual (T:W), benefícios (Y:AE) e líquido por mês (AG:AL). Em breve dá para mandar prints e PDFs por aqui.</p></section>`;
+        el.innerHTML = `<section class="card"><h2>Carreira de ${P.esc(p.nome)}</h2>${seletor}<p class="empty">Ainda sem dados. Preencha a aba "Carreira_${P.esc(p.nome)}" do Painel Financeiro: salário (A:F), bônus e PLR (H:R), remuneração atual (T:W), benefícios (Y:AE), líquido por mês (AG:AL) e impostos (AN:BH). Em breve dá para mandar prints e PDFs por aqui.</p></section>`;
         liga(); return;
       }
       // Salário vigente no fim de cada ano (ano corrente: hoje) e aumento real contra o IPCA da aba Benchmarks
@@ -429,7 +456,7 @@
       const nomAc = base && ult && ult !== base ? ult.v / base.v - 1 : null;
       const ipAc = comI.length === anos.length - 1 && comI.length ? comI.reduce((s, a) => s * (1 + a.ip), 1) - 1 : null;
       const realAc = nomAc !== null && ipAc !== null ? (1 + nomAc) / (1 + ipAc) - 1 : null;
-      const ultRv = p.rv.filter(r => r.total).slice(-1)[0];
+      const ultRv = p.rv.filter(r => r.total).slice(-1)[0], pj = p.proj;
       // Mercado: só fontes do perfil; posição do salário mensal na faixa
       const merc = M.car.mercado.filter(m => m.pessoa.toLowerCase() === p.nome.toLowerCase());
       const pos = m => { const v = p.mensal; if (v === null) return "—"; if (m.min !== null && v < m.min) return '<span class="down">abaixo da faixa</span>'; if (m.max !== null && v > m.max) return '<span class="up">acima da faixa</span>';
@@ -470,6 +497,34 @@
             { h: "Líquido", n: 1, f: r => r.liq !== null && r.total ? P.brlK(r.liq) + ` <span class="muted small">${P.pct(r.liq / r.total, 0)}</span>` : "—" },
             { h: "Cargo", f: r => P.esc(r.cargo) }
           ])}</section>` : ""}
+        ${pj ? `<section class="card"><h2>Próximo bônus + PLR (${pj.ciclo}, pago em fev/${pj.ciclo + 1})</h2><p class="sub">Estimativa pelo seu histórico, não é promessa. Bônus = alvo de ${P.brlK(p.alvo)} × cenário. PLR = salário atual × a proporção PLR ÷ salário dos últimos anos (${pj.raz.map(r => P.fmt(r, 2)).join(", ")} salários). IR pela tabela da PLR.</p>
+          <div class="tiles">${pj.cenarios.map(c => `<div class="tile"><div class="k">${c.nome} · cai em fevereiro</div><div class="v">${P.brlK(c.fev)}</div><div class="d">bruto ${P.brlK(c.bruto)} · IR ${P.brlK(c.ir)}</div></div>`).join("")}</div>
+          ${P.table([
+            { k: "Bônus", f: c => P.brlK(c.bonus) + ` <span class="muted small">${P.pct(c.pct, 0)}</span>` },
+            { k: "PLR", f: c => P.brlK(c.plr) },
+            { k: "Bruto", f: c => `<b>${P.brlK(c.bruto)}</b>` },
+            { k: "IR", f: c => `<span class="down">−${P.brlK(c.ir)}</span> <span class="muted small">${P.pct(c.ir / c.bruto, 0)}</span>` },
+            { k: "Líquido do ciclo", f: c => P.brlK(c.liq) },
+            ...(pj.adiant ? [{ k: "Já recebido em setembro", f: () => "−" + P.brlK(pj.adiant) }] : []),
+            { k: "Cai em fevereiro", f: c => `<b class="up">${P.brlK(c.fev)}</b>` }
+          ], [{ h: "", f: r => P.esc(r.k) }, ...pj.cenarios.map(c => ({ h: c.nome, n: 1, f: r => r.f(c) }))])}
+          ${pj.salProx !== null ? `<p class="small">Salário depois do dissídio de set/${pj.ciclo + 1}: ≈ <b>${P.brl(pj.salProx, 0)}</b> por mês (${P.pct(pj.diss, 1, true)}), sem contar mérito ou promoção.</p>` : ""}
+          <p class="muted small">Para planejar gastos, use o conservador. Os percentuais e a tabela do IR ficam na aba Impostos da planilha de salários.</p></section>` : ""}
+        ${p.irSal.length || p.irRv.length ? `<section class="card"><h2>Imposto de renda: bruto × líquido</h2>
+          ${p.irSal.length ? `<p class="sub">Salário no ano (informe de rendimentos do RH). O bônus e a PLR pagam IR à parte, na tabela abaixo.</p><div id="cs4"></div>
+          ${P.table(p.irSal.slice().reverse(), [
+            { h: "Ano", f: a => a.ano + (/devido/i.test(a.base) ? "*" : "") },
+            { h: "Salário bruto", n: 1, f: a => P.brlK(a.trib) },
+            { h: "IR", n: 1, f: a => `<span class="down">${P.brlK(a.ir)}</span>` },
+            { h: "% IR", n: 1, f: a => `<b>${P.pct(a.ir / a.trib, 1)}</b>` },
+            { h: "INSS", n: 1, f: a => P.brlK(a.inss) },
+            { h: "Líquido", n: 1, f: a => P.brlK(a.trib - a.ir - (a.inss || 0)) },
+            { h: "IR do 13º", n: 1, f: a => a.ir13 !== null && a.d13 ? P.brlK(a.ir13) + ` <span class="muted small">${P.pct(a.ir13 / a.d13, 0)}</span>` : "—" }
+          ])}${p.irSal.some(a => /devido/i.test(a.base)) ? '<p class="muted small">* IR devido depois da declaração (com a restituição). Nos outros anos, o retido na fonte.</p>' : ""}` : ""}
+          ${p.irRv.length ? `<h3>Bônus + PLR por ciclo</h3>${P.table(p.irRv.slice().reverse(), [
+            { h: "Ciclo", f: r => r.ano }, { h: "Bruto", n: 1, f: r => P.brlK(r.bruto) }, { h: "IR", n: 1, f: r => `<span class="down">${P.brlK(r.ir)}</span>` },
+            { h: "% IR", n: 1, f: r => `<b>${P.pct(r.ir / r.bruto, 1)}</b>` }, { h: "Líquido", n: 1, f: r => P.brlK(r.liq ?? r.bruto - r.ir) }, { h: "Pago em", f: r => P.esc(r.pago) }
+          ])}<p class="muted small">Bônus e PLR têm tabela de IR própria. Quanto maior o valor, mais perto de 27,5%.</p>` : ""}</section>` : ""}
         ${liqAnos.length ? `<section class="card"><h2>O que caiu na conta</h2><p class="sub">Depósitos líquidos (depois de impostos e descontos), lidos dos extratos.</p>
           ${P.table(liqAnos, [
             { h: "Ano", f: a => a.y + (a.n < 12 ? ` <span class="muted small">(${a.n} meses)</span>` : "") },
@@ -495,6 +550,8 @@
       if (cs2) P.barChart(cs2, anos.slice(1).map(a => ({ label: String(a.y) + (a.parcial ? "*" : ""), value: a.real === null ? null : a.real * 100, color: a.real < 0 ? "var(--series-2)" : "var(--series-1)" })), { yFmt: v => P.fmt(v, 0) + "%", tipFmt: v => P.fmt(v, 1) + "% real", label: "Aumento real por ano" });
       const cs3 = el.querySelector("#cs3");
       if (cs3) P.barChart(cs3, p.rv.map(r => ({ label: String(r.ano), value: r.total ?? r.email })), { tipFmt: v => P.brl(v), color: "var(--series-3)", label: "Bônus e PLR por ano" });
+      const cs4 = el.querySelector("#cs4");
+      if (cs4) P.barChart(cs4, p.irSal.map(a => ({ label: String(a.ano), value: a.ir / a.trib * 100 })), { yFmt: v => P.fmt(v, 0) + "%", tipFmt: v => P.fmt(v, 1) + "% de IR", color: "var(--series-2)", label: "Percentual de IR sobre o salário por ano" });
     }
 
     function historico(el) {
