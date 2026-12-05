@@ -117,7 +117,7 @@
       const p = pass().find(p => p.ap === S.ap); if (p && !S.mexeuD) S.data = ymd(new Date(p.d)); else if (!p && !S.mexeuD) S.data = ymd(new Date());
       if (o === "viagem") { const v = new Set(PS.filter(p => p.n === S.viagem).flatMap(p => p.quem)); S.quem = new Set([...S.quem].filter(q => !v.size || v.has(q))); if (v.size === 1) S.quem = v; }
       const L = locais(); if (S.desc && !S.livre && !L.has(S.desc)) S.desc = ""; if (!S.desc && !S.livre && L.size === 1) S.desc = [...L.keys()][0];
-      if (o !== "cartao") { const cs = cartoes(); if (S.cartao && !S.maisC && !cs.includes(S.cartao) && S.cartao !== ini.cartao) S.cartao = ""; if (!S.cartao) S.cartao = cs.length === 1 ? cs[0] : cs.includes(ult.cartao) ? ult.cartao : ""; }
+      if (o !== "cartao") { const cs = cartoes(), pp = ini.prog ? cs.filter(c => O.cartoes.some(x => x.c === c && x.g === ini.prog)) : []; if (S.cartao && !S.maisC && !cs.includes(S.cartao) && S.cartao !== ini.cartao) S.cartao = ""; if (!S.cartao) S.cartao = cs.length === 1 ? cs[0] : pp.length === 1 ? pp[0] : (pp.length ? pp : cs).includes(ult.cartao) ? ult.cartao : ""; }
       if (!S.mexeu) { const c = credito(); S.valor = c ? c.v : ""; S.modo = c || cat.i === 1 ? "dólar" : "conta"; }
     };
     const chips = (k, xs, at) => xs.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<button type="button" class="chip" data-k="${k}" data-v="${E(v)}" aria-pressed="${at instanceof Set ? at.has(v) : at === v}">${E(l)}</button>`; }).join("");
@@ -143,7 +143,7 @@
       pv.textContent = v === null ? "Sem valor: a economia fica em aberto." : S.modo === "dólar" && !c ? "O valor em reais entra depois, com o dólar da data do uso." : (S.modo === "dólar" ? `Dólar de ${P.dmy(P.date(c[0]))}: R$ ${P.fmt(c[1], 4)}. ` : "") + `Economia de ${P.brl(r, 2)}${n > 1 ? ` × ${n} = ${P.brl(r * n, 2)}` : ""}`; };
     d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return;
       if (b.dataset.c !== undefined) { cat.i = +b.dataset.c; if (!S.viagem) { S.viagem = perto ? perto.n : prox[0] || ""; if (perto) { S.sent = perto.sent; S.mom = perto.mom; S.ap = perto.ap; } if (O.pess.includes(ult.quem)) S.quem = new Set([ult.quem]); } S.desc = ""; S.livre = false; S.mexeu = false; ajusta("viagem"); draw(); d.scrollTop = 0; return; }
-      if (b.dataset.volta !== undefined) return d.close(), beneficio(ini);
+      if (b.dataset.volta !== undefined) return d.close(), beneficio({ cartao: ini.cartao, depois: ini.depois });
       if (b.dataset.m) { S[b.dataset.m] = true; if (b.dataset.m === "livre") S.desc = ""; draw(); const i = { maisA: "ap", livre: "desc" }[b.dataset.m]; if (i) box.querySelector(`[data-t="${i}"]`).focus(); return; }
       const k = b.dataset.k; if (!k) return; const v = b.dataset.v;
       if (k === "quem") S.quem.has(v) ? S.quem.delete(v) : S.quem.add(v); else S[k] = v;
@@ -154,7 +154,15 @@
       if (falta.length) { const pv = box.querySelector("[data-prev]"); pv.textContent = "Falta: " + falta.join(", ") + "."; pv.className = "small down"; return; }
       const vi = O.viagens.find(x => x.n === S.viagem);
       for (const q of S.quem) if (!C.add("beneficio", { data: S.data, viagem: S.viagem, quem: q, cartao: S.cartao, desc: S.desc.trim(), ...(S.modo === "dólar" ? { usd: v, cambio: v !== null && c ? c[1] : null } : { valor: v }), extra: { ...(vi && vi.aba ? { aba: vi.aba } : {}), ap: S.ap, sent: S.sent, modo: S.modo, mom: S.mom, cat: CATS[cat.i][0] } })) return;
-      gv("paineis_ultben", { quem: [...S.quem][0], cartao: S.cartao }); d.close(); P.redesenha(); if (!P.podeGravar()) envia(); });
+      gv("paineis_ultben", { quem: [...S.quem][0], cartao: S.cartao }); d.close(); if (ini.depois) ini.depois(); else P.redesenha(); if (!P.podeGravar()) envia(); });
+    // "Já usei" no cartão do benefício: abre o formulário já preenchido (viagem, trecho, aeroporto, lugar e cartão)
+    if (ini.cat !== undefined && CATS[ini.cat]) {
+      cat.i = ini.cat; Object.assign(S, { viagem: ini.viagem || "", sent: ini.sent || "ida", mom: ini.mom || "embarque", ap: ini.ap || "" });
+      const v = PS.filter(p => p.n === S.viagem && p.sent === S.sent && p.mom === S.mom && p.ap === S.ap).flatMap(p => p.quem); if (v.includes(ult.quem)) S.quem = new Set([ult.quem]);
+      ajusta("viagem");
+      if (ini.desc) { const L = locais(); if (L.has(ini.desc)) S.desc = ini.desc; else if (![...L.keys()].some(k => ini.desc.includes(k))) { S.desc = ini.desc; S.livre = true; } }
+      ajusta("desc"); draw(); d.scrollTop = 0;
+    }
   };  P.mais = (tipo, ini = {}) => {
     if (tipo === "beneficio") return beneficio(ini);
     const O = opts();
