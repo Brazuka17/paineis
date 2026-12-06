@@ -155,18 +155,33 @@
       if (k === "desc") S.livre = false; if (k === "modo") S.mexeu = true; else ajusta(k); draw(); box.querySelector(`[data-k="${k}"][data-v="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); });
     box.addEventListener("input", ev => { const t = ev.target.dataset.t; if (!t) return; S[t] = ev.target.value; if (t === "valor") S.mexeu = true; if (t === "data") S.mexeuD = true; if (t === "desc") S.livre = true; if (t === "ap") { S.ap = S.ap.toUpperCase(); if (/^[A-Z]{3}$/.test(S.ap)) { ajusta("ap"); draw(); } } prev(); });
     box.addEventListener("change", ev => { if (ev.target.dataset.t === "data") return draw(); const s = ev.target.dataset.s; if (!s || !ev.target.value) return; S[s] = ev.target.value; ajusta(s); draw(); });
-    box.addEventListener("submit", ev => { ev.preventDefault(); const { v, dt, c } = calc(), falta = [!S.viagem && "viagem", !/^[A-Z]{3}$/.test(S.ap) && "aeroporto", !S.desc.trim() && "lugar", !S.quem.size && "quem usou", !S.cartao && "cartão", !dt && "data", S.valor.trim() && v === null && "valor"].filter(Boolean);
-      if (falta.length) { const pv = box.querySelector("[data-prev]"); pv.textContent = "Falta: " + falta.join(", ") + "."; pv.className = "small down"; return; }
-      const vi = O.viagens.find(x => x.n === S.viagem);
-      for (const q of S.quem) if (!C.add("beneficio", { data: S.data, viagem: S.viagem, quem: q, cartao: S.cartao, desc: S.desc.trim(), ...(S.modo === "dólar" ? { usd: v, cambio: v !== null && c ? c[1] : null } : { valor: v }), extra: { ...(vi && vi.aba ? { aba: vi.aba } : {}), ap: S.ap, sent: S.sent, modo: S.modo, mom: S.mom, cat: CATS[cat.i][0] } })) return;
-      gv("paineis_ultben", { quem: [...S.quem][0], cartao: S.cartao }); d.close(); if (ini.depois) ini.depois(); else P.redesenha(); if (!P.podeGravar()) envia(); });
+    const faltaDe = () => { const { v, dt } = calc(); return [!S.viagem && "viagem", !/^[A-Z]{3}$/.test(S.ap) && "aeroporto", !S.desc.trim() && "lugar", !S.quem.size && "quem usou", !S.cartao && "cartão", !dt && "data", S.valor.trim() && v === null && "valor"].filter(Boolean); };
+    // v89: o aviso do que falta aparece no alto do formulário, à vista (antes ficava escondido no fim)
+    const mostraFalta = falta => { let a = box.querySelector("[data-falta]"); if (!a) { a = document.createElement("p"); a.dataset.falta = ""; a.className = "aviso small down"; a.setAttribute("role", "alert"); box.prepend(a); } a.textContent = "Para salvar, falta escolher: " + falta.join(", ") + "."; d.scrollTop = 0; };
+    const salva = () => { const { v, c } = calc(), falta = faltaDe();
+      if (falta.length) { mostraFalta(falta); return null; }
+      const vi = O.viagens.find(x => x.n === S.viagem), feitos = [];
+      for (const q of S.quem) { const e = C.add("beneficio", { data: S.data, viagem: S.viagem, quem: q, cartao: S.cartao, desc: S.desc.trim(), ...(S.modo === "dólar" ? { usd: v, cambio: v !== null && c ? c[1] : null } : { valor: v }), extra: { ...(vi && vi.aba ? { aba: vi.aba } : {}), ap: S.ap, sent: S.sent, modo: S.modo, mom: S.mom, cat: CATS[cat.i][0] } }); if (!e) { feitos.forEach(x => C.apagar(x)); return null; } feitos.push(e); }
+      (ini.troca || []).forEach(x => C.apagar(x));
+      const pp = { ...(ult.porProg || {}) }; O.cartoes.filter(x => x.c === S.cartao).forEach(x => { pp[x.g] = S.cartao; });
+      gv("paineis_ultben", { quem: [...S.quem][0], cartao: S.cartao, porProg: pp }); d.close(); if (ini.depois) ini.depois(feitos); else P.redesenha(); if (!P.podeGravar()) envia(); return feitos; };
+    box.addEventListener("submit", ev => { ev.preventDefault(); salva(); });
     // "Já usei" no cartão do benefício: abre o formulário já preenchido (viagem, trecho, aeroporto, lugar e cartão)
     if (ini.cat !== undefined && CATS[ini.cat]) {
       cat.i = ini.cat; Object.assign(S, { viagem: ini.viagem || "", sent: ini.sent || "ida", mom: ini.mom || "embarque", ap: ini.ap || "" });
       const v = PS.filter(p => p.n === S.viagem && p.sent === S.sent && p.mom === S.mom && p.ap === S.ap).flatMap(p => p.quem); if (v.includes(ult.quem)) S.quem = new Set([ult.quem]);
       ajusta("viagem");
       if (ini.desc) { const L = locais(); if (L.has(ini.desc)) S.desc = ini.desc; else if (![...L.keys()].some(k => ini.desc.includes(k))) { S.desc = ini.desc; S.livre = true; } }
-      ajusta("desc"); draw(); d.scrollTop = 0;
+      ajusta("desc");
+      // v89: "Já usei" de um toque. Escolhe quem e o cartão sozinho e salva sem abrir o formulário.
+      // Quem: o último que registrou neste aparelho, se está nesse voo; senão o primeiro do voo.
+      // Cartão: o último usado nesse programa; senão o primeiro cartão da pessoa nesse programa.
+      if (ini.rapido) {
+        if (!S.quem.size) { const vs = v.length ? v : [...new Set(PS.filter(p => p.n === S.viagem).flatMap(p => p.quem))]; const q = vs.includes(ult.quem) ? ult.quem : vs[0]; if (q) S.quem = new Set([q]); ajusta("quem"); }
+        if (!S.cartao) { const cs = cartoes(), dp = ini.prog ? cs.filter(c => O.cartoes.some(x => x.c === c && x.g === ini.prog && S.quem.has(x.p))) : [], l = dp.length ? dp : cs, pp = (ult.porProg || {})[ini.prog]; S.cartao = l.includes(pp) ? pp : l[0] || ""; if (S.cartao) ajusta("cartao"); }
+        if (!faltaDe().length) return salva();
+      }
+      draw(); d.scrollTop = 0; if (ini.rapido) mostraFalta(faltaDe());
     }
   };  P.mais = (tipo, ini = {}) => {
     if (tipo === "beneficio") return beneficio(ini);
