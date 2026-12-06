@@ -10,6 +10,8 @@
   const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
   const gv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const chave = () => ls(KG, {}).k || "";
+  // Redesenha sem fechar a viagem aberta nem sair do lugar (o redesenho geral fecha os cartões das viagens)
+  const volta = t => { const y = window.scrollY; try { sessionStorage.setItem("via_s", t.title); } catch (e) {} P.redesenha(); setTimeout(() => window.scrollTo(0, y), 120); };
   const hoje = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const MOEDAS = [["BRL", "R$"], ["USD", "US$"], ["PYG", "Guarani"], ["ARS", "Peso arg."], ["EUR", "Euro"]];
   const casas = c => c === "PYG" || c === "ARS" ? 0 : 2;
@@ -125,11 +127,11 @@ ${REGRAS}`;
       <div class="escolhas duas">${SUGC.map(([n, i]) => `<button type="button" data-n="${E(n)}" ${tem.has(n.toLowerCase()) ? "disabled" : ""}><span aria-hidden="true">${i}</span>${E(n === "Ingressos e passeios" ? "Passeios" : n === "Transporte no destino" ? "Transporte" : n)}${tem.has(n.toLowerCase()) ? " (já tem)" : ""}</button>`).join("")}</div>
       <form class="formb" style="margin-top:10px"><label class="tudo">Outra categoria<input name="n" maxlength="40" placeholder="Ex.: Farmácia, Presentes"></label><button class="primary tudo">Adicionar</button></form>`);
     const add = n => { n = String(n || "").trim().replace(/\s+/g, " "); if (!n) return; if (tem.has(n.toLowerCase())) { d.close(); return; }
-      if (!P.caixa.add("tarefa", { viagem: V().viagemN(t), desc: n, extra: { k: t.title + "|cat|" + n.toLowerCase(), aba: t.title, g: "_cat" } })) return; d.close(); P.redesenha(); };
+      if (!P.caixa.add("tarefa", { viagem: V().viagemN(t), desc: n, extra: { k: t.title + "|cat|" + n.toLowerCase(), aba: t.title, g: "_cat" } })) return; d.close(); volta(t); };
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = () => add(b.dataset.n));
     d.querySelector("form").onsubmit = e => { e.preventDefault(); add(e.target.elements.n.value); };
   };
-  const tiraCat = (t, nome) => { const o = P.caixa.estado("tarefa").find(x => x.extra.aba === t.title && x.extra.g === "_cat" && x.desc === nome); if (!o) return; if (!confirm(`Tirar a categoria "${nome}" desta viagem? Os gastos já lançados continuam.`)) return; P.caixa.add("tarefa", { viagem: o.viagem, desc: o.desc, extra: { ...o.extra, apagado: true } }); P.redesenha(); };
+  const tiraCat = (t, nome) => { const o = P.caixa.estado("tarefa").find(x => x.extra.aba === t.title && x.extra.g === "_cat" && x.desc === nome); if (!o) return; if (!confirm(`Tirar a categoria "${nome}" desta viagem? Os gastos já lançados continuam.`)) return; P.caixa.add("tarefa", { viagem: o.viagem, desc: o.desc, extra: { ...o.extra, apagado: true } }); volta(t); };
 
   /* ---------- Escolher fotos e ler ---------- */
   // Abre a janela de escolher fotos; ao ler, chama pronto(fotos, resposta)
@@ -210,7 +212,7 @@ ${REGRAS}`;
       if (!e) return false;
       its.filter(i => i.w).forEach(i => { const w = desejos(t).find(x => x.extra.k === i.w); if (w) gravaDesejo(t, w, { ok: true, gasto: e.id, pagoMoeda: num(i.v), pagoCod: n.cod }); });
       if (n.cod !== "BRL") gv(KF, n.forma);
-      n.feito = true; P.redesenha(); return true; };
+      n.feito = true; volta(t); return true; };
     draw();
   };
 
@@ -227,12 +229,12 @@ ${REGRAS}`;
     box.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return;
       if (b.dataset.up !== undefined) return subirDesejos(t, () => { if (d.open) draw(); else abreDesejos(t); });
       if (b.dataset.mao !== undefined) return maoDesejo(t, () => abreDesejos(t));
-      if (b.dataset.del) { const w = desejos(t).find(x => x.extra.k === b.dataset.del); if (w && confirm(`Apagar "${w.desc}" da lista?`)) { gravaDesejo(t, w, { apagado: true }); draw(); P.redesenha(); } } });
-    box.addEventListener("change", ev => { const c = ev.target.closest("[data-ok]"); if (!c) return; const w = desejos(t).find(x => x.extra.k === c.dataset.ok); if (w) { gravaDesejo(t, w, { ok: c.checked }); draw(); P.redesenha(); } });
+      if (b.dataset.del) { const w = desejos(t).find(x => x.extra.k === b.dataset.del); if (w && confirm(`Apagar "${w.desc}" da lista?`)) { gravaDesejo(t, w, { apagado: true }); draw(); volta(t); } } });
+    box.addEventListener("change", ev => { const c = ev.target.closest("[data-ok]"); if (!c) return; const w = desejos(t).find(x => x.extra.k === c.dataset.ok); if (w) { gravaDesejo(t, w, { ok: c.checked }); draw(); volta(t); } });
     draw();
   };
   const maoDesejo = (t, depois) => { const d = P.janela("✍️ Novo desejo", `<form class="formb"><label class="tudo">Produto<input name="n" required maxlength="100"></label><label>Preço<input name="p" inputmode="decimal" placeholder="opcional"></label><label>Moeda<select name="c">${MOEDAS.map(m => `<option value="${m[0]}" ${m[0] === "USD" ? "selected" : ""}>${m[1]}</option>`).join("")}</select></label><label class="tudo">Loja<input name="l" maxlength="60" placeholder="opcional"></label><button class="primary tudo">Adicionar</button></form>`);
-    d.querySelector("form").onsubmit = e => { e.preventDefault(); const f = e.target.elements; if (!novoDesejo(t, { nome: f.n.value.trim(), preco: num(f.p.value) || null, moeda: f.c.value, loja: f.l.value.trim() })) return; d.close(); P.redesenha(); depois(); }; };
+    d.querySelector("form").onsubmit = e => { e.preventDefault(); const f = e.target.elements; if (!novoDesejo(t, { nome: f.n.value.trim(), preco: num(f.p.value) || null, moeda: f.c.value, loja: f.l.value.trim() })) return; d.close(); volta(t); depois(); }; };
   // Prints de produtos: confere e põe na lista (ou só converte, no câmbio)
   const conferirProdutos = (t, fotos, ps, titulo, depois) => {
     const L = ps.filter(p => p && p.nome).map(p => ({ nome: String(p.nome).slice(0, 100), preco: P.fmt(num(p.preco) || 0, casas(String(p.moeda).toUpperCase())), cod: MOEDAS.some(m => m[0] === String(p.moeda).toUpperCase()) ? String(p.moeda).toUpperCase() : "USD", loja: String(p.loja || "").slice(0, 60), on: true }));
@@ -245,7 +247,7 @@ ${REGRAS}`;
     box.addEventListener("input", ev => { const it = ev.target.closest("[data-p]"); if (!it || !ev.target.dataset.k) return; const p = L[+it.dataset.p]; p[ev.target.dataset.k] = ev.target.value; it.querySelector("[data-r]").innerHTML = conv(p); });
     box.addEventListener("change", ev => { const it = ev.target.closest("[data-p]"); if (!it) return; const p = L[+it.dataset.p]; if (ev.target.dataset.on !== undefined) p.on = ev.target.checked; else if (ev.target.dataset.k === "cod") { p.cod = ev.target.value; it.querySelector("[data-r]").innerHTML = conv(p); } });
     box.addEventListener("click", ev => { if (!ev.target.closest("[data-ok]")) return; const xs = L.filter(p => p.on && p.nome.trim()); if (!xs.length) return alert("Marque pelo menos um produto.");
-      for (const p of xs) if (!novoDesejo(t, { nome: p.nome.trim(), preco: num(p.preco) || null, moeda: p.cod, loja: p.loja.trim() })) return; d.close(); P.redesenha(); if (depois) depois(); });
+      for (const p of xs) if (!novoDesejo(t, { nome: p.nome.trim(), preco: num(p.preco) || null, moeda: p.cod, loja: p.loja.trim() })) return; d.close(); volta(t); if (depois) depois(); });
     draw();
   };
   const subirDesejos = (t, depois) => escolheFotos("📷 Produtos que quero comprar", "Prints ou fotos de produtos com preço (site, etiqueta, vitrine). O app lê nome, preço e moeda e converte para reais.",
