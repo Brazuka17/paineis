@@ -57,48 +57,68 @@
     r.onload = () => { const im = new Image(); im.onerror = () => no(new Error("Não consegui abrir essa imagem.")); im.onload = () => { const e = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * e); c.height = Math.round(im.height * e); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); const url = c.toDataURL("image/jpeg", 0.82); ok({ url, b64: url.split(",")[1], nome: f.name || "foto.jpg" }); }; im.src = r.result; }; r.readAsDataURL(f); });
 
   /* ---------- Gemini ---------- */
-  // Se um modelo estiver lotado (503) ou sem cota (429), o app passa para o próximo sozinho
-  const MODELOS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+  // Começa pelo modelo mais rápido. Se um modelo estiver lotado (503), sem cota (429) ou travado, o app passa para o próximo sozinho
+  const MODELOS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"];
   let ocupado = ""; // aviso extra mostrado no contador
   const gemini = async (fotos, prompt, schema) => {
     let ultErr = null;
     for (let rodada = 0; rodada < 2; rodada++) {
-      if (rodada) { ocupado = "O Google está lotado; tentando de novo em 10 s…"; await new Promise(ok => setTimeout(ok, 10000)); }
+      if (rodada) { if (!ultErr.status) break; ocupado = "O Google está lotado; tentando de novo em 10 s…"; await new Promise(ok => setTimeout(ok, 10000)); }
       try { return await gemini1(fotos, prompt, schema); }
       catch (e) { if (!e.lotado) throw e; ultErr = e; }
     }
     throw new Error(ultErr.cota ? "O limite grátis do Gemini acabou por agora em todos os modelos. Tente daqui a pouco ou amanhã."
-      : "Os servidores do Gemini estão lotados agora (erro " + ultErr.status + "), tentei " + MODELOS.length + " modelos duas vezes. Tente daqui a alguns minutos.");
+      : ultErr.status ? "Os servidores do Gemini estão lotados agora (erro " + ultErr.status + "). Tentei " + MODELOS.length + " modelos duas vezes. Tente daqui a alguns minutos."
+      : "O Gemini não respondeu em nenhum dos " + MODELOS.length + " modelos (ficou parado). Tente com 1 ou 2 fotos de cada vez, ou mais tarde.");
+  };
+  // Uma chamada com resposta em pedaços (streaming): dá para ver que está andando e detectar quando trava
+  const SEM_INICIO = 90000, SEM_PEDACO = 45000, TOTAL = 240000;
+  const chama = async (m, body) => {
+    const ab = new AbortController(); let ult = Date.now(), veio = false, lento = false;
+    const vig = setInterval(() => { if (Date.now() - ult > (veio ? SEM_PEDACO : SEM_INICIO)) { lento = true; ab.abort(); } }, 2000);
+    const tot = setTimeout(() => { lento = true; ab.abort(); }, TOTAL);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`, { method: "POST", credentials: "omit", referrerPolicy: "strict-origin", signal: ab.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": chave() }, body: JSON.stringify(body) });
+      if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) {} if (Array.isArray(j)) j = j[0] || {}; return { status: r.status, j }; }
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", tx = "", fin = "", erro = null;
+      const linha = ln => { ln = ln.trim(); if (!ln.startsWith("data:")) return; let o; try { o = JSON.parse(ln.slice(5)); } catch (e) { return; }
+        if (o.error) { erro = o; return; } const c = (o.candidates || [])[0]; if (!c) return;
+        tx += ((c.content || {}).parts || []).map(p => p.text || "").join(""); if (c.finishReason) fin = c.finishReason; };
+      for (;;) { const { done, value } = await rd.read(); if (done) break; ult = Date.now(); veio = true; buf += dec.decode(value, { stream: true });
+        let k; while ((k = buf.indexOf("\n")) >= 0) { linha(buf.slice(0, k)); buf = buf.slice(k + 1); }
+        ocupado = tx ? "Recebendo a resposta… " + tx.length + " letras." : "O Gemini começou a responder…"; }
+      linha(buf);
+      if (erro) return { status: (erro.error && erro.error.code) || 500, j: erro };
+      return { status: 200, tx, fin };
+    } catch (e) { if (e.name === "AbortError") return { lento: true, veio }; throw e; }
+    finally { clearInterval(vig); clearTimeout(tot); }
   };
   const gemini1 = async (fotos, prompt, schema) => {
     let lotado = null;
     if (!chave()) throw Object.assign(new Error("Falta a chave do Gemini."), { semChave: true });
     const body = { contents: [{ role: "user", parts: [{ text: prompt }, ...fotos.flatMap((f, i) => [{ text: "Foto " + i + ":" }, { inline_data: { mime_type: "image/jpeg", data: f.b64 } }])] }],
-      // Sem "pensar": a leitura fica bem mais rápida (antes levava minutos e a conexão do celular caía)
+      // Sem "pensar": a leitura fica bem mais rápida
       generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: schema, thinkingConfig: { thinkingBudget: 0 } } };
     let ult = null, caiu = false;
     for (let i = 0; i < MODELOS.length; i++) {
       const m = MODELOS[i];
-      // Limite de 3 minutos: se o Google travar, avisa em vez de ficar lendo para sempre
-      const ab = new AbortController(), lim = setTimeout(() => ab.abort(), 180000);
-      let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", credentials: "omit", referrerPolicy: "strict-origin", signal: ab.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": chave() }, body: JSON.stringify(body) }); }
-      catch (e) { clearTimeout(lim);
-        if (e.name === "AbortError") throw new Error("O Gemini demorou mais de 3 minutos e eu parei. Tente de novo com menos fotos de cada vez (uma nota por vez).");
+      let r; try { r = await chama(m, body); }
+      catch (e) {
         // Conexão caiu: tenta mais uma vez sozinho (com o outro modelo) antes de avisar
         if (!caiu) { caiu = true; await new Promise(ok => setTimeout(ok, 3000)); if (i === MODELOS.length - 1) i--; continue; }
         throw new Error("A conexão caiu no meio da leitura (tentei 2 vezes). Confira a internet, deixe a tela do app aberta e tente com menos fotos (uma nota por vez)."); }
-      clearTimeout(lim);
-      let j = {}; try { j = await r.json(); } catch (e) {}
+      // Travou (nada chegou a tempo): passa para o próximo modelo
+      if (r.lento) { lotado = lotado || { status: 0 }; ocupado = "Esse modelo travou, tentando outro…"; continue; }
+      const j = r.j || {};
       if (r.status === 404) { ult = j; continue; } // modelo trocado pelo Google: tenta o próximo
       // Se algum modelo não aceitar o ajuste de "pensar", repete sem ele
       if (r.status === 400 && /think/i.test(((j.error || {}).message || "")) && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; i--; continue; }
       // Lotado ou sem cota neste modelo: tenta o próximo
-      if (r.status === 429 || r.status >= 500) { lotado = { status: r.status, cota: r.status === 429 && (!lotado || lotado.cota) }; ocupado = "Modelo lotado, tentando outro…"; continue; }
-      if (!r.ok) { const msg = ((j.error || {}).message || "");
-        throw new Error(r.status === 429 ? "O limite grátis do Gemini acabou por agora. Tente daqui a pouco ou amanhã." : r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + (msg ? ": " + msg.slice(0, 160) : "") + ". Mande um print ao Claude."); }
-      const c = (j.candidates || [])[0], tx = c && c.content && (c.content.parts || []).map(p => p.text || "").join("");
-      if (!tx) throw new Error(c && c.finishReason === "SAFETY" ? "O Gemini não quis ler essa foto." : "O Gemini não devolveu nada. Tente uma foto mais nítida.");
-      try { return JSON.parse(tx); } catch (e) { throw new Error("A resposta do Gemini veio incompleta. Tente de novo."); }
+      if (r.status === 429 || r.status >= 500) { lotado = { status: r.status, cota: r.status === 429 && (!lotado || lotado.cota !== false) }; ocupado = "Modelo lotado, tentando outro…"; continue; }
+      if (r.status !== 200) { const msg = ((j.error || {}).message || "");
+        throw new Error(r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + (msg ? ": " + msg.slice(0, 160) : "") + ". Mande um print ao Claude."); }
+      if (!r.tx) throw new Error(r.fin === "SAFETY" ? "O Gemini não quis ler essa foto." : "O Gemini não devolveu nada. Tente uma foto mais nítida.");
+      try { return JSON.parse(r.tx); } catch (e) { throw new Error(r.fin === "MAX_TOKENS" ? "A resposta ficou grande demais. Leia menos fotos de cada vez." : "A resposta do Gemini veio incompleta. Tente de novo."); }
     }
     if (lotado) throw Object.assign(new Error("lotado"), { lotado: true, status: lotado.status, cota: lotado.cota });
     throw new Error("O Google não achou o modelo do Gemini" + (ult && ult.error ? ": " + ult.error.message : "") + ".");
