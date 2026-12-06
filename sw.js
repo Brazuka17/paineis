@@ -1,6 +1,6 @@
-/* Service worker: guarda só os arquivos do app (código, estilos, ícones) para abrir rápido e offline.
+/* Service worker: guarda sÃ³ os arquivos do app (cÃ³digo, estilos, Ã­cones) para abrir rÃ¡pido e offline.
    Nunca guarda respostas do Google (dados das planilhas ou login). */
-const VERSION = "paineis-v97";
+const VERSION = "paineis-v98";
 const SHELL = ["./", "launcher.js", "app.css", "config.js", "core.js", "tema.js", "extras.js", "icones.js", "manifest.webmanifest",
   "financeiro/", "financeiro/manifest.webmanifest", "modules/financeiro.js", "modules/cltpj.js",
   "mercado/", "mercado/manifest.webmanifest", "modules/mercado.js",
@@ -13,8 +13,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // Google: sempre rede, nunca cache
-  // Rede primeiro (pega versões novas); cache só se estiver sem internet.
-  // cache: "no-cache" força conferir com o servidor (o GitHub Pages manda guardar por 10 min).
+  // Rede primeiro (pega versÃµes novas); cache sÃ³ se estiver sem internet.
+  // cache: "no-cache" forÃ§a conferir com o servidor (o GitHub Pages manda guardar por 10 min).
   e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
     if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); }
     return r;
