@@ -172,9 +172,14 @@ ${REGRAS}`;
     const pai = await pasta(), b = "nota" + Math.random().toString(36).slice(2), bin = atob(foto.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const corpo = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: nome, parents: [pai] })}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`, u8, `\r\n--${b}--`]);
     const r = await fetch(UPL, { method: "POST", headers: { Authorization: "Bearer " + P.getToken(), "Content-Type": "multipart/related; boundary=" + b }, body: corpo });
-    if (!r.ok) throw new Error("Drive " + r.status); const j = await r.json(); return j.webViewLink || ("https://drive.google.com/file/d/" + j.id + "/view");
+    if (!r.ok) { let m = ""; try { m = ((await r.json()).error || {}).message || ""; } catch (e) {} throw new Error("Drive " + r.status + (m ? ": " + m : "")); }
+    const j = await r.json(); return j.webViewLink || ("https://drive.google.com/file/d/" + j.id + "/view");
   };
-  const liberaDrive = async () => { if (P.podeGravar()) return true; try { await P.login("https://www.googleapis.com/auth/drive.file"); } catch (e) { return false; } return P.podeGravar(); };
+  // Devolve "" se o Drive está liberado, ou o motivo (para mostrar e guardar junto do gasto)
+  const liberaDrive = async () => { if (P.podeGravar()) return ""; try { await P.login("https://www.googleapis.com/auth/drive.file"); } catch (e) { return "login: " + (e.message || "cancelado"); }
+    return P.podeGravar() ? "" : "o Google não deu a permissão do Drive (na tela do Google, marque a caixa do Google Drive)"; };
+  // Explica em português os erros mais comuns do Drive
+  const motivoDrive = m => /has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(m) ? "a API do Google Drive está desligada no projeto do app (o Claude precisa ligar)" : /insufficient|scope|403/i.test(m) ? "falta a permissão do Drive (" + m.slice(0, 120) + ")" : m.slice(0, 200);
 
   /* ---------- Lista de desejos (caixa de entrada, tipo "tarefa", grupo "_desejo") ---------- */
   const desejos = t => P.caixa.estado("tarefa").filter(o => o.extra.aba === t.title && o.extra.g === "_desejo");
@@ -278,9 +283,11 @@ ${REGRAS}`;
       if (!(c.rs > 0)) return diz("Falta o valor em reais: escolha a forma de pagar ou digite quanto saiu."), false;
       if (!n.loja.trim()) return diz("Falta o nome da loja."), false;
       let link = "";
-      if (n.foto) { const ok = await liberaDrive(); if (ok) { try { const nome = `${n.data} ${t.nome} - ${n.loja.trim()}`.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 120); const ls2 = []; for (const i of n.img) ls2.push(await sobeFoto(fotos[i], nome + (n.img.length > 1 ? ` (${ls2.length + 1})` : "") + ".jpg")); link = ls2.join(" "); } catch (e) { if (!confirm("Não consegui guardar a foto no Drive (" + e.message + "). Salvar o gasto assim mesmo?")) return false; } } else if (!confirm("O Google não liberou o Drive. Salvar o gasto sem a foto?")) return false; }
+      let fotoErro = "";
+      if (n.foto) { const por = await liberaDrive(); if (!por) { try { const nome = `${n.data} ${t.nome} - ${n.loja.trim()}`.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 120); const ls2 = []; for (const i of n.img) ls2.push(await sobeFoto(fotos[i], nome + (n.img.length > 1 ? ` (${ls2.length + 1})` : "") + ".jpg")); link = ls2.join(" "); } catch (e) { fotoErro = motivoDrive(String(e.message || e)); } } else fotoErro = por;
+        if (fotoErro && !confirm("A foto não foi para o Drive: " + fotoErro + ".\n\nSalvar o gasto sem a foto? (o motivo fica anotado para o Claude ver)")) return false; }
       const e = P.caixa.add("gasto", { data: n.data, viagem: V().viagemN(t), quem: "", cartao: "", desc: cat, valor: Math.round(c.rs * 100) / 100,
-        extra: { aba: t.title, empresa: n.loja.trim(), status: "Pago", forma: n.cod === "BRL" ? "" : n.forma, moeda: n.cod, vMoeda: c.tot, rsUn: c.dig ? c.rs / (c.tot || 1) : c.tx.r, est: !c.dig && !!c.tx.est, como: c.dig ? "valor digitado" : c.tx.como, itens: its.map(i => ({ d: String(i.d).trim(), v: num(i.v), ...(i.q > 1 ? { q: i.q } : {}) })), foto: link, origem: "nota" } });
+        extra: { aba: t.title, empresa: n.loja.trim(), status: "Pago", forma: n.cod === "BRL" ? "" : n.forma, moeda: n.cod, vMoeda: c.tot, rsUn: c.dig ? c.rs / (c.tot || 1) : c.tx.r, est: !c.dig && !!c.tx.est, como: c.dig ? "valor digitado" : c.tx.como, itens: its.map(i => ({ d: String(i.d).trim(), v: num(i.v), ...(i.q > 1 ? { q: i.q } : {}) })), foto: link, ...(fotoErro ? { fotoErro } : {}), origem: "nota" } });
       if (!e) return false;
       its.filter(i => i.w).forEach(i => { const w = desejos(t).find(x => x.extra.k === i.w); if (w) gravaDesejo(t, w, { ok: true, gasto: e.id, pagoMoeda: num(i.v), pagoCod: n.cod }); });
       if (n.cod !== "BRL") gv(KF, n.forma);
