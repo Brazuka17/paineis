@@ -57,8 +57,21 @@
     r.onload = () => { const im = new Image(); im.onerror = () => no(new Error("Não consegui abrir essa imagem.")); im.onload = () => { const e = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * e); c.height = Math.round(im.height * e); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); const url = c.toDataURL("image/jpeg", 0.82); ok({ url, b64: url.split(",")[1], nome: f.name || "foto.jpg" }); }; im.src = r.result; }; r.readAsDataURL(f); });
 
   /* ---------- Gemini ---------- */
-  const MODELOS = ["gemini-flash-latest", "gemini-2.5-flash"];
+  // Se um modelo estiver lotado (503) ou sem cota (429), o app passa para o próximo sozinho
+  const MODELOS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+  let ocupado = ""; // aviso extra mostrado no contador
   const gemini = async (fotos, prompt, schema) => {
+    let ultErr = null;
+    for (let rodada = 0; rodada < 2; rodada++) {
+      if (rodada) { ocupado = "O Google está lotado; tentando de novo em 10 s…"; await new Promise(ok => setTimeout(ok, 10000)); }
+      try { return await gemini1(fotos, prompt, schema); }
+      catch (e) { if (!e.lotado) throw e; ultErr = e; }
+    }
+    throw new Error(ultErr.cota ? "O limite grátis do Gemini acabou por agora em todos os modelos. Tente daqui a pouco ou amanhã."
+      : "Os servidores do Gemini estão lotados agora (erro " + ultErr.status + "), tentei " + MODELOS.length + " modelos duas vezes. Tente daqui a alguns minutos.");
+  };
+  const gemini1 = async (fotos, prompt, schema) => {
+    let lotado = null;
     if (!chave()) throw Object.assign(new Error("Falta a chave do Gemini."), { semChave: true });
     const body = { contents: [{ role: "user", parts: [{ text: prompt }, ...fotos.flatMap((f, i) => [{ text: "Foto " + i + ":" }, { inline_data: { mime_type: "image/jpeg", data: f.b64 } }])] }],
       // Sem "pensar": a leitura fica bem mais rápida (antes levava minutos e a conexão do celular caía)
@@ -79,12 +92,15 @@
       if (r.status === 404) { ult = j; continue; } // modelo trocado pelo Google: tenta o próximo
       // Se algum modelo não aceitar o ajuste de "pensar", repete sem ele
       if (r.status === 400 && /think/i.test(((j.error || {}).message || "")) && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; i--; continue; }
+      // Lotado ou sem cota neste modelo: tenta o próximo
+      if (r.status === 429 || r.status >= 500) { lotado = { status: r.status, cota: r.status === 429 && (!lotado || lotado.cota) }; ocupado = "Modelo lotado, tentando outro…"; continue; }
       if (!r.ok) { const msg = ((j.error || {}).message || "");
         throw new Error(r.status === 429 ? "O limite grátis do Gemini acabou por agora. Tente daqui a pouco ou amanhã." : r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + (msg ? ": " + msg.slice(0, 160) : "") + ". Mande um print ao Claude."); }
       const c = (j.candidates || [])[0], tx = c && c.content && (c.content.parts || []).map(p => p.text || "").join("");
       if (!tx) throw new Error(c && c.finishReason === "SAFETY" ? "O Gemini não quis ler essa foto." : "O Gemini não devolveu nada. Tente uma foto mais nítida.");
       try { return JSON.parse(tx); } catch (e) { throw new Error("A resposta do Gemini veio incompleta. Tente de novo."); }
     }
+    if (lotado) throw Object.assign(new Error("lotado"), { lotado: true, status: lotado.status, cota: lotado.cota });
     throw new Error("O Google não achou o modelo do Gemini" + (ult && ult.error ? ": " + ult.error.message : "") + ".");
   };
   const S = (type, o = {}) => ({ type, ...o });
@@ -177,7 +193,8 @@ ${REGRAS}`;
       st.textContent = fotos.length + (fotos.length === 1 ? " foto pronta." : " fotos prontas.") + (ev.target.files.length > 10 ? " Só as 10 primeiras de cada vez." : ""); bl.hidden = !fotos.length; };
     bl.onclick = async () => { if (!chave()) return abreChave(() => bl.click()); bl.disabled = true; st.className = "small muted";
       // Contador para mostrar que está trabalhando (várias fotos podem levar 1 a 2 minutos)
-      const t0 = Date.now(), prev = fotos.length > 2 ? "1 a 2 minutos" : "uns 30 segundos", tic = () => { st.textContent = `⏳ Lendo ${fotos.length} ${fotos.length === 1 ? "foto" : "fotos"} com o Gemini… ${Math.round((Date.now() - t0) / 1000)} s (costuma levar ${prev}). Deixe esta tela aberta.`; };
+      const t0 = Date.now(), prev = fotos.length > 2 ? "1 a 2 minutos" : "uns 30 segundos", tic = () => { st.textContent = `⏳ Lendo ${fotos.length} ${fotos.length === 1 ? "foto" : "fotos"} com o Gemini… ${Math.round((Date.now() - t0) / 1000)} s (costuma levar ${prev}).${ocupado ? " " + ocupado : ""} Deixe esta tela aberta.`; };
+      ocupado = "";
       tic(); const iv = setInterval(tic, 1000);
       try { const r = await ler(fotos); clearInterval(iv); d.close(); pronto(fotos, r); } catch (e) { clearInterval(iv); bl.disabled = false; st.className = "small down"; st.textContent = "❌ " + e.message; if (e.semChave) abreChave(); } };
     return d;
