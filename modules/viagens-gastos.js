@@ -19,6 +19,16 @@
   const num = x => typeof x === "number" ? x : P.din(x);
 
   /* ---------- Chave do Gemini ---------- */
+  const fim4 = () => chave().slice(-4);
+  // Pergunta ao Google se a chave vale (lista 1 modelo; não gasta cota de leitura)
+  const testaChave = async k => {
+    let r; try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { credentials: "omit", referrerPolicy: "strict-origin", headers: { "x-goog-api-key": k } }); }
+    catch (e) { return { rede: true, msg: "Sem internet agora; guardei a chave e ela será conferida na primeira leitura." }; }
+    if (r.ok) return { ok: true, msg: "Chave funcionando! O Google aceitou." };
+    let m = ""; try { m = ((await r.json()).error || {}).message || ""; } catch (e) {}
+    if (r.status === 429) return { ok: true, msg: "A chave vale, mas o limite grátis acabou por agora." };
+    return { msg: "O Google recusou essa chave (" + r.status + "). Provavelmente foi copiada outra coisa ou a chave está incompleta. Copie de novo no Google AI Studio e cole aqui." + (m ? " Detalhe: " + m.slice(0, 120) : "") };
+  };
   const abreChave = depois => {
     const d = P.janela("🤖 Ligar a leitura de fotos", `<p style="margin:8px 0">O app usa a sua chave do Gemini (Google) para ler notas, cupons e preços. A chave fica só neste aparelho e sai no "Sair".</p>
       <div class="aviso small">Você escolheu o Gemini <b>grátis</b>: nessa modalidade o Google pode usar as fotos enviadas para melhorar os produtos dele, e pessoas podem revisar o conteúdo. Evite fotos com documento, número de cartão inteiro ou senha. Para o Google não usar, ligue o faturamento no projeto (modalidade paga).</div>
@@ -28,9 +38,16 @@
         <div class="m">2. Abra a chave no <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud, em Credenciais</a>. Em "Restrições de aplicativo", escolha "Sites" e ponha ${E(location.origin)}/*</div>
         <div class="m">3. Em "Restrições de API", marque só "Generative Language API". Salve.</div>
         <div class="m">4. Copie a chave e cole aqui embaixo.</div></details>
-      <form class="formb" style="margin-top:10px"><label class="tudo">Chave do Gemini<input name="k" type="password" autocomplete="off" spellcheck="false" maxlength="300" placeholder="${chave() ? "Já há uma chave guardada" : "Cole aqui"}"></label><button class="primary tudo">Guardar neste aparelho</button>${chave() ? '<button type="button" class="tudo" data-tira>Apagar a chave</button>' : ""}</form>`);
-    const f = d.querySelector("form");
-    f.onsubmit = e => { e.preventDefault(); const k = f.elements.k.value.replace(/\s+/g, ""); if (!/^[\w.\-]{30,300}$/.test(k)) { alert("Isso não parece uma chave do Google (começa com AIza ou AQ.). Confira se copiou inteira e cole de novo."); return; } gv(KG, { k }); d.close(); if (depois) depois(); };
+      ${chave() ? `<p class="small" style="margin:10px 0 0">🔑 Chave guardada, termina em <b>…${E(fim4())}</b>. Compare com o final da chave no Google AI Studio. <button type="button" class="small" data-testa>Testar</button></p>` : ""}
+      <form class="formb" style="margin-top:10px"><label class="tudo">${chave() ? "Trocar a chave" : "Chave do Gemini"}<input name="k" type="password" autocomplete="off" spellcheck="false" maxlength="300" placeholder="${chave() ? "Cole outra chave para trocar" : "Cole aqui"}"></label><button class="primary tudo">Testar e guardar</button>${chave() ? '<button type="button" class="tudo" data-tira>Apagar a chave</button>' : ""}</form>
+      <p class="small" data-res role="status" style="margin:8px 0 0"></p>`);
+    const f = d.querySelector("form"), res = d.querySelector("[data-res]"), bt = f.querySelector("button.primary");
+    const mostra = r => { res.textContent = (r.ok ? "✅ " : r.rede ? "⚠️ " : "❌ ") + r.msg; res.style.color = r.ok ? "" : r.rede ? "" : "var(--neg, #e5484d)"; };
+    f.onsubmit = async e => { e.preventDefault(); const k = f.elements.k.value.replace(/\s+/g, "");
+      if (!/^[\w.\-]{30,300}$/.test(k)) { mostra({ msg: "Isso não é uma chave do Google. A chave começa com AIza ou AQ. e é longa. Copie de novo no Google AI Studio (ícone de copiar ao lado da chave) e cole aqui." }); return; }
+      bt.disabled = true; bt.textContent = "Testando com o Google…"; const r = await testaChave(k); bt.disabled = false; bt.textContent = "Testar e guardar"; mostra(r);
+      if (r.ok || r.rede) { gv(KG, { k }); setTimeout(() => { d.close(); if (depois) depois(); }, r.ok ? 1500 : 3500); } };
+    const tb = d.querySelector("[data-testa]"); if (tb) tb.onclick = async () => { tb.disabled = true; res.textContent = "Testando com o Google…"; mostra(await testaChave(chave())); tb.disabled = false; };
     const t = d.querySelector("[data-tira]"); if (t) t.onclick = () => { if (confirm("Apagar a chave do Gemini deste aparelho?")) { localStorage.removeItem(KG); d.close(); } };
   };
 
@@ -140,7 +157,7 @@ ${REGRAS}`;
   /* ---------- Escolher fotos e ler ---------- */
   // Abre a janela de escolher fotos; ao ler, chama pronto(fotos, resposta)
   const escolheFotos = (titulo, texto, ler, pronto) => {
-    const d = P.janela(titulo, `<p class="sub">${texto}</p><div class="filters"><label class="qrb primary">📷 Escolher fotos ou prints<input type="file" accept="image/*" multiple data-f hidden></label></div><div data-mini class="lin" style="flex-wrap:wrap;gap:6px;margin-top:8px"></div><p class="small muted" data-st role="status"></p><button type="button" class="primary" data-ler style="width:100%" hidden>🤖 Ler com o Gemini</button>${chave() ? '<p class="small muted">Leitura pelo Gemini grátis: evite fotos com documento ou número de cartão inteiro. <button type="button" class="small" data-ch>Chave</button></p>' : ""}`);
+    const d = P.janela(titulo, `<p class="sub">${texto}</p><div class="filters"><label class="qrb primary">📷 Escolher fotos ou prints<input type="file" accept="image/*" multiple data-f hidden></label></div><div data-mini class="lin" style="flex-wrap:wrap;gap:6px;margin-top:8px"></div><p class="small muted" data-st role="status"></p><button type="button" class="primary" data-ler style="width:100%" hidden>🤖 Ler com o Gemini</button><p class="small muted">${chave() ? `🔑 Chave guardada (…${E(fim4())}). Gemini grátis: evite fotos com documento ou número de cartão inteiro.` : "🔑 Ainda não há chave do Gemini neste aparelho."} <button type="button" class="small" data-ch>${chave() ? "Ver ou testar a chave" : "Pôr a chave"}</button></p>`);
     let fotos = []; const st = d.querySelector("[data-st]"), bl = d.querySelector("[data-ler]");
     const ch = d.querySelector("[data-ch]"); if (ch) ch.onclick = () => abreChave();
     d.querySelector("[data-f]").onchange = async ev => { const fs = [...ev.target.files].slice(0, 10); st.textContent = "Preparando as fotos…";
