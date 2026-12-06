@@ -61,15 +61,26 @@
   const gemini = async (fotos, prompt, schema) => {
     if (!chave()) throw Object.assign(new Error("Falta a chave do Gemini."), { semChave: true });
     const body = { contents: [{ role: "user", parts: [{ text: prompt }, ...fotos.flatMap((f, i) => [{ text: "Foto " + i + ":" }, { inline_data: { mime_type: "image/jpeg", data: f.b64 } }])] }],
-      generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: schema } };
-    let ult = null;
-    for (const m of MODELOS) {
-      let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", credentials: "omit", referrerPolicy: "strict-origin", headers: { "Content-Type": "application/json", "x-goog-api-key": chave() }, body: JSON.stringify(body) }); }
-      catch (e) { throw new Error("Sem internet ou o Google não respondeu. Tente de novo."); }
+      // Sem "pensar": a leitura fica bem mais rápida (antes levava minutos e a conexão do celular caía)
+      generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: schema, thinkingConfig: { thinkingBudget: 0 } } };
+    let ult = null, caiu = false;
+    for (let i = 0; i < MODELOS.length; i++) {
+      const m = MODELOS[i];
+      // Limite de 3 minutos: se o Google travar, avisa em vez de ficar lendo para sempre
+      const ab = new AbortController(), lim = setTimeout(() => ab.abort(), 180000);
+      let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", credentials: "omit", referrerPolicy: "strict-origin", signal: ab.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": chave() }, body: JSON.stringify(body) }); }
+      catch (e) { clearTimeout(lim);
+        if (e.name === "AbortError") throw new Error("O Gemini demorou mais de 3 minutos e eu parei. Tente de novo com menos fotos de cada vez (uma nota por vez).");
+        // Conexão caiu: tenta mais uma vez sozinho (com o outro modelo) antes de avisar
+        if (!caiu) { caiu = true; await new Promise(ok => setTimeout(ok, 3000)); if (i === MODELOS.length - 1) i--; continue; }
+        throw new Error("A conexão caiu no meio da leitura (tentei 2 vezes). Confira a internet, deixe a tela do app aberta e tente com menos fotos (uma nota por vez)."); }
+      clearTimeout(lim);
       let j = {}; try { j = await r.json(); } catch (e) {}
       if (r.status === 404) { ult = j; continue; } // modelo trocado pelo Google: tenta o próximo
+      // Se algum modelo não aceitar o ajuste de "pensar", repete sem ele
+      if (r.status === 400 && /think/i.test(((j.error || {}).message || "")) && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; i--; continue; }
       if (!r.ok) { const msg = ((j.error || {}).message || "");
-        throw new Error(r.status === 429 ? "O limite grátis do Gemini acabou por agora. Tente daqui a pouco ou amanhã." : r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + "."); }
+        throw new Error(r.status === 429 ? "O limite grátis do Gemini acabou por agora. Tente daqui a pouco ou amanhã." : r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + (msg ? ": " + msg.slice(0, 160) : "") + ". Mande um print ao Claude."); }
       const c = (j.candidates || [])[0], tx = c && c.content && (c.content.parts || []).map(p => p.text || "").join("");
       if (!tx) throw new Error(c && c.finishReason === "SAFETY" ? "O Gemini não quis ler essa foto." : "O Gemini não devolveu nada. Tente uma foto mais nítida.");
       try { return JSON.parse(tx); } catch (e) { throw new Error("A resposta do Gemini veio incompleta. Tente de novo."); }
@@ -164,8 +175,11 @@ ${REGRAS}`;
       try { fotos = await Promise.all(fs.map(prepara)); } catch (e) { st.textContent = e.message; return; }
       d.querySelector("[data-mini]").innerHTML = fotos.map((f, i) => `<img src="${f.url}" alt="Foto ${i + 1}" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`).join("");
       st.textContent = fotos.length + (fotos.length === 1 ? " foto pronta." : " fotos prontas.") + (ev.target.files.length > 10 ? " Só as 10 primeiras de cada vez." : ""); bl.hidden = !fotos.length; };
-    bl.onclick = async () => { if (!chave()) return abreChave(() => bl.click()); bl.disabled = true; st.className = "small muted"; st.textContent = "⏳ Lendo com o Gemini… pode levar uns segundos.";
-      try { const r = await ler(fotos); d.close(); pronto(fotos, r); } catch (e) { bl.disabled = false; st.className = "small down"; st.textContent = e.message; if (e.semChave) abreChave(); } };
+    bl.onclick = async () => { if (!chave()) return abreChave(() => bl.click()); bl.disabled = true; st.className = "small muted";
+      // Contador para mostrar que está trabalhando (várias fotos podem levar 1 a 2 minutos)
+      const t0 = Date.now(), prev = fotos.length > 2 ? "1 a 2 minutos" : "uns 30 segundos", tic = () => { st.textContent = `⏳ Lendo ${fotos.length} ${fotos.length === 1 ? "foto" : "fotos"} com o Gemini… ${Math.round((Date.now() - t0) / 1000)} s (costuma levar ${prev}). Deixe esta tela aberta.`; };
+      tic(); const iv = setInterval(tic, 1000);
+      try { const r = await ler(fotos); clearInterval(iv); d.close(); pronto(fotos, r); } catch (e) { clearInterval(iv); bl.disabled = false; st.className = "small down"; st.textContent = "❌ " + e.message; if (e.semChave) abreChave(); } };
     return d;
   };
 
