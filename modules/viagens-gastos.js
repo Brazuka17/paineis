@@ -26,9 +26,9 @@
         <div class="m">2. Abra a chave no <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud, em Credenciais</a>. Em "Restrições de aplicativo", escolha "Sites" e ponha ${E(location.origin)}/*</div>
         <div class="m">3. Em "Restrições de API", marque só "Generative Language API". Salve.</div>
         <div class="m">4. Copie a chave e cole aqui embaixo.</div></details>
-      <form class="formb" style="margin-top:10px"><label class="tudo">Chave do Gemini<input name="k" type="password" autocomplete="off" spellcheck="false" maxlength="80" placeholder="${chave() ? "Já há uma chave guardada" : "Cole aqui"}"></label><button class="primary tudo">Guardar neste aparelho</button>${chave() ? '<button type="button" class="tudo" data-tira>Apagar a chave</button>' : ""}</form>`);
+      <form class="formb" style="margin-top:10px"><label class="tudo">Chave do Gemini<input name="k" type="password" autocomplete="off" spellcheck="false" maxlength="300" placeholder="${chave() ? "Já há uma chave guardada" : "Cole aqui"}"></label><button class="primary tudo">Guardar neste aparelho</button>${chave() ? '<button type="button" class="tudo" data-tira>Apagar a chave</button>' : ""}</form>`);
     const f = d.querySelector("form");
-    f.onsubmit = e => { e.preventDefault(); const k = f.elements.k.value.trim(); if (!/^[\w-]{30,80}$/.test(k)) { alert("Isso não parece uma chave do Google. Confira e cole de novo."); return; } gv(KG, { k }); d.close(); if (depois) depois(); };
+    f.onsubmit = e => { e.preventDefault(); const k = f.elements.k.value.replace(/\s+/g, ""); if (!/^[\w.\-]{30,300}$/.test(k)) { alert("Isso não parece uma chave do Google (começa com AIza ou AQ.). Confira se copiou inteira e cole de novo."); return; } gv(KG, { k }); d.close(); if (depois) depois(); };
     const t = d.querySelector("[data-tira]"); if (t) t.onclick = () => { if (confirm("Apagar a chave do Gemini deste aparelho?")) { localStorage.removeItem(KG); d.close(); } };
   };
 
@@ -50,7 +50,7 @@
       let j = {}; try { j = await r.json(); } catch (e) {}
       if (r.status === 404) { ult = j; continue; } // modelo trocado pelo Google: tenta o próximo
       if (!r.ok) { const msg = ((j.error || {}).message || "");
-        throw new Error(r.status === 429 ? "O limite grátis do Gemini acabou por agora. Tente daqui a pouco ou amanhã." : r.status === 400 && /api key/i.test(msg) || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + "."); }
+        throw new Error(r.status === 429 ? "O limite grátis do Gemini acabou por agora. Tente daqui a pouco ou amanhã." : r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403 ? "O Google recusou a chave. Confira se ela é do Gemini e se o site está liberado nas restrições." : "O Gemini respondeu com erro " + r.status + "."); }
       const c = (j.candidates || [])[0], tx = c && c.content && (c.content.parts || []).map(p => p.text || "").join("");
       if (!tx) throw new Error(c && c.finishReason === "SAFETY" ? "O Gemini não quis ler essa foto." : "O Gemini não devolveu nada. Tente uma foto mais nítida.");
       try { return JSON.parse(tx); } catch (e) { throw new Error("A resposta do Gemini veio incompleta. Tente de novo."); }
