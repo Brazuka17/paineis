@@ -375,7 +375,7 @@
         catch (e) { $status.innerHTML = `<div class="banner err"><p>${P.esc(e.message)}</p></div>`; setTimeout(() => loginBanner(msg), 2500); }
       };
     };
-    let tent = 0, relogio = 0;
+    let tent = 0, tent5 = 0, relogio = 0;
     async function refresh() {
       clearTimeout(relogio);
       if (!P.getToken()) {
@@ -388,7 +388,7 @@
         const when = Date.now();
         try { localStorage.setItem(CACHE, JSON.stringify({ when, data })); } catch (e) {}
         cached = { when, data };
-        $status.innerHTML = ""; tent = 0;
+        $status.innerHTML = ""; tent = 0; tent5 = 0;
         show(data, when, false);
         P.caixa.enviar().then(n => { if (n) P.redesenha(); }).catch(() => {});
       } catch (e) {
@@ -397,8 +397,12 @@
         else if (e.status === 429) {
           const so = tent++ < 3; if (so) relogio = setTimeout(refresh, 65000);
           $status.innerHTML = `<div class="banner"><p>O Google só deixa ler as planilhas um certo número de vezes por minuto, e passamos do limite. ${cached ? "Nada foi perdido: os dados guardados continuam na tela. " : ""}${so ? "Tento de novo sozinho em 1 minuto." : "Espere alguns minutos e toque em \"Atualizar agora\"."}</p></div>`;
+        } else if (e.status >= 500 && tent5++ < 2) {
+          // Falha passageira do Google (500/502/503): tenta de novo sozinho, sem assustar
+          relogio = setTimeout(refresh, 5000 * tent5);
+          $status.innerHTML = `<div class="banner"><p>O Google teve uma falha passageira ao ler as planilhas. ${cached ? "Os dados guardados continuam na tela. " : ""}Tento de novo sozinho em alguns segundos.</p></div>`;
         } else {
-          $status.innerHTML = `<div class="banner err"><p>Não consegui ler as planilhas: ${P.esc(e.message)}</p><button id="btnRetry">Tentar de novo</button></div>`;
+          $status.innerHTML = `<div class="banner err"><p>Não consegui ler as planilhas: ${P.esc(e.message)}${e.status >= 500 ? " (falha do Google; costuma passar em alguns minutos)" : ""}</p><button id="btnRetry">Tentar de novo</button></div>`;
           document.getElementById("btnRetry").onclick = refresh;
         }
       } finally { btn.disabled = false; btn.textContent = "↻"; $btnFresh.disabled = false; $btnFresh.textContent = "↻ Atualizar agora"; }
