@@ -121,12 +121,16 @@ ${REGRAS}`;
   /* ---------- Categorias da viagem (tipo "tarefa", grupo "_cat") ---------- */
   const categorias = t => P.caixa.estado("tarefa").filter(o => o.extra.aba === t.title && o.extra.g === "_cat").map(o => o.desc);
   const SUGC = [["Alimentação", "🍔"], ["Compras", "🛍️"], ["Ingressos e passeios", "🎟️"], ["Transporte no destino", "🚕"]];
+  // Categoria que já existe: abre a viagem e a categoria e rola até ela
+  const mostraCat = (t, n) => { const tr = [...document.querySelectorAll("details[data-trip]")].find(x => x.dataset.trip === t.title); if (!tr) return; tr.open = true;
+    const c = [...tr.querySelectorAll("details[data-cat]")].find(x => { const b = x.querySelector("summary b"); return b && b.textContent.trim().toLowerCase() === n.toLowerCase(); });
+    if (c) { c.open = true; const h = (document.querySelector("header") || {}).offsetHeight || 70; window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - h - 12, behavior: "smooth" }); } };
   const abreCat = t => {
     const tem = new Set(categorias(t).map(s => s.toLowerCase()));
     const d = P.janela("＋ Categoria de gasto", `<p class="sub">Escolha uma categoria para ${E(t.nome)}. Ela aparece com os outros gastos, mesmo vazia, com o botão de subir as notas.</p>
-      <div class="escolhas duas">${SUGC.map(([n, i]) => `<button type="button" data-n="${E(n)}" ${tem.has(n.toLowerCase()) ? "disabled" : ""}><span aria-hidden="true">${i}</span>${E(n === "Ingressos e passeios" ? "Passeios" : n === "Transporte no destino" ? "Transporte" : n)}${tem.has(n.toLowerCase()) ? " (já tem)" : ""}</button>`).join("")}</div>
+      <div class="escolhas duas">${SUGC.map(([n, i]) => `<button type="button" data-n="${E(n)}"><span aria-hidden="true">${i}</span>${E(n === "Ingressos e passeios" ? "Passeios" : n === "Transporte no destino" ? "Transporte" : n)}${tem.has(n.toLowerCase()) ? " ✓ abrir" : ""}</button>`).join("")}</div>
       <form class="formb" style="margin-top:10px"><label class="tudo">Outra categoria<input name="n" maxlength="40" placeholder="Ex.: Farmácia, Presentes"></label><button class="primary tudo">Adicionar</button></form>`);
-    const add = n => { n = String(n || "").trim().replace(/\s+/g, " "); if (!n) return; if (tem.has(n.toLowerCase())) { d.close(); return; }
+    const add = n => { n = String(n || "").trim().replace(/\s+/g, " "); if (!n) return; if (tem.has(n.toLowerCase())) { d.close(); mostraCat(t, n); return; }
       if (!P.caixa.add("tarefa", { viagem: V().viagemN(t), desc: n, extra: { k: t.title + "|cat|" + n.toLowerCase(), aba: t.title, g: "_cat" } })) return; d.close(); volta(t); };
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = () => add(b.dataset.n));
     d.querySelector("form").onsubmit = e => { e.preventDefault(); add(e.target.elements.n.value); };
