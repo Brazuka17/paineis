@@ -127,58 +127,114 @@
 
     const vl = M.ind.filter(i => i.z !== undefined && Math.abs(i.z) >= 1).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
     P.avisos("mercado", [...(vl.length ? [{ ic: "📊", tab: "hoje", nivel: "warn", t: `${vl.length} ${vl.length === 1 ? "indicador se mexeu" : "indicadores se mexeram"} mais que o normal`, s: vl.slice(0, 3).map(i => i.nome).join(", ") }] : []), ...(M.videos[0] ? [{ ic: "🎬", tab: "pablo", t: "Último vídeo resumido: " + P.dmy(M.videos[0].d), s: M.videos[0].titulo || "" }] : [])]);
-    P.indice("mercado", [...M.ind.map(i => ({ t: i.nome, s: i.grupo || "indicador", tab: "hoje" })), ...M.videos.slice(0, 200).map(v => ({ t: v.titulo || v.prog || "Vídeo", s: P.dmy(v.d) + " · " + (v.temas || v.resumo || ""), tab: "pablo" }))]);
+    P.indice("mercado", [...M.ind.map(i => ({ t: i.nome, s: i.grupo || "indicador", tab: "ind" })), ...M.videos.slice(0, 200).map(v => ({ t: v.titulo || v.prog || "Vídeo", s: P.dmy(v.d) + " · " + (v.temas || v.resumo || ""), tab: "pablo" }))]);
+    // v105: 4 telas no estilo do app de Viagens. Hoje (o que mexeu + Pablo), Indicadores (grupos recolhidos), Pablo, Gráficos (um indicador e comparar).
+    const ICG = { "Câmbio": "💵", "Volatilidade": "🌪️", "Bolsas Brasil": "📈", "Bolsas EUA": "🗽", "Bolsas Europa": "🏰", "Bolsas Ásia": "🏯", "Juros externos": "🏛️",
+      "Decisões de juros": "⚖️", "Juros locais": "🏦", "Inflação local": "🛒", "Inflação externa": "🧾", "Commodities": "🛢️", "Cripto": "🪙", "Curvas ANBIMA": "📐" };
+    const COR = { "Câmbio": "#1f9d6b", "Bolsas Brasil": "#2f7de1", "Bolsas EUA": "#6e56cf", "Commodities": "#b4632a", "Cripto": "#c98a00", "Juros locais": "#0f8fb3" };
+    const icG = g => ICG[g] || "📊", corG = g => COR[g] || "#2f7de1";
+    const lcT = (em, tit, sub, vr) => `<span class="em" aria-hidden="true">${em}</span><span class="tx"><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${vr ? `<span class="vr">${vr}</span>` : ""}`;
+    const lb = (em, cor, tit, sub, vr, at) => `<button type="button" class="lc" style="--c1:${cor}" ${at}>${lcT(em, tit, sub, vr)}</button>`;
+    const varH = i => i.chg === null || i.chg === undefined ? "" : `<span class="${i.chg > 0 ? "up" : i.chg < 0 ? "down" : ""}">${P.arrow(i.chg)} ${P.pct(Math.abs(i.chg), 2)}</span>`;
+    const movFmt = (i, v) => i.taxa ? (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 0) + " bps" : (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 2) + "%";
+    const quando = i => i.live ? "hoje" : i.when ? P.dm(i.when) : "sem dado";
+    // Mini gráfico dos últimos 30 registros (sem eixo): só a tendência
+    const spark = code => { const s = (M.series[code] || []).slice(-30); if (s.length < 3) return ""; const ys = s.map(p => p.y), mn = Math.min(...ys), mx = Math.max(...ys), r = mx - mn || 1;
+      const pts = s.map((p, k) => `${(k / (s.length - 1) * 58 + 1).toFixed(1)},${(17 - (p.y - mn) / r * 16).toFixed(1)}`).join(" ");
+      const cor = "var(--accent)";
+      return `<svg width="60" height="18" viewBox="0 0 60 18" aria-hidden="true" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="1.6" stroke-linejoin="round"/></svg>`; };
+    // Resumo do Pablo vem em markdown simples: "## título", "- item", "-- subitem", "> citação"
+    const md = txt => { const L = String(txt || "").split(/\r?\n/); let h = "", lista = 0;
+      const inl = s => P.esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+      const fecha = n => { while (lista > n) { h += "</ul>"; lista--; } };
+      L.forEach(l => { const t = l.trim(); if (!t) { fecha(0); return; }
+        let m;
+        if ((m = t.match(/^#{1,4}\s*(.+)/))) { fecha(0); h += `<h4 style="margin:12px 0 4px;font-size:15px">${inl(m[1])}</h4>`; }
+        else if ((m = t.match(/^(-{1,3}|[•*])\s+(.+)/))) { const n = m[1].startsWith("-") ? m[1].length : 1; while (lista < n) { h += '<ul style="margin:2px 0;padding-left:18px">'; lista++; } fecha(n); h += `<li>${inl(m[2])}</li>`; }
+        else if ((m = t.match(/^>\s*(.+)/))) { fecha(0); h += `<blockquote style="margin:8px 0;padding:6px 10px;border-left:3px solid var(--accent);color:var(--text-secondary)">${inl(m[1])}</blockquote>`; }
+        else { fecha(0); h += `<p style="margin:6px 0">${inl(t)}</p>`; } });
+      fecha(0); return `<div style="font-size:14px;line-height:1.5">${h}</div>`; };
+    // Divide o resumo: primeiro bloco visível, o resto em "Ler tudo"
+    const mdCurto = txt => { const s = String(txt || ""), k = s.search(/\n#{1,4}\s/); return k > 0 ? md(s.slice(0, k)) + `<details style="margin-top:6px"><summary class="small" style="cursor:pointer;color:var(--accent)">Ler o resto</summary>${md(s.slice(k))}</details>` : md(s); };
+    const vidOk = M.videos.filter(v => v.titulo && !/^\(/.test(v.titulo));
+    const abreG = (code, sub) => { if (code) { sel = code; sessionStorage.setItem("mer_sel", sel); } sessionStorage.setItem("mer2_graf", sub || "um"); P.irPara("graf"); };
+
     P.tabs(root, [
-      { id: "hoje", label: "Indicadores", ic: "📊", render: el => hoje(el) },
+      { id: "ind", label: "Indicadores", ic: "📊", render: el => indicadores(el) },
+      { id: "hoje", label: "Hoje", ic: "☀️", ini: true, render: el => hoje(el) },
       { id: "pablo", label: "Resumo do Pablo", curto: "Pablo", ic: "🎬", render: el => pablo(el) },
-      { id: "hist", label: "Histórico", ic: "📈", render: el => historico(el) },
-      { id: "cmp", label: "Comparar", ic: "⚖️", render: el => comparar(el) }
-    ], "mer");
+      { id: "graf", label: "Gráficos", ic: "📈", render: el => graficos(el) }
+    ], "mer2");
 
     function hoje(el) {
-      const grupos = [...new Set(M.ind.filter(i => !i.hidden).map(i => i.grupo))];
-      const lastV = M.videos[0];
-      const cv = M.curva, at = (du, k) => (cv.find(c => c.du === du) || {})[k];
+      const de = c => M.ind.find(i => i.code === c && i.last !== null);
+      const prin = ["IBOV", "USDBRL", "SPX", "NASDAQ", "BRENT", "BTC", "SELIC", "US10Y"].map(de).filter(Boolean).slice(0, 6);
       const al = M.ind.filter(i => i.z !== undefined && Math.abs(i.z) >= 1).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
-      const movFmt = (i, v) => i.taxa ? (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 0) + " bps" : (v >= 0 ? "+" : "−") + P.fmt(Math.abs(v) * 100, 2) + "%";
-      el.innerHTML = `<section class="card"><h2>Alertas de volatilidade (±1σ)</h2><p class="sub">Movimento do último dia maior que 1 desvio-padrão das últimas 504 variações diárias (2 anos) do próprio histórico. Taxas em bps; preços em retorno.</p>
-        ${al.length ? P.table(al, [
-          { h: "Indicador", f: i => P.esc(i.nome) },
-          { h: "Mov.", n: 1, f: i => `<span class="${i.mov > 0 ? "up" : "down"}">${movFmt(i, i.mov)}</span>` },
-          { h: "1σ", n: 1, f: i => movFmt(i, i.sd).replace("+", "") },
-          { h: "z", n: 1, f: i => `<b>${(i.z > 0 ? "+" : "−") + P.fmt(Math.abs(i.z), 1)}σ</b>` }
-        ], { rowAttr: i => `class="click" data-code="${P.esc(i.code)}"` }) : `<p class="muted" style="margin:0">Nenhum indicador passou de 1σ no último dia.</p>`}</section>` + (lastV ? `<section class="card"><h2>${P.esc(lastV.prog || "Vídeo")} · ${P.dmy(lastV.d)}</h2>
-          <p class="sub">${P.esc(lastV.titulo || "")}</p><p style="margin:0;font-size:14px;line-height:1.5">${P.esc(lastV.resumo || "")}</p></section>` : "") +
-        (cv.length > 3 ? `<section class="card"><h2>Curvas de juros (ANBIMA)</h2><p class="sub">${M.curvaData ? "Fechamento de " + P.esc(M.curvaData) + ". " : ""}Pré = taxa nominal (CDI esperado); cupom de IPCA = juro real; implícita = inflação esperada pelo mercado.</p>
-          ${P.table([["Pré", "pre"], ["Cupom IPCA (real)", "real"], ["Inflação implícita", "impl"]], [
-            { h: "Curva", f: r => P.esc(r[0]) },
+      const v = vidOk[0];
+      const ult = M.ind.filter(i => i.live).length ? "Cotações do dia" : "Últimos registros";
+      el.innerHTML = `<section class="card topo"><p class="sub">${ult}</p><h2>Mercado hoje</h2>
+          <p class="small" style="margin:6px 0 0">${al.length ? `<b class="down">${al.length} ${al.length === 1 ? "indicador mexeu" : "indicadores mexeram"} mais que o normal</b>: ${al.slice(0, 3).map(i => P.esc(i.nome)).join(", ")}` : '<b class="up">Dia dentro do normal</b>: nenhum indicador passou de 1 desvio-padrão.'}</p></section>
+        <h3 class="tit">Principais</h3><div class="grade">${prin.map(i => lb(icG(i.grupo), corG(i.grupo), P.esc(i.nome), `${varH(i)} ${spark(i.code)} <span class="muted">${quando(i)}</span>`, `${valFmt(i.last, i.un)}${/%/.test(i.un) ? "%" : ""}`, `data-g="${P.esc(i.code)}"`)).join("")}</div>
+        ${al.length ? `<h3 class="tit">Mexeu mais que o normal</h3><div class="grade">${al.slice(0, 6).map(i => lb(i.mov > 0 ? "🔺" : "🔻", i.mov > 0 ? "#1f9d6b" : "#d64545", P.esc(i.nome), `${movFmt(i, i.mov)} no dia · normal ${movFmt(i, i.sd).replace("+", "")}`, `${(i.z > 0 ? "+" : "−") + P.fmt(Math.abs(i.z), 1)}σ`, `data-g="${P.esc(i.code)}"`)).join("")}</div>` : ""}
+        ${v ? `<h3 class="tit">Pablo, ${P.dmy(v.d)}</h3><section class="card"><h2 style="font-size:16px">${P.esc(v.titulo)}</h2><p class="sub">${P.esc(v.prog || "")}${P.safeUrl(v.link) ? ` · <a href="${P.esc(P.safeUrl(v.link))}" target="_blank" rel="noopener">abrir vídeo ↗</a>` : ""}</p>${mdCurto(v.resumo)}
+          <div style="margin-top:10px"><button class="btn small" data-ir="pablo">Outros vídeos</button></div></section>` : ""}
+        <div class="grade">${lb("📊", "#2f7de1", "Todos os indicadores", `${M.ind.filter(i => !i.hidden).length} em ${new Set(M.ind.filter(i => !i.hidden).map(i => i.grupo)).size} grupos`, "", 'data-ir="ind"')}
+          ${lb("⚖️", "#6e56cf", "Comparar", "bolsas, dólar e CDI em base 100", "", 'data-cmp="1"')}</div>`;
+      el.querySelectorAll("[data-g]").forEach(b => b.onclick = () => abreG(b.dataset.g, "um"));
+      el.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => P.irPara(b.dataset.ir));
+      el.querySelector("[data-cmp]").onclick = () => abreG(null, "cmp");
+    }
+
+    function indicadores(el) {
+      const vis = M.ind.filter(i => !i.hidden), grupos = [...new Set(vis.map(i => i.grupo))];
+      const cv = M.curva, at = (du, k) => (cv.find(c => c.du === du) || {})[k];
+      const tab = L => P.table(L, [
+        { h: "Indicador", f: i => `${P.esc(i.nome)}${i.live ? "" : ` <span class="muted small">${quando(i)}</span>`}` },
+        { h: "Último", n: 1, f: i => `${valFmt(i.last, i.un)} <span class="muted small">${P.esc(i.un === "pontos" ? "" : i.un)}</span>` },
+        { h: "Var.", n: 1, f: i => varH(i) || "—" },
+        { h: "30 reg.", f: i => spark(i.code) }
+      ], { rowAttr: i => `class="click" data-code="${P.esc(i.code)}"` });
+      el.innerHTML = `<div class="filters"><label style="flex:1">Buscar <input id="bq" type="search" placeholder="ex.: dólar, ouro, DI" style="width:100%"></label></div>
+        <div id="gr">${grupos.map(g => { const L = vis.filter(i => i.grupo === g), alt = L.some(i => i.z !== undefined && Math.abs(i.z) >= 1);
+          const resumo = L.filter(i => i.last !== null).slice(0, 2).map(i => `${P.esc(i.nome)} ${varH(i)}`).join(" · ");
+          return `<details class="card recolhe lc" style="--c1:${corG(g)}" data-gr="${P.esc(g)}" ${alt ? "open" : ""}><summary>${lcT(icG(g), P.esc(g) + (alt ? " ⚡" : ""), resumo, String(L.length))}</summary><div class="lcx">${tab(L)}</div></details>`; }).join("")}
+        ${cv.length > 3 ? `<details class="card recolhe lc" style="--c1:#0f8fb3" data-gr="Curvas"><summary>${lcT("📐", "Curvas de juros (ANBIMA)", M.curvaData ? "fechamento de " + P.esc(M.curvaData) : "pré, real e implícita", "")}</summary><div class="lcx">
+          <p class="sub">Pré = taxa nominal (CDI esperado); cupom de IPCA = juro real; implícita = inflação esperada pelo mercado.</p>
+          ${P.table([["Pré", "pre"], ["Cupom IPCA (real)", "real"], ["Inflação implícita", "impl"]], [{ h: "Curva", f: r => P.esc(r[0]) },
             ...[[252, "1a"], [504, "2a"], [1260, "5a"], [2520, "10a"]].map(([du, h]) => ({ h, n: 1, f: r => { const v = at(du, r[1]); return v === null || v === undefined ? "—" : P.fmt(v, 2) + "%"; } }))])}
-          <div id="curva" style="margin-top:8px"></div></section>` : "") +
-        grupos.map(g => `<section class="card"><h2>${P.esc(g)}</h2>${P.table(M.ind.filter(i => i.grupo === g && !i.hidden), [
-          { h: "Indicador", f: i => `${P.esc(i.nome)}${i.live ? "" : ` <span class="muted small">${i.when ? P.dm(i.when) : "sem dado"}</span>`}` },
-          { h: "Último", n: 1, f: i => `${valFmt(i.last, i.un)} <span class="muted small">${P.esc(i.un === "pontos" ? "" : i.un)}</span>` },
-          { h: "Var.", n: 1, f: i => i.chg === null ? "—" : `<span class="${i.chg > 0 ? "up" : i.chg < 0 ? "down" : ""}">${P.arrow(i.chg)} ${P.pct(Math.abs(i.chg), 2)}</span>` }
-        ], { rowAttr: i => `class="click" data-code="${P.esc(i.code)}"` })}</section>`).join("") +
-        `<p class="muted small">Toque num indicador para ver o histórico. Var.: dia, ou último registro vs anterior quando vem da rotina.</p>`;
-      if (cv.length > 3) P.lineChart(el.querySelector("#curva"), [
+          <div id="curva" style="margin-top:8px"></div></div></details>` : ""}</div>
+        <p class="muted small">⚡ = grupo com algo que mexeu mais que o normal (abre sozinho). Toque num indicador para ver o gráfico.</p>`;
+      const desenhaCurva = () => { const c = el.querySelector("#curva"); if (!c || c.dataset.ok) return; c.dataset.ok = 1; P.lineChart(c, [
           { name: "Pré", color: "var(--series-1)", points: cv.filter(c => c.pre !== null).map(c => ({ x: c.du / 252, y: c.pre })) },
           { name: "Cupom IPCA (real)", color: "var(--series-2)", points: cv.filter(c => c.real !== null).map(c => ({ x: c.du / 252, y: c.real })) },
           { name: "Inflação implícita", color: "var(--series-3)", points: cv.filter(c => c.impl !== null).map(c => ({ x: c.du / 252, y: c.impl })) }
-        ], { xFmt: v => P.fmt(v, 0) + "a", tipFmt: v => P.fmt(v, 2) + "% a.a.", yFmt: v => P.fmt(v, 0) + "%", zero: true, label: "Curvas ANBIMA" });
-      el.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => {
-        sel = tr.dataset.code; sessionStorage.setItem("mer_sel", sel);
-        root.querySelector('nav.tabs button[data-t="hist"]').click();
-      });
+        ], { xFmt: v => P.fmt(v, 0) + "a", tipFmt: v => P.fmt(v, 2) + "% a.a.", yFmt: v => P.fmt(v, 0) + "%", zero: true, label: "Curvas ANBIMA" }); };
+      const dc = el.querySelector('[data-gr="Curvas"]'); if (dc) dc.addEventListener("toggle", () => dc.open && desenhaCurva());
+      el.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => abreG(tr.dataset.code, "um"));
+      const sem = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      el.querySelector("#bq").oninput = e => { const q = sem(e.target.value.trim());
+        el.querySelectorAll("details[data-gr]").forEach(d => { let n = 0; d.querySelectorAll("tr.click").forEach(tr => { const i = M.ind.find(x => x.code === tr.dataset.code); const ok = !q || sem(i.nome + " " + i.code + " " + i.grupo).includes(q); tr.hidden = !ok; n += ok; });
+          if (d.dataset.gr === "Curvas") { d.hidden = !!q && !"curvas juros anbima pre implicita".includes(q); return; }
+          d.hidden = !!q && !n; if (q && n) d.open = true; }); };
     }
 
     function pablo(el) {
-      el.innerHTML = `<section class="card"><h2>Vídeos resumidos</h2><p class="sub">Minuto Touro de Ouro e Sextouro, um por dia útil.</p>
-        <div class="list">${M.videos.slice(0, 30).map(v => `<div class="item"><div class="t">${P.esc(v.prog || "")} · ${P.dmy(v.d)}</div>
-          <div class="m">${P.esc(v.titulo || "")}${P.safeUrl(v.link) ? ` · <a href="${P.esc(P.safeUrl(v.link))}" target="_blank" rel="noopener">abrir vídeo</a>` : ""}</div>
-          ${v.temas ? `<div class="m">Temas: ${P.esc(v.temas)}</div>` : ""}<p>${P.esc(v.resumo || "")}</p></div>`).join("") || '<p class="empty">Nenhum vídeo registrado.</p>'}</div></section>
-        <section class="card"><h2>O que ele comentou por indicador</h2>${P.table(M.mencoes.slice(0, 60), [
+      el.innerHTML = `<p class="sub" style="margin:12px 0 0">Minuto Touro de Ouro e Sextouro, um por dia útil. O mais recente vem aberto.</p>
+        ${vidOk.slice(0, 30).map((v, k) => `<details class="card recolhe lc" style="--c1:${v.prog && /sext/i.test(v.prog) ? "#c98a00" : "#2f7de1"}" ${k ? "" : "open"}><summary>${lcT(/sext/i.test(v.prog || "") ? "🐂" : "🎬", P.esc(v.titulo), `${P.esc(v.prog || "")} · ${P.dmy(v.d)}`, "")}</summary><div class="lcx">
+          ${v.temas ? `<p class="small muted" style="margin:0 0 6px">Temas: ${P.esc(v.temas)}</p>` : ""}${md(v.resumo)}
+          ${P.safeUrl(v.link) ? `<p style="margin:10px 0 0"><a class="pill" href="${P.esc(P.safeUrl(v.link))}" target="_blank" rel="noopener">Abrir vídeo ↗</a></p>` : ""}</div></details>`).join("") || '<p class="empty">Nenhum vídeo registrado.</p>'}
+        <details class="card recolhe lc" style="--c1:#6e56cf"><summary>${lcT("💬", "O que ele comentou por indicador", `${M.mencoes.length} comentários`, "")}</summary><div class="lcx">${P.table(M.mencoes.slice(0, 60), [
           { h: "Data", f: m => P.dm(m.d) }, { h: "Indicador", f: m => P.esc(m.nome || m.code) }, { h: "Comentário", f: m => P.esc(m.txt) }
-        ], { empty: "Ainda sem menções registradas pela rotina." })}</section>`;
+        ], { empty: "Ainda sem menções registradas pela rotina." })}</div></details>`;
+    }
+
+    function graficos(el) {
+      let sub = sessionStorage.getItem("mer2_graf") || "um";
+      el.innerHTML = `<div class="subtabs" role="group" aria-label="Tipo de gráfico"><button data-s="um"><span aria-hidden="true">📈</span> Um indicador</button><button data-s="cmp"><span aria-hidden="true">⚖️</span> Comparar</button></div><div class="gBody"></div>`;
+      const body = el.querySelector(".gBody");
+      const go = s => { sub = s; sessionStorage.setItem("mer2_graf", s); el.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s)); body.innerHTML = ""; (s === "cmp" ? comparar : historico)(body); };
+      el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => go(b.dataset.s));
+      go(sub);
     }
 
     function comparar(el) {
