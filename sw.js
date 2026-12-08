@@ -1,6 +1,6 @@
-﻿/* Service worker: guarda sÃƒÂ³ os arquivos do app (cÃƒÂ³digo, estilos, ÃƒÂ­cones) para abrir rÃƒÂ¡pido e offline.
+/* Service worker: guarda sÃƒÂ³ os arquivos do app (cÃƒÂ³digo, estilos, ÃƒÂ­cones) para abrir rÃƒÂ¡pido e offline.
    Nunca guarda respostas do Google (dados das planilhas ou login). */
-const VERSION = "paineis-v103";
+const VERSION = "paineis-v104";
 const SHELL = ["./", "launcher.js", "app.css", "config.js", "core.js", "tema.js", "extras.js", "icones.js", "manifest.webmanifest",
   "financeiro/", "financeiro/manifest.webmanifest", "modules/financeiro.js", "modules/cltpj.js",
   "mercado/", "mercado/manifest.webmanifest", "modules/mercado.js",
