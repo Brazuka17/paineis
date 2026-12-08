@@ -169,16 +169,73 @@
     }
     P.avisos("financeiro", av);
     P.indice("financeiro", [...M.cartRank.slice().sort((a, b) => b.ano - a.ano || b.v - a.v).slice(0, 500).map(r => ({ t: r.est, s: `${r.ano} · ${r.n} compras · ${P.brl(r.v)}`, tab: "cart" })), ...M.cartParc.map(p => ({ t: p.est, s: `parcela ${p.parc} · ${p.cartao} · ${P.brl(p.v, 2)}`, tab: "cart" })), ...M.metas.map(m => ({ t: m.cat, s: "meta mensal " + P.brl(m.meta), tab: "mes" })), ...M.venc.map(v => ({ t: v.ativo, s: [v.inst, v.venc && "vence " + P.dmy(v.venc)].filter(Boolean).join(" · "), tab: "pat" })), ...[...new Set(M.viag.map(v => v.viagem))].map(v => ({ t: v, s: "viagem", tab: "viag" }))]);
+    // v104: 5 telas, Hoje no meio (como o app de Viagens). Cada tela abre em tópicos; o conteúdo e as contas são os mesmos do app atual.
+    // Tópicos: renderiza a tela inteira (gráficos já com a largura certa) e esconde as seções dos outros tópicos.
+    const topicos = (key, T) => el => {
+      let sub = sessionStorage.getItem("fin2_" + key); if (!T.some(t => t[0] === sub)) sub = T[0][0];
+      el.innerHTML = `<div class="subtabs" role="group" aria-label="Tópicos">${T.map(t => `<button data-s="${t[0]}"><span aria-hidden="true">${t[2]}</span> ${t[1]}</button>`).join("")}</div><div class="topBody"></div>`;
+      const body = el.querySelector(".topBody");
+      let filtro = null;
+      const aplica = () => { if (!filtro) return; body.querySelectorAll(":scope > section.card, :scope > details.card").forEach(s => { const h = (s.querySelector("h2") || {}).textContent || ""; s.hidden = !!h && !filtro.test(h); }); };
+      new MutationObserver(aplica).observe(body, { childList: true });
+      const go = s => { sub = s; sessionStorage.setItem("fin2_" + key, s); el.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s)); const t = T.find(x => x[0] === s); filtro = t[4] || null; body.innerHTML = ""; t[3](body); aplica(); window.scrollTo({ top: 0 }); };
+      el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => go(b.dataset.s));
+      go(sub);
+    };
+    const abre = (tab, key, sub) => { if (key) sessionStorage.setItem("fin2_" + key, sub); P.irPara(tab); };
+
     P.tabs(root, [
-      { id: "geral", label: "Visão geral", curto: "Geral", ic: "🏠", render: el => geral(el) },
-      { id: "mes", label: "Meta do mês", curto: "Meta", ic: "🎯", render: el => metaMes(el) },
-      { id: "pat", label: "Patrimônio", ic: "🏦", render: el => patrimonio(el) },
-      { id: "cart", label: "Cartões", ic: "💳", render: el => cartoes(el) },
-      { id: "cat", label: "Categorias e metas", ic: "🧾", render: el => categorias(el) },
-      { id: "viag", label: "Viagens", ic: "🧳", render: el => viagens(el) },
-      ...(carOk.length ? [{ id: "carr", label: "Carreira", ic: "💼", render: el => carreira(el) }, { id: "cltpj", label: "CLT × CNPJ", ic: "⚖️", em: "carr", render: el => cltPj(el) }] : []),
-      { id: "hist", label: "Histórico", ic: "📈", render: el => historico(el) }
-    ], "fin");
+      { id: "mes", label: "Mês e metas", curto: "Mês", ic: "🎯", render: topicos("mes", [
+        ["agora", "Este mês", "🎯", el => metaMes(el)],
+        ["ano", "No ano", "📅", el => geral(el)],
+        ["cat", "Categorias", "🧾", el => categorias(el)]]) },
+      { id: "cart", label: "Cartões", ic: "💳", render: topicos("cart", [
+        ["res", "Resumo", "💳", el => cartoes(el), /^(Cartões em|Por categoria)/],
+        ["onde", "Onde gastamos", "🏪", el => cartoes(el), /^Onde mais gastamos/],
+        ["parc", "Parcelas", "🧾", el => cartoes(el), /^Parcelas/]]) },
+      { id: "hoje", label: "Hoje", ic: "☀️", ini: true, render: el => hojeF(el) },
+      { id: "pat", label: "Patrimônio", ic: "🏦", render: topicos("pat", [
+        ["rent", "Rendimento", "📈", el => patrimonio(el), /^(Rentabilidade|Vencimentos)/],
+        ["evol", "Evolução", "🏦", el => patrimonio(el), /^(Patrimônio financeiro|Composição)/],
+        ["cmp", "Comparar", "⚖️", el => patrimonio(el), /×/],
+        ...(M.reservas.some(r => r.t) ? [["filhos", "Filhos", "👧", el => patrimonio(el), /^Reservas/]] : []),
+        ["hist", "Desde 2018", "🗓️", el => historico(el)]]) },
+      ...(carOk.length ? [{ id: "carr", label: "Carreira", ic: "💼", render: topicos("carr", [
+        ["res", "Resumo", "💼", el => carreira(el), /^(Carreira de|Próximo bônus)/],
+        ["sal", "Salário", "📈", el => carreira(el), /^(Salário ao longo|Aumento real)/],
+        ["rv", "Bônus e PLR", "🎁", el => carreira(el), /^(Bônus e PLR|Próximo bônus)/],
+        ["ir", "Impostos e líquido", "🧮", el => carreira(el), /^(Imposto|O que caiu)/],
+        ["merc", "Mercado e benefícios", "⚖️", el => carreira(el), /^(Comparação|Remuneração atual|Benefícios)/]]) }] : []),
+      { id: "viag", label: "Viagens", ic: "🧳", em: "hoje", render: el => { el.innerHTML = '<button type="button" data-volta style="margin:12px 0">‹ Voltar para Hoje</button><div></div>'; el.firstChild.onclick = () => P.irPara("hoje"); viagens(el.lastChild); } }
+    ], "fin2");
+
+    // Hoje: o mês até agora contra a meta, avisos e um cartão por assunto (toque abre o tópico certo)
+    function hojeF(el) {
+      const now = new Date(), ms = M.months.filter(m => m.total).sort((a, b) => b.key - a.key), m = ms[0];
+      const isCur = m && m.y === now.getFullYear() && m.m === now.getMonth(), diasMes = m ? new Date(m.y, m.m + 1, 0).getDate() : 30, frac = isCur ? now.getDate() / diasMes : 1;
+      const rows = m ? M.metas.map(t => ({ cat: t.cat, meta: t.meta, gasto: m.cats[t.cat] || 0 })) : [];
+      const totMeta = sum(rows.map(r => r.meta)), totGasto = sum(rows.map(r => r.gasto)), acima = rows.filter(r => r.gasto > r.meta * frac).sort((a, b) => b.gasto / b.meta - a.gasto / a.meta);
+      const pct = totMeta ? totGasto / totMeta : 0, cor = pct > frac ? "var(--critical)" : pct > frac * 0.85 ? "var(--warning)" : "var(--good)";
+      const s = yearStats(now.getFullYear()).n ? yearStats(now.getFullYear()) : yearStats(years[0]), anoS = s.ms.length ? s.ms[0].y : years[0], poup = s.sal - s.gasto;
+      const pmR = M.posm.filter(r => r.rm !== null), pmL = M.posm[M.posm.length - 1], patL = M.pat[M.pat.length - 1];
+      const totParc = sum(M.cartParc.map(p => p.tot)), nParc = M.cartParc.length;
+      const p = carSel(), viagAno = sum(M.viag.filter(v => v.ano === now.getFullYear()).map(v => v.valor));
+      const lb = (em, cor, tit, sub, vr, at) => `<button type="button" class="lc" style="--c1:${cor}" ${at}>${`<span class="em" aria-hidden="true">${em}</span><span class="tx"><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${vr ? `<span class="vr">${vr}</span>` : ""}`}</button>`;
+      el.innerHTML = `${m ? `<section class="card topo"><p class="sub">${isCur ? "Este mês até agora" : "Último mês com lançamentos"}</p><h2>${P.MES[m.m]}/${m.y}${ast(m.y, m.m)}</h2>
+          <div class="totR"><span aria-hidden="true">🎯</span><div><h2 class="${pct > frac ? "down" : "up"}">${P.brlK(totGasto)}</h2><div class="small muted">de ${P.brlK(totMeta)} da meta · ${P.pct(pct, 0)}</div></div></div>
+          <div style="position:relative;height:12px;background:var(--surface-2);border-radius:6px;margin:12px 0 6px" aria-hidden="true"><div style="width:${Math.min(100, pct * 100).toFixed(1)}%;height:100%;background:${cor};border-radius:6px"></div>${isCur ? `<div style="position:absolute;left:${(frac * 100).toFixed(1)}%;top:-3px;bottom:-3px;border-left:2px dashed var(--text-secondary)"></div>` : ""}</div>
+          <p class="small" style="margin:0">${acima.length ? `<b class="down">${acima.length} ${acima.length === 1 ? "categoria acima" : "categorias acima"}</b>${isCur ? " do ritmo" : " da meta"}: ${acima.slice(0, 3).map(r => P.esc(r.cat)).join(", ")}` : '<b class="up">Tudo dentro da meta</b>'}${isCur ? ` · dia ${now.getDate()} de ${diasMes}` : ""}</p>
+          <div style="margin-top:10px"><button class="btn small" data-ir="mes|mes|agora">Ver por categoria</button></div></section>` : ""}
+        ${av.length ? `<h3 class="tit">Avisos</h3><div class="grade">${av.map(a => lb(a.ic, a.nivel === "warn" ? "#c98a00" : "#2f7de1", P.esc(a.t), P.esc(a.s || ""), a.d ? P.dm(P.date(a.d)) : "", `data-ir="${{ mes: "mes|mes|agora", pat: "pat|pat|rent", hist: "pat|pat|hist", carr: "carr|carr|res" }[a.tab] || a.tab}"`)).join("")}</div>` : ""}
+        <h3 class="tit">Resumo</h3><div class="grade">
+          ${lb("📅", "#2f7de1", `${anoS} até agora`, `média ${P.brlK(s.media)}/mês · salários − gastos ${P.brlK(poup)}`, P.brlK(s.gasto), 'data-ir="mes|mes|ano"')}
+          ${lb("💳", "#6e56cf", "Cartões", nParc ? `${nParc} ${nParc === 1 ? "compra parcelada" : "compras parceladas"} em aberto` : "sem parcelas em aberto", totParc ? P.brl(totParc) : "", 'data-ir="cart|cart|res"')}
+          ${lb("🏦", "#1f9d6b", "Patrimônio", pmR.length ? `${P.fmt(pmR[pmR.length - 1].pcdi * 100, 0)}% do CDI desde ${P.MES[M.posm[0].x.getMonth()]}/${String(M.posm[0].x.getFullYear()).slice(2)}` : pmL ? `posição de ${P.MES[pmL.x.getMonth()]}/${String(pmL.x.getFullYear()).slice(2)}` : patL ? "fim de " + patL.ano : "", P.brlK(pmL ? pmL.total : patL && patL.total), 'data-ir="pat|pat|rent"')}
+          ${p && !p.vazio ? lb("💼", "#b4632a", "Carreira de " + P.esc(p.nome), p.proj ? `próximo bônus + PLR: ${P.brlK(p.proj.cenarios[0].fev)} a ${P.brlK(p.proj.cenarios[2].fev)} em fev` : P.esc(p.cargo || ""), P.brlK(p.mensal), 'data-ir="carr|carr|res"') : ""}
+          ${lb("🧳", "#0f8fb3", `Viagens em ${now.getFullYear()}`, "custo total lançado no Planejamento", P.brlK(viagAno), 'data-ir="viag"')}
+        </div>`;
+      el.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { const [tab, key, sub] = b.dataset.ir.split("|"); abre(tab, key, sub); });
+    }
 
     function yearSel(el, cb) {
       const s = document.createElement("div"); s.className = "filters";
@@ -441,10 +498,9 @@
       const vv = v => typeof v === "number" ? P.brl(v, 2) : P.esc(v || "");
       const seletor = carOk.length > 1 ? `<div class="filters" role="group" aria-label="Ver carreira de">${carOk.map(x => `<button class="btn small${x.id === p.id ? " primary" : ""}" data-pf="${P.esc(x.id)}" aria-pressed="${x.id === p.id}">${P.esc(x.nome)}</button>`).join("")}</div>
         <p class="muted small">O perfil escolhido fica guardado neste aparelho e só muda o que aparece aqui. Quem tem acesso à planilha consegue abrir todas as abas.</p>` : "";
-      const liga = () => { el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { localStorage.setItem("paineis_fin_perfil", b.dataset.pf); carreira(el); }); const bp = el.querySelector("[data-cltpj]"); if (bp) bp.onclick = () => P.irPara("cltpj"); };
-      const botaoPj = '<button type="button" class="btn small" data-cltpj style="margin-top:10px">⚖️ Comparar CLT × CNPJ</button>';
+      const liga = () => el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { localStorage.setItem("paineis_fin_perfil", b.dataset.pf); carreira(el); });
       if (p.vazio) {
-        el.innerHTML = `<section class="card"><h2>Carreira de ${P.esc(p.nome)}</h2>${seletor}<p class="empty">Ainda sem dados. Preencha a aba "Carreira_${P.esc(p.nome)}" do Painel Financeiro: salário (A:F), bônus e PLR (H:R), remuneração atual (T:W), benefícios (Y:AE), líquido por mês (AG:AL) e impostos (AN:BH). Em breve dá para mandar prints e PDFs por aqui.</p>${botaoPj}</section>`;
+        el.innerHTML = `<section class="card"><h2>Carreira de ${P.esc(p.nome)}</h2>${seletor}<p class="empty">Ainda sem dados. Preencha a aba "Carreira_${P.esc(p.nome)}" do Painel Financeiro: salário (A:F), bônus e PLR (H:R), remuneração atual (T:W), benefícios (Y:AE), líquido por mês (AG:AL) e impostos (AN:BH). Em breve dá para mandar prints e PDFs por aqui.</p></section>`;
         liga(); return;
       }
       // Salário vigente no fim de cada ano (ano corrente: hoje) e aumento real contra o IPCA da aba Benchmarks
@@ -473,7 +529,7 @@
             <div class="tile"><div class="k">Aumento real desde ${base ? base.y : "—"}</div><div class="v ${realAc < 0 ? "down" : "up"}">${P.pct(realAc, 0, true)}</div><div class="d">Nominal ${P.pct(nomAc, 0, true)} · IPCA ${P.pct(ipAc, 0, true)}</div></div>
             <div class="tile"><div class="k">Bônus + PLR ${ultRv ? ultRv.ano : ""}</div><div class="v">${P.brlK(ultRv && ultRv.total)}</div><div class="d">${p.alvo ? "Alvo de bônus " + P.brlK(p.alvo) : "bruto"}</div></div>
             <div class="tile"><div class="k">Pacote total no ano</div><div class="v">${P.brlK(p.pacote)}</div><div class="d">salário, PLR, bônus e benefícios</div></div>
-          </div>${botaoPj}</section>
+          </div></section>
         ${p.sal.length ? `<section class="card"><h2>Salário ao longo do tempo</h2><p class="sub">Salário mensal bruto em cada mudança.</p><div id="cs1"></div>
           ${P.table(p.sal.slice().reverse(), [
             { h: "Desde", f: s => P.MES[s.x.getMonth()] + "/" + s.x.getFullYear() },
@@ -553,12 +609,6 @@
       if (cs3) P.barChart(cs3, p.rv.map(r => ({ label: String(r.ano), value: r.total ?? r.email })), { tipFmt: v => P.brl(v), color: "var(--series-3)", label: "Bônus e PLR por ano" });
       const cs4 = el.querySelector("#cs4");
       if (cs4) P.barChart(cs4, p.irSal.map(a => ({ label: String(a.ano), value: a.ir / a.trib * 100 })), { yFmt: v => P.fmt(v, 0) + "%", tipFmt: v => P.fmt(v, 1) + "% de IR", color: "var(--series-2)", label: "Percentual de IR sobre o salário por ano" });
-    }
-
-    // Calculadora CLT × CNPJ nos dois sentidos (v92): o código fica em modules/cltpj.js
-    function cltPj(el) {
-      if (!P.cltPj) { el.innerHTML = '<section class="card"><p class="empty">A calculadora não carregou. Atualize a página.</p></section>'; return; }
-      P.cltPj(el, { perfis: carOk, sel: carSel, volta: () => P.volta("carr") });
     }
 
     function historico(el) {
