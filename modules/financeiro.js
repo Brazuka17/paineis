@@ -110,7 +110,8 @@
     const pat = raw.patAnual.slice(1).filter(r => P.num(r[0])).map(r => ({
       ano: P.num(r[0]), parts: patHdr.slice(1, 7).map((h, i) => ({ h, v: P.num(r[i + 1]) })), total: P.num(r[7]), obs: r[8] || ""
     }));
-    const metas = raw.metas.slice(1).filter(r => r[0] && P.num(r[3]) !== null).map(r => ({ cat: r[0], base: P.num(r[1]), corte: P.num(r[2]), meta: P.num(r[3]) }));
+    // v106: só as categorias. A aba também tem a linha "Total" e a linha de Viagens (fora da soma, já vem na fatura); somá-las dava R$ 63,4 mil em vez de R$ 26,9 mil
+    const metas = raw.metas.slice(1).filter(r => r[0] && P.num(r[3]) !== null && !/^\s*total\b/i.test(r[0]) && !/planilha de viagens/i.test(r[0])).map(r => ({ cat: r[0], base: P.num(r[1]), corte: P.num(r[2]), meta: P.num(r[3]) }));
     const viag = raw.viagens.slice(1).filter(r => r[0] && P.num(r[4]) !== null).map(r => ({ viagem: r[0], ano: P.num(r[1]), mes: P.num(r[2]), det: r[3], valor: P.num(r[4]), tipo: r[5] || "Outros" }));
     const resHdr = raw.reservas[0] || [];
     const reservas = raw.reservas.slice(1).map(r => { const mm = P.month(r[0]); return mm && { ...mm, a: P.num(r[1]), b: P.num(r[2]), t: P.num(r[3]) }; }).filter(Boolean);
