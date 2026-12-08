@@ -179,6 +179,7 @@
 
   function render(raw, root) {
     const M = model(raw), G = modelGastos(raw.gastos);
+    const ST = { ok: ["🟢", "fatura real"], est: ["🟡", "estimativa: valor do mês anterior, a fatura ainda não chegou"], dif: ["🟡", "a fatura chegou; a rotina troca o valor na próxima passada (8h, 14h ou 22h)"] };
     const ast = (y, m, so) => M.falta.some(f => f.key === y * 12 + m && (!so || f.cartao)) ? "*" : "";
     const astAno = (y, so) => M.falta.some(f => Math.floor(f.key / 12) === y && (!so || f.cartao)) ? "*" : "";
     const rodape = l => (l.length ? `<section class="card"><p class="small"><b>* Dado zerado: precisamos verificar estas informações.</b></p>${l.slice().sort((a, b) => a.key - b.key).map(f => `<p class="muted small">* ${P.MES[f.key % 12]}/${Math.floor(f.key / 12)}: ${P.esc(f.dado)}${f.obs ? ". " + P.esc(f.obs) : ""}.</p>`).join("")}</section>` : "")
@@ -275,8 +276,8 @@
     }
 
     // v107: Planilha de Gastos Mensais. 🟢 = cartões da aba iguais às faturas; 🟡 = algum cartão ainda pela fatura anterior (estimativa).
-    const pedidos = () => (P.caixa ? P.caixa.espera("aba_mes") : []);
-    const ST = { ok: ["🟢", "fatura real"], est: ["🟡", "estimativa: valor do mês anterior, a fatura ainda não chegou"], dif: ["🟡", "a fatura chegou; a rotina troca o valor na próxima passada (8h, 14h ou 22h)"] };
+    // (funções, e não const: a tela Hoje é desenhada por P.tabs antes destas linhas)
+    function pedidos() { return P.caixa ? P.caixa.espera("aba_mes") : []; }
     function blocoGastos(lb) {
       if (!G) return "";
       if (G.erro) return `<h3 class="tit">Planilha de gastos</h3><p class="muted small">Não consegui ler a Planilha de Gastos Mensais: ${P.esc(G.erro)}</p>`;
