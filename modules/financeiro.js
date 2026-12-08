@@ -22,13 +22,47 @@
     return { perfis: C.perfis.map(p => ({ id: p.id, nome: p.nome, rows: out["p:" + p.id] })), mercado: out.mercado || [] };
   }
 
+  // v107: aba do mês na "Planilha de Gastos Mensais v02" e situação de cada cartão (fatura real × estimativa).
+  // O app só lê; a aba nova é criada pela rotina "Caixa do app" a partir de um pedido tipo aba_mes.
+  const GM = "1l3gZtVS0CrTcWvTr1HrUrVOsb-MDQRobSaDLakbXt1Y", AUX = "1s_g5UMCRhm6Icq26HKGyeWDBYAOj0w5glmnMPVZNHiY";
+  const MPT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"], MEN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const abaKey = t => { if (t === "Ju19") return 2019 * 12 + 6; const m = String(t).match(/^(\w{3})(\d{2})$/); if (!m) return null; const i = MPT.indexOf(m[1]); return i < 0 ? null : (2000 + +m[2]) * 12 + i; };
+  const abaNome = k => MPT[k % 12] + String(Math.floor(k / 12)).slice(2);
+  async function loadGastos() {
+    try {
+      const abas = (await P.sheetTitles(GM)).map(t => ({ t, k: abaKey(t) })).filter(x => x.k !== null).sort((a, b) => a.k - b.k).slice(-2);
+      if (!abas.length) return null;
+      const [tabs, [sub]] = await Promise.all([P.batchGet(GM, abas.map(a => "'" + a.t + "'!A1:I80")), P.batchGet(AUX, ["'Substituições'!A2:C3000"])]);
+      return { abas: abas.map((a, i) => ({ ...a, rows: tabs[i] || [] })), sub };
+    } catch (e) { if (e instanceof P.AuthError || e.status === 429) throw e; return { erro: e.message }; }
+  }
+  function modelGastos(g) {
+    if (!g) return null; if (g.erro) return { erro: g.erro };
+    const mesSub = v => { if (typeof v === "number") { const d = P.date(v); return d ? d.getFullYear() * 12 + d.getMonth() : null; } const m = String(v || "").trim().match(/^(\w{3})\/(\d{2})$/); if (!m) return null; const i = MEN.indexOf(m[1]); return i < 0 ? null : (2000 + +m[2]) * 12 + i; };
+    const subs = (g.sub || []).map(r => ({ k: mesSub(r[0]), re: String(r[1] || ""), v: P.num(r[2]) })).filter(s => s.k !== null && s.re && s.v !== null);
+    const reOf = s => { try { return new RegExp(s.replace(/^\(\?i\)/, ""), "i"); } catch (e) { return null; } };
+    const abas = g.abas.map(a => {
+      const k = a.k, linhas = a.rows.slice(1).filter(r => r[1]);
+      // Cartões com fatura nos 3 meses anteriores ou no próprio mês (os que a Base troca pela fatura real)
+      const cartoes = [...new Set(subs.filter(s => s.k >= k - 3 && s.k <= k).map(s => s.re))].map(rs => {
+        const re = reOf(rs), ln = re && linhas.find(r => re.test(String(r[1]).trim())); if (!ln) return null;
+        const v = P.num(ln[2]), f = subs.find(s => s.k === k && s.re === rs);
+        if (!f && !v) return null; // sem gasto e sem fatura (ex.: cartão cancelado): fora da conta
+        return { nome: String(ln[1]).trim().replace(/^cart[aã]o\s+/i, ""), v, fat: f ? f.v : null, st: !f ? "est" : Math.abs((v || 0) - f.v) <= 0.05 ? "ok" : "dif" };
+      }).filter(Boolean);
+      return { aba: a.t, k, cartoes, ok: cartoes.every(c => c.st === "ok") };
+    });
+    const ult = abas[abas.length - 1], h = new Date(), prox = ult.k + 1;
+    return { abas, ult, prox: prox <= h.getFullYear() * 12 + h.getMonth() ? abaNome(prox) : null };
+  }
+
   async function load() {
-    const [[[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto, falta], carreira] = await Promise.all([Promise.all([P.batchGet(ID, [
+    const [[[resumo, renda, patAnual, metas, viagPainel, reservas, bench, posm, venc, cart], direto, falta], carreira, gastos] = await Promise.all([Promise.all([P.batchGet(ID, [
       "'Resumo Mensal'!A1:Z400", "Renda!A1:K400", "'Patrimônio Anual'!A1:I60",
       "'Metas 2027'!A1:F20", "Viagens!A1:F3000", "Patrimônio!A1:D300", "Benchmarks!A1:J40", "'Posição Mensal'!A1:T300", "Vencimentos!A1:J200", "'Cartões App'!A1:P8000"
-    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(e => { if (e.status === 429) throw e; return null; })]), loadCarreira()]);
+    ]), P.tripRows(), P.batchGet(ID, ["'Dados Faltando'!A1:C60"]).then(v => v[0]).catch(e => { if (e.status === 429) throw e; return null; })]), loadCarreira(), loadGastos()]);
     // Viagens direto do Planejamento, igual ao app de Viagens; a aba importada só entra se a leitura direta falhar
-    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart, falta, carreira };
+    return { resumo, renda, patAnual, metas, viagens: direto || viagPainel, viagDireto: !!direto, reservas, bench, posm, venc, cart, falta, carreira, gastos };
   }
 
   // Carreira de cada perfil. Colunas da aba: A:F salário · H:R bônus e PLR · T:W remuneração atual · Y:AE benefícios · AG:AL líquido por mês
@@ -144,7 +178,8 @@
   const d = (y, m) => new Date(y, m, 1);
 
   function render(raw, root) {
-    const M = model(raw);
+    const M = model(raw), G = modelGastos(raw.gastos);
+    const ST = { ok: ["🟢", "fatura real"], est: ["🟡", "estimativa: valor do mês anterior, a fatura ainda não chegou"], dif: ["🟡", "a fatura chegou; a rotina troca o valor na próxima passada (8h, 14h ou 22h)"] };
     const ast = (y, m, so) => M.falta.some(f => f.key === y * 12 + m && (!so || f.cartao)) ? "*" : "";
     const astAno = (y, so) => M.falta.some(f => Math.floor(f.key / 12) === y && (!so || f.cartao)) ? "*" : "";
     const rodape = l => (l.length ? `<section class="card"><p class="small"><b>* Dado zerado: precisamos verificar estas informações.</b></p>${l.slice().sort((a, b) => a.key - b.key).map(f => `<p class="muted small">* ${P.MES[f.key % 12]}/${Math.floor(f.key / 12)}: ${P.esc(f.dado)}${f.obs ? ". " + P.esc(f.obs) : ""}.</p>`).join("")}</section>` : "")
@@ -227,6 +262,7 @@
           <div style="position:relative;height:12px;background:var(--surface-2);border-radius:6px;margin:12px 0 6px" aria-hidden="true"><div style="width:${Math.min(100, pct * 100).toFixed(1)}%;height:100%;background:${cor};border-radius:6px"></div>${isCur ? `<div style="position:absolute;left:${(frac * 100).toFixed(1)}%;top:-3px;bottom:-3px;border-left:2px dashed var(--text-secondary)"></div>` : ""}</div>
           <p class="small" style="margin:0">${acima.length ? `<b class="down">${acima.length} ${acima.length === 1 ? "categoria acima" : "categorias acima"}</b>${isCur ? " do ritmo" : " da meta"}: ${acima.slice(0, 3).map(r => P.esc(r.cat)).join(", ")}` : '<b class="up">Tudo dentro da meta</b>'}${isCur ? ` · dia ${now.getDate()} de ${diasMes}` : ""}</p>
           <div style="margin-top:10px"><button class="btn small" data-ir="mes|mes|agora">Ver por categoria</button></div></section>` : ""}
+        ${blocoGastos(lb)}
         ${av.length ? `<h3 class="tit">Avisos</h3><div class="grade">${av.map(a => lb(a.ic, a.nivel === "warn" ? "#c98a00" : "#2f7de1", P.esc(a.t), P.esc(a.s || ""), a.d ? P.dm(P.date(a.d)) : "", `data-ir="${{ mes: "mes|mes|agora", pat: "pat|pat|rent", hist: "pat|pat|hist", carr: "carr|carr|res" }[a.tab] || a.tab}"`)).join("")}</div>` : ""}
         <h3 class="tit">Resumo</h3><div class="grade">
           ${lb("📅", "#2f7de1", `${anoS} até agora`, `média ${P.brlK(s.media)}/mês · salários − gastos ${P.brlK(poup)}`, P.brlK(s.gasto), 'data-ir="mes|mes|ano"')}
@@ -236,6 +272,46 @@
           ${lb("🧳", "#0f8fb3", `Viagens em ${now.getFullYear()}`, "custo total lançado no Planejamento", P.brlK(viagAno), 'data-ir="viag"')}
         </div>`;
       el.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { const [tab, key, sub] = b.dataset.ir.split("|"); abre(tab, key, sub); });
+      ligaGastos(el);
+    }
+
+    // v107: Planilha de Gastos Mensais. 🟢 = cartões da aba iguais às faturas; 🟡 = algum cartão ainda pela fatura anterior (estimativa).
+    // (funções, e não const: a tela Hoje é desenhada por P.tabs antes destas linhas)
+    function pedidos() { return P.caixa ? P.caixa.espera("aba_mes") : []; }
+    function blocoGastos(lb) {
+      if (!G) return "";
+      if (G.erro) return `<h3 class="tit">Planilha de gastos</h3><p class="muted small">Não consegui ler a Planilha de Gastos Mensais: ${P.esc(G.erro)}</p>`;
+      const u = G.ult, est = u.cartoes.filter(c => c.st !== "ok"), ped = pedidos(), pp = G.prox && ped.find(o => o.extra && o.extra.aba === G.prox);
+      const sitPed = o => o.local ? "guardado só neste aparelho: toque em Enviar no aviso do topo" : /^precisa decidir/i.test(o.sit) ? o.sit : "pedido enviado; a rotina cria a aba às 8h, 14h ou 22h";
+      return `<h3 class="tit">Planilha de gastos</h3><div class="grade">
+        ${lb(u.ok ? "🟢" : "🟡", u.ok ? "#1f9d6b" : "#c98a00", `Aba ${P.esc(u.aba)}: ${u.ok ? "tudo atualizado" : est.length === 1 ? "1 cartão estimado" : est.length + " cartões estimados"}`,
+          u.ok ? (u.cartoes.length ? "cartões iguais às faturas" : "sem cartão para conferir") : P.esc(est.map(c => c.nome).join(", ")) + (est.some(c => c.st === "est") ? " pela fatura do mês anterior" : " a atualizar"), "", "data-gm-ver")}
+        ${pp ? lb("⏳", "#2f7de1", `Aba ${P.esc(G.prox)} pedida`, P.esc(sitPed(pp)), "", "data-gm-ver") : G.prox ? lb("➕", "#2f7de1", `Criar aba ${P.esc(G.prox)}`, `copia a ${P.esc(u.aba)} e usa as faturas que já chegaram`, "", "data-gm-novo") : ""}
+      </div>`;
+    }
+    function ligaGastos(el) {
+      el.querySelectorAll("[data-gm-ver]").forEach(b => b.onclick = verGastos);
+      const n = el.querySelector("[data-gm-novo]"); if (n) n.onclick = pedeAba;
+    }
+    function verGastos() {
+      const tab = a => `<h3 class="tit">Aba ${P.esc(a.aba)} ${a.ok ? "🟢" : "🟡"}</h3>${a.cartoes.length ? `<table class="tbl"><thead><tr><th>Cartão</th><th class="num">Na aba</th><th class="num">Fatura</th><th></th></tr></thead><tbody>${a.cartoes.map(c => `<tr><td>${P.esc(c.nome)}</td><td class="num" style="white-space:nowrap">${P.brl(c.v, 2)}</td><td class="num" style="white-space:nowrap">${c.fat === null ? "—" : P.brl(c.fat, 2)}</td><td title="${ST[c.st][1]}">${ST[c.st][0]}</td></tr>`).join("")}</tbody></table>` : '<p class="muted small">Nenhum cartão com fatura para conferir.</p>'}`;
+      const ped = pedidos();
+      P.janela("Planilha de gastos", `${G.abas.slice().reverse().map(tab).join("")}
+        <p class="small">🟢 fatura real · 🟡 ${ST.est[1]}, ou fatura já chegou e a troca está na fila.</p>
+        ${ped.length ? `<p class="small">⏳ ${ped.map(o => `Aba ${P.esc(o.extra.aba || "")}: ${o.local ? "pedido só neste aparelho" : P.esc(o.sit || "pedido enviado, aguardando a rotina")}`).join("<br>")}</p>` : ""}
+        <p class="muted small">A Base do Painel já usa a fatura real assim que ela é lançada. A aba do mês é atualizada pela rotina da caixa (8h, 14h e 22h) e pela rotina das faturas do dia 7.</p>`);
+    }
+    function pedeAba() {
+      const d = P.janela("Criar aba " + G.prox, `<p>A rotina vai criar a aba <b>${P.esc(G.prox)}</b> na Planilha de Gastos Mensais, copiando a <b>${P.esc(G.ult.aba)}</b>:</p>
+        <ul class="small"><li>todas as linhas, com valores, vencimentos e observações;</li><li>"Pago" apagado da coluna Situação; parcelas avançam (1/2 → 2/2);</li><li>cartão com fatura já lançada → valor da fatura 🟢;</li><li>cartão sem fatura → valor do mês anterior, marcado "Estimativa" 🟡, trocado sozinho quando a fatura chegar.</li></ul>
+        <p class="muted small">Antes de mexer, a rotina faz uma cópia da planilha. O app continua sem poder alterar suas planilhas: o pedido vai pela caixa de entrada.</p>
+        <div class="filters"><button class="primary" data-sim>Pedir a aba ${P.esc(G.prox)}</button><button data-fecha>Agora não</button></div>`);
+      d.querySelector("[data-sim]").onclick = async () => {
+        const e = P.caixa && P.caixa.add("aba_mes", { data: P.ymd(new Date()), desc: `Criar aba ${G.prox} na Planilha de Gastos Mensais (cópia da ${G.ult.aba})`, extra: { aba: G.prox, base: G.ult.aba, planilha: GM } });
+        d.close(); if (!e) return;
+        try { await P.caixa.enviar({ gesto: true }); } catch (err) { P.caixa.erro = err.message; P.caixa.selo(); }
+        P.redesenha();
+      };
     }
 
     function yearSel(el, cb) {
