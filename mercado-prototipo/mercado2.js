@@ -129,7 +129,7 @@
     P.avisos("mercado", [...(vl.length ? [{ ic: "📊", tab: "hoje", nivel: "warn", t: `${vl.length} ${vl.length === 1 ? "indicador se mexeu" : "indicadores se mexeram"} mais que o normal`, s: vl.slice(0, 3).map(i => i.nome).join(", ") }] : []), ...(M.videos[0] ? [{ ic: "🎬", tab: "pablo", t: "Último vídeo resumido: " + P.dmy(M.videos[0].d), s: M.videos[0].titulo || "" }] : [])]);
     P.indice("mercado", [...M.ind.map(i => ({ t: i.nome, s: i.grupo || "indicador", tab: "ind" })), ...M.videos.slice(0, 200).map(v => ({ t: v.titulo || v.prog || "Vídeo", s: P.dmy(v.d) + " · " + (v.temas || v.resumo || ""), tab: "pablo" }))]);
     // v2: 4 telas no estilo do app de Viagens. Hoje (o que mexeu + Pablo), Indicadores (grupos recolhidos), Pablo, Gráficos (um indicador e comparar).
-    const ICG = { "Câmbio": "💵", "Volatilidade": "🌪️", "Bolsas Brasil": "🇧🇷", "Bolsas EUA": "🇺🇸", "Bolsas Europa": "🇪🇺", "Bolsas Ásia": "🌏", "Juros externos": "🏛️",
+    const ICG = { "Câmbio": "💵", "Volatilidade": "🌪️", "Bolsas Brasil": "📈", "Bolsas EUA": "🗽", "Bolsas Europa": "🏰", "Bolsas Ásia": "🏯", "Juros externos": "🏛️",
       "Decisões de juros": "⚖️", "Juros locais": "🏦", "Inflação local": "🛒", "Inflação externa": "🧾", "Commodities": "🛢️", "Cripto": "🪙", "Curvas ANBIMA": "📐" };
     const COR = { "Câmbio": "#1f9d6b", "Bolsas Brasil": "#2f7de1", "Bolsas EUA": "#6e56cf", "Commodities": "#b4632a", "Cripto": "#c98a00", "Juros locais": "#0f8fb3" };
     const icG = g => ICG[g] || "📊", corG = g => COR[g] || "#2f7de1";
@@ -141,7 +141,7 @@
     // Mini gráfico dos últimos 30 registros (sem eixo): só a tendência
     const spark = code => { const s = (M.series[code] || []).slice(-30); if (s.length < 3) return ""; const ys = s.map(p => p.y), mn = Math.min(...ys), mx = Math.max(...ys), r = mx - mn || 1;
       const pts = s.map((p, k) => `${(k / (s.length - 1) * 58 + 1).toFixed(1)},${(17 - (p.y - mn) / r * 16).toFixed(1)}`).join(" ");
-      const cor = ys[ys.length - 1] >= ys[0] ? "var(--good)" : "var(--critical)";
+      const cor = "var(--accent)";
       return `<svg width="60" height="18" viewBox="0 0 60 18" aria-hidden="true" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="1.6" stroke-linejoin="round"/></svg>`; };
     // Resumo do Pablo vem em markdown simples: "## título", "- item", "-- subitem", "> citação"
     const md = txt => { const L = String(txt || "").split(/\r?\n/); let h = "", lista = 0;
