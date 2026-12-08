@@ -218,8 +218,7 @@
       const pct = totMeta ? totGasto / totMeta : 0, cor = pct > frac ? "var(--critical)" : pct > frac * 0.85 ? "var(--warning)" : "var(--good)";
       const s = yearStats(now.getFullYear()).n ? yearStats(now.getFullYear()) : yearStats(years[0]), anoS = s.ms.length ? s.ms[0].y : years[0], poup = s.sal - s.gasto;
       const pmR = M.posm.filter(r => r.rm !== null), pmL = M.posm[M.posm.length - 1], patL = M.pat[M.pat.length - 1];
-      const prox = new Date(now.getFullYear(), now.getMonth() + 1, 1); let parcProx = 0;
-      M.cartParc.forEach(p => { for (let k = 1; k <= p.rest; k++) { const x = new Date(p.x.getFullYear(), p.x.getMonth() + k, 1); if (+x === +prox) parcProx += p.v; } });
+      const totParc = sum(M.cartParc.map(p => p.tot)), nParc = M.cartParc.length;
       const p = carSel(), viagAno = sum(M.viag.filter(v => v.ano === now.getFullYear()).map(v => v.valor));
       const lb = (em, cor, tit, sub, vr, at) => `<button type="button" class="lc" style="--c1:${cor}" ${at}>${`<span class="em" aria-hidden="true">${em}</span><span class="tx"><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${vr ? `<span class="vr">${vr}</span>` : ""}`}</button>`;
       el.innerHTML = `${m ? `<section class="card topo"><p class="sub">${isCur ? "Este mês até agora" : "Último mês com lançamentos"}</p><h2>${P.MES[m.m]}/${m.y}${ast(m.y, m.m)}</h2>
@@ -230,8 +229,8 @@
         ${av.length ? `<h3 class="tit">Avisos</h3><div class="grade">${av.map(a => lb(a.ic, a.nivel === "warn" ? "#c98a00" : "#2f7de1", P.esc(a.t), P.esc(a.s || ""), a.d ? P.dm(P.date(a.d)) : "", `data-ir="${{ mes: "mes|mes|agora", pat: "pat|pat|rent", hist: "pat|pat|hist", carr: "carr|carr|res" }[a.tab] || a.tab}"`)).join("")}</div>` : ""}
         <h3 class="tit">Resumo</h3><div class="grade">
           ${lb("📅", "#2f7de1", `${anoS} até agora`, `média ${P.brlK(s.media)}/mês · salários − gastos ${P.brlK(poup)}`, P.brlK(s.gasto), 'data-ir="mes|mes|ano"')}
-          ${lb("💳", "#6e56cf", "Cartões", parcProx ? `parcelas de ${P.MES[prox.getMonth()]}: ${P.brl(parcProx)}` : "sem parcelas em aberto", "", 'data-ir="cart|cart|res"')}
-          ${lb("🏦", "#1f9d6b", "Patrimônio", pmR.length ? `${P.fmt(pmR[pmR.length - 1].pcdi * 100, 0)}% do CDI desde ${P.MES[M.posm[0].x.getMonth()]}/${String(M.posm[0].x.getFullYear()).slice(2)}` : patL ? "fim de " + patL.ano : "", P.brlK(pmL ? pmL.total : patL && patL.total), 'data-ir="pat|pat|rent"')}
+          ${lb("💳", "#6e56cf", "Cartões", nParc ? `${nParc} ${nParc === 1 ? "compra parcelada" : "compras parceladas"} em aberto` : "sem parcelas em aberto", totParc ? P.brl(totParc) : "", 'data-ir="cart|cart|res"')}
+          ${lb("🏦", "#1f9d6b", "Patrimônio", pmR.length ? `${P.fmt(pmR[pmR.length - 1].pcdi * 100, 0)}% do CDI desde ${P.MES[M.posm[0].x.getMonth()]}/${String(M.posm[0].x.getFullYear()).slice(2)}` : pmL ? `posição de ${P.MES[pmL.x.getMonth()]}/${String(pmL.x.getFullYear()).slice(2)}` : patL ? "fim de " + patL.ano : "", P.brlK(pmL ? pmL.total : patL && patL.total), 'data-ir="pat|pat|rent"')}
           ${p && !p.vazio ? lb("💼", "#b4632a", "Carreira de " + P.esc(p.nome), p.proj ? `próximo bônus + PLR: ${P.brlK(p.proj.cenarios[0].fev)} a ${P.brlK(p.proj.cenarios[2].fev)} em fev` : P.esc(p.cargo || ""), P.brlK(p.mensal), 'data-ir="carr|carr|res"') : ""}
           ${lb("🧳", "#0f8fb3", `Viagens em ${now.getFullYear()}`, "custo total lançado no Planejamento", P.brlK(viagAno), 'data-ir="viag"')}
         </div><p class="muted small">Protótipo: o mesmo conteúdo do app atual, reorganizado. Os números vêm das mesmas planilhas.</p>`;
