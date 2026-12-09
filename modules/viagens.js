@@ -39,7 +39,7 @@
       // Direto do Planejamento; se falhar, a aba importada do Painel (pode estar atrasada); sem nenhuma, o resto do app continua
       P.tripRows(abas).then(v => v ? [v, true] : P.batchGet(S.financeiro, ["Viagens!A1:F3000"]).catch(e => { if (e instanceof P.AuthError || e.status === 429) throw e; return null; })),
       // Abas novas (v38) e dólar do Radar de Mercado: se faltarem, o resto do app continua
-      juntas(S.passagens, ["Agenda_Viagens!A1:M300", "Cartoes_Beneficiarios!A1:I100", "Beneficios_Aeroporto!A1:O300", "Beneficios_Usados!A1:M500", "Anuidades_Clubes!A1:K200", "Dicas_Milhas!A1:H300", "Regras_Cartoes!A1:L60", "Economia_Viagens!A1:L500", "QR_Reservas!A1:H200", "Moedas!A1:F60", "Formas_Pagamento!A1:M60", "O_que_Fazer!A1:I300", "Milheiro_Azul_Versoes!A1:J200", "Milheiro_Outros_Versoes!A1:K300"]),
+      juntas(S.passagens, ["Agenda_Viagens!A1:M300", "Cartoes_Beneficiarios!A1:I100", "Beneficios_Aeroporto!A1:O300", "Beneficios_Usados!A1:M500", "Anuidades_Clubes!A1:K200", "Dicas_Milhas!A1:H300", "Regras_Cartoes!A1:L60", "Economia_Viagens!A1:L500", "QR_Reservas!A1:H200", "Moedas!A1:F60", "Formas_Pagamento!A1:M60", "O_que_Fazer!A1:I300", "Milheiro_Azul_Versoes!A1:K200", "Milheiro_Outros_Versoes!A1:K300"]),
       semFalha(P.batchGet(S.mercado, ["Hist_GF!A3:B3000"])),
       semFalha(P.batchGet(S.financeiro, ["'Lançamentos Cartões'!A2:I15000"]).then(([ls]) => somaFaturas(ls)))
     ]);
@@ -108,7 +108,8 @@
     // Aba "O_que_Fazer": em = pedaço do nome da viagem; ordem 1 a 5 = top 5, o resto = mais ideias
     const fazer = (raw.fazer || []).slice(1).map(r => ({ em: norm(T(r[0])), ordem: P.num(r[1]) || 99, ic: T(r[2]) || "📍", nome: T(r[3]), oque: T(r[4]), dica: T(r[5]), fonte: T(r[6]), link: P.safeUrl(r[7]), dia: typeof r[8] === "number" ? P.dmy(P.date(r[8])) : T(r[8]) })).filter(x => x.em && x.nome).sort((a, b) => a.ordem - b.ordem);
     // Milheiro por data: cada compra cria uma versão, que vale do dia dela em diante
-    const vers = corpo(raw.verAzul).map(r => ["", "Azul Fidelidade", ...r.slice(1)].with(0, r[0])).concat(corpo(raw.verOutros)).map((r, i) => ({ i, d: P.date(r[0]), f: T(r[1]), ev: T(r[2]).replace(/,? pedido \S+/i, ""), antes: milh(r[3]), cAntes: P.num(r[4]), pts: milh(r[5]), pago: P.num(r[6]), depois: milh(r[7]), cpm: P.num(r[8]), sit: T(r[9]).toLowerCase() })).filter(x => x.d && x.cpm > 0).map(x => ({ ...x, d: dia0(x.d), cpm: Math.round(x.cpm * 100) / 100 })).sort((a, b) => a.d - b.d || a.i - b.i);
+    // Azul: coluna K = titular (Rafa/Tati); cada conta tem o próprio milheiro (pedido do Rafa, 09/12/2026)
+    const vers = corpo(raw.verAzul).map(r => [r[0], "Azul Fidelidade" + (T(r[10]) ? " · " + T(r[10]) : ""), ...r.slice(1, 10)]).concat(corpo(raw.verOutros)).map((r, i) => ({ i, d: P.date(r[0]), f: T(r[1]), ev: T(r[2]).replace(/,? pedido \S+/i, ""), antes: milh(r[3]), cAntes: P.num(r[4]), pts: milh(r[5]), pago: P.num(r[6]), depois: milh(r[7]), cpm: P.num(r[8]), sit: T(r[9]).toLowerCase() })).filter(x => x.d && x.cpm > 0).map(x => ({ ...x, d: dia0(x.d), cpm: Math.round(x.cpm * 100) / 100 })).sort((a, b) => a.d - b.d || a.i - b.i);
     return { vers, fazer, formas, moedas, dicas, trips, alertas, promos, cpm, feitas, saldos, histSaldos, clubes, bonusTempo, agenda, cartoes, benef, usados, anuid, fx, regras, fat, qrs };
   }
 
