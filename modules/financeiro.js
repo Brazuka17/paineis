@@ -241,7 +241,12 @@
         ["sal", "Salário", "📈", el => carreira(el), /^(Salário ao longo|Aumento real)/],
         ["rv", "Bônus e PLR", "🎁", el => carreira(el), /^(Bônus e PLR|Próximo bônus)/],
         ["ir", "Impostos e líquido", "🧮", el => carreira(el), /^(Imposto|O que caiu)/],
-        ["merc", "Mercado e benefícios", "⚖️", el => carreira(el), /^(Comparação|Remuneração atual|Benefícios)/]]) }] : []),
+        ["merc", "Mercado e benefícios", "📊", el => carreira(el), /^(Comparação|Remuneração atual|Benefícios)/],
+        // v111: o simulador CLT × CNPJ (MEI, Simples, Lucro Presumido) tinha ficado sem botão desde a v104
+        ["cltpj", "CLT × CNPJ", "⚖️", el => {
+          if (!P.cltPj) { el.innerHTML = '<section class="card"><p class="empty">A calculadora não carregou. Atualize a página.</p></section>'; return; }
+          P.cltPj(el, { perfis: carOk, sel: carSel, volta: () => { const b = el.parentElement && el.parentElement.querySelector('[data-s="res"]'); if (b) b.click(); } });
+        }]]) }] : []),
       { id: "viag", label: "Viagens", ic: "🧳", em: "hoje", render: el => { el.innerHTML = '<button type="button" data-volta style="margin:12px 0">‹ Voltar para Hoje</button><div></div>'; el.firstChild.onclick = () => P.irPara("hoje"); viagens(el.lastChild); } }
     ], "fin2");
 
