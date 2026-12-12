@@ -1,6 +1,6 @@
-/* Service worker: guarda sÃƒÂ³ os arquivos do app (cÃƒÂ³digo, estilos, ÃƒÂ­cones) para abrir rÃƒÂ¡pido e offline.
+/* Service worker: guarda só os arquivos do app (código, estilos, ícones) para abrir rápido e offline.
    Nunca guarda respostas do Google (dados das planilhas ou login). */
-const VERSION = "paineis-v111";
+const VERSION = "paineis-v112";
 const SHELL = ["./", "launcher.js", "app.css", "config.js", "core.js", "tema.js", "extras.js", "icones.js", "manifest.webmanifest",
   "financeiro/", "financeiro/manifest.webmanifest", "modules/financeiro.js", "modules/cltpj.js",
   "mercado/", "mercado/manifest.webmanifest", "modules/mercado.js",
@@ -8,15 +8,32 @@ const SHELL = ["./", "launcher.js", "app.css", "config.js", "core.js", "tema.js"
   "icons/financeiro-192.png", "icons/mercado-192.png", "icons/viagens2-192.png", "icons/paineis-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // Só apaga caches deste app; Carteira e Maestro (mesmo endereço) têm os seus (antes da v112 apagava os deles também)
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("paineis-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+// Rede primeiro (pega versões novas), mas sem travar com sinal fraco (aeroporto, viagem):
+// se já existe cópia guardada e a rede não responde em 3 s, abre com a cópia; a resposta da rede,
+// quando chegar, atualiza a cópia para a próxima vez. Depois de um arquivo estourar o tempo, os
+// seguintes usam a cópia na hora por 30 s ("modo sinal fraco"), em vez de esperar 3 s cada um em fila.
+// Sem cópia guardada, espera a rede normalmente. cache: "no-cache" força conferir com o servidor.
+const ESPERA_REDE_MS = 3000, MODO_LENTO_MS = 30000;
+let lentoAte = 0;
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin) return; // Google: sempre rede, nunca cache
-  // Rede primeiro (pega versÃƒÂµes novas); cache sÃƒÂ³ se estiver sem internet.
-  // cache: "no-cache" forÃƒÂ§a conferir com o servidor (o GitHub Pages manda guardar por 10 min).
-  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
-    if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); }
+  if (e.request.method !== "GET" || url.origin !== location.origin) return; // outros endereços (Google): sempre rede, nunca cache
+  const rede = fetch(e.request, { cache: "no-cache" }).then(r => {
+    if (r.ok) { const cp = r.clone(); return caches.open(VERSION).then(c => c.put(e.request, cp)).then(() => r, () => r); }
     return r;
-  }).catch(() => caches.match(e.request)));
+  });
+  e.waitUntil(rede.catch(() => {})); // deixa a rede terminar e guardar, mesmo se a cópia já foi usada
+  e.respondWith(caches.open(VERSION).then(c => c.match(e.request)).then(guardado => {
+    if (!guardado) return rede;
+    if (Date.now() < lentoAte) return guardado;
+    const tempo = new Promise(res => setTimeout(() => res(null), ESPERA_REDE_MS));
+    return Promise.race([rede, tempo]).then(r => {
+      if (r) return r;
+      lentoAte = Date.now() + MODO_LENTO_MS;
+      return guardado;
+    }, () => { lentoAte = Date.now() + MODO_LENTO_MS; return guardado; });
+  }));
 });
