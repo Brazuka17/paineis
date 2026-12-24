@@ -121,6 +121,7 @@ const QUALIDADE=[
 const qualidade=(v,af)=>v===1?0:v===20?3:v+af<=5?0:v+af<=11?1:v+af<=18?2:3;
 const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af)]+=5;return c};
 const ITENS={
+  pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida',p:20},
   garapa:{n:'Garapa',txt:'Cura 2d8 + 5 de vida',p:20},
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
   rapadura:{n:'Rapadura',txt:'Reanima com metade da vida',p:50}

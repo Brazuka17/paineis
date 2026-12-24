@@ -3,7 +3,8 @@ const N=64;
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const RAMP={};
-const ramp=h=>RAMP[h]||(RAMP[h]=[mix(hex(h),[255,246,205],.42),hex(h),mix(hex(h),[52,22,84],.3),mix(hex(h),[30,14,52],.58)]);
+const TINTA=[20,14,30];
+const ramp=h=>RAMP[h]||(RAMP[h]=[mix(hex(h),[255,252,236],.6),hex(h),mix(hex(h),[34,10,70],.42),mix(hex(h),TINTA,.8)]);
 // E elipse, T tubo por pontos [x,y,raio], P polígono, O olho, X pixels soltos
 const E=(x,y,rx,ry,c,a=0,o)=>({k:'E',x,y,rx,ry,c,a,o});
 const T=(p,c,o)=>({k:'T',p,c,o});
@@ -13,7 +14,7 @@ const X=(c,...p)=>({k:'X',c,p});
 
 function paint(parts,rel){
   const px=new Array(N*N).fill(null),fr=new Float32Array(N*N),bk=new Float32Array(N*N),cb=new Array(N*N).fill(null);
-  const tone=(l,x,y)=>{const d=((x+y)&1)?.05:-.05;l+=d;return l>.86?0:l>.34?1:l>-.05?2:3};
+  const tone=(l,x,y)=>{const d=((x+y)&1)?.05:-.05;l+=d;return l>.8?0:l>.2?1:l>-.38?2:3};
   for(const s of parts){
     if(s.k==='X'){for(const[x,y]of s.p){px[y*N+x]=hex(s.c);fr[y*N+x]=Math.max(1,fr[y*N+x])}continue}
     if(s.k==='O'){
@@ -42,15 +43,14 @@ function paint(parts,rel){
         let I=false;for(let i=0,j=s.p.length-1;i<s.p.length;j=i++){const[a,b]=s.p[i],[c,d]=s.p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)I=!I}
         if(I){const u=(x-x0)/(x1-x0+1),v=(y-y0)/(y1-y0+1);m.set(y*N+x,tone(1.02-.5*u-.75*v,x,y));zz.set(y*N+x,1.6)}}
     }
-    if(!s.o)for(const id of m.keys())for(const d of[-1,1,-N,N]){const j=id+d;if(j>=0&&j<N*N&&!m.has(j)&&px[j])px[j]=mix(px[j],r[3],.75)}
+    if(!s.o)for(const id of m.keys())for(const d of[-1,1,-N,N]){const j=id+d;if(j>=0&&j<N*N&&!m.has(j)&&px[j])px[j]=TINTA}
     for(const[id,t]of m){const z=zz.get(id)||1;fr[id]=px[id]?Math.max(z,fr[id]+(s.o?.2:1)):z;bk[id]=Math.max(bk[id],z);px[id]=r[t];cb[id]=cb[id]||r[Math.max(1,t)]}
   }
-  if(rel)return{px,fr,bk,cb};
   const out=px.slice();
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(px[i])continue;
     let a=null;if(x&&px[i-1])a=px[i-1];else if(x<N-1&&px[i+1])a=px[i+1];else if(y&&px[i-N])a=px[i-N];else if(y<N-1&&px[i+N])a=px[i+N];
-    if(a)out[i]=mix(a,[22,10,34],.78)}
-  return out;
+    if(a){out[i]=TINTA;fr[i]=bk[i]=1}}
+  return rel?{px:out,fr,bk,cb}:out;
 }
 
 const flame=(x,y,s,a='#ff8a1f',b='#ffd84a')=>[
