@@ -22,3 +22,4 @@ https://brazuka17.github.io/paineis/.
 Antes se chamava Encantaria; a pasta, os ícones, o cache e a chave do progresso mantêm o nome antigo de propósito, para ninguém perder o jogo salvo.
 `encantaria/` é um jogo à parte, com manifesto, ícone e service worker próprios (cache `encantaria-*`). Não usa login, planilhas nem os arquivos dos painéis.
 Balanceamento em `encantaria/dados.js`; regras de batalha (duplas) em `encantaria/batalha.js`; 3D em `encantaria/cena3d.js` (three.js r159 local). O código de SALVAR JOGO depende da ordem de `IDS` e `GOS` em `encantaria/jogo.js`: não reordene. A cada mudança, suba a `VERSION` em `encantaria/sw.js`.
+Testes: `node encantaria/testes/regras.js` (60 mil lutas aleatórias) e `encantaria/testes/tela.py` (joga pela tela e confere modelos, vida e painel; precisa de Playwright). Rode os dois antes de publicar.

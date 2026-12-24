@@ -76,7 +76,7 @@ async function batalha(op){
   const gasta=async(l,n)=>{B.insp[l.lado]-=n;await ui.insp(B,l.lado)};
   const nome=B.nome=l=>BICHOS[l.c.id].n+(l.lado?op.selvagem?' selvagem':' rival':'');
   // com o golpe leve ligado, nada seu derruba a criatura selvagem: nem fogo, nem contra-ataque
-  const fere=async(l,n,o)=>{if(op.selvagem&&l.lado&&B.leve)n=Math.min(n,l.c.hp-1);if(n<=0)return;l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
+  const fere=async(l,n,o)=>{if(op.selvagem&&l.lado&&B.leve)n=Math.min(n,l.c.hp-1);if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
   const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
   const poe=async(l,c,n)=>{l.cond[c]=n;await ui.cond(B,l,c)};
 
@@ -140,7 +140,7 @@ async function batalha(op){
     if(q.v===20&&b.c.hp>0){await ui.diz(`20 natural na defesa! ${nome(b)} contra-ataca.`,B);
       await ui.efeito(B,b,a,{t:tipo(b)});await fere(a,Math.max(1,Math.round((rola(8)+danoFixo(b))*(b.lado?dif.rec:dif.dano))),{x:1,g:{t:tipo(b)}});await furia(a)}
   }
-  async function entra(s,i,l){B.campo[s][i]=l;l.cond={};l.agiu=true;l.ini=rola(20)+at(l.c)[2];if(!s)B.parts.add(l.c);await ui.entra(B,l,i)}
+  async function entra(s,i,l){const v=B.campo[s][i];if(v&&v.c.hp>0&&!v.pego)await ui.sai(B,v);B.campo[s][i]=l;l.cond={};l.agiu=true;l.ini=rola(20)+at(l.c)[2];if(!s)B.parts.add(l.c);await ui.entra(B,l,i)}
   // tira os caídos, chama reservas e diz se acabou
   async function quedas(){
     for(const s of[1,0])for(let i=0;i<2;i++){const l=B.campo[s][i];if(!l||(l.c.hp>0&&!l.pego))continue;
@@ -151,7 +151,7 @@ async function batalha(op){
     for(const s of[1,0])for(let i=0;i<2;i++)if(!B.campo[s][i]&&i<B.tam[s]){const r=B.reserva(s);if(r.length)await entra(s,i,s?r[0]:r.length===1?r[0]:r[await ui.reserva(B,r)])}
     return null;
   }
-  B.tam=[Math.min(TAM,meus.filter(l=>l.c.hp>0).length),B.campo[1].length];
+  B.tam=[Math.min(TAM,meus.length),B.campo[1].length];
   await ui.comeca(B);
   for(const s of[0,1])for(const l of B.campo[s])l.ini=rola(20)+at(l.c)[2];
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
@@ -164,7 +164,10 @@ async function batalha(op){
     if(a.t==='golpe')B.leve=!!a.leve;
     if(a.t==='golpe')await usa(l,a.alvo,a.k,{insp:a.insp,leve:a.leve&&op.selvagem});
     if(a.t==='combo')await usa(l,a.alvo,null,{par:B.par(l),insp:a.insp});
-    if(a.t==='troca'){const i=B.campo[0].indexOf(l),ini=l.ini;await entra(0,i,a.l);a.l.ini=ini}
+    if(a.t==='troca'){const i=B.campo[0].indexOf(l),ini=l.ini;await entra(0,i,a.l);a.l.ini=ini;B.trocou=B.rodada;
+      // troca rápida: uma por rodada, e quem entra já age
+      for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=a.l;
+      await ui.vez(B,a.l);return acao(a.l)}
     if(a.t==='item'){op.mochila[a.k]--;
       if(a.k==='garapa')await cura(a.l,rolaN(2,8)+5);
       if(a.k==='guarana'){for(const c of['queimando','enredado','exposto'])delete a.l.cond[c];await inspira(l,'Guaraná')}

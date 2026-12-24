@@ -32,6 +32,9 @@ function ficha1(B,l,al){
     it=pl.junto?'Vai no combo':pl.combo?`<b>Combo!</b> em ${quem}`:GOLPES[pl.k].d?`<b>${GOLPES[pl.k].n}</b> em ${quem}`:`<b>${GOLPES[pl.k].n}</b>`}
   return `<button class="hud${B.vez===l?' vez':''}${al===l?' al':''}" data-f="${B.campo[l.lado].indexOf(l)}" ${l.lado?'':'tabindex="-1"'}><span class="l"><b>${b.n}</b><span>nv ${l.c.lv}</span></span><span class="vida"><i class="${p<.25?'p':p<.5?'m':''}" style="width:${p*100}%"></i></span><span class="l"><span>${l.c.hp}/${mx}</span>${tag(b.t)}</span>${Object.keys(l.cond).length?`<span class="tags">${Object.keys(l.cond).map(k=>`<span class="tg" style="background:${COND[k].c}">${COND[k].n}</span>`).join('')}</span>`:''}${l.lado&&B.op.selvagem&&!B.op.treino&&daPix(l)?'<span class="it pr">Fraco: dá para capturar!</span>':''}${it?`<span class="it">${it}</span>`:''}</button>`}
 function fichas(B,al=B.mira){for(const[s,q]of[[1,'#hudF'],[0,'#hudM']]){const h=$(q);h.hidden=false;h.classList.toggle('um',(B.op.tam||1)===1);h.innerHTML=B.campo[s].slice(0,B.tam[s]).map(l=>ficha1(B,l,al)).join('')}
+  // no duelo sobra espaço: a reserva fica à vista e troca com um toque
+  if((B.op.tam||1)===1){const rs=B.reserva(0);if(rs.length)$('#hudM').insertAdjacentHTML('afterbegin',`<div class="res">${rs.slice(0,3).map((l,i)=>`<button class="rb" data-r="${i}" aria-label="Trocar por ${BICHOS[l.c.id].n}" ${B.trocaPor&&B.trocou!==B.rodada?'':'disabled'}><img src="${sprite(l.c.id).url}" alt=""><span class="vida"><i class="${l.c.hp/vidaMax(l.c)<.25?'p':l.c.hp/vidaMax(l.c)<.5?'m':''}" style="width:${l.c.hp/vidaMax(l.c)*100}%"></i></span></button>`).join('')}</div>`);
+    $('#hudM').querySelectorAll('.rb').forEach(e=>e.onclick=()=>B.trocaPor?.(rs[+e.dataset.r]))}
   $('#hudF').querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>B.miraEm?.(B.campo[1][+e.dataset.f]))}
 const chv=l=>l.uid;
 let NUID=0;
@@ -60,7 +63,7 @@ const TELA={
     for(const l of[...B.campo[0],...B.campo[1]])ator(l).dx=dirX(l)*-7;
     const n=B.campo[1].map(l=>BICHOS[l.c.id].n).join(' e ');conta(B.op.selvagem?`${n} ${B.campo[1].length>1?'apareceram':'apareceu'}!`:B.op.nome?`${B.op.nome} chama ${n}!`:`${n} apareceu!`);
     await anima(700,k=>{const e=(1-k)**3;for(const l of[...B.campo[0],...B.campo[1]])ator(l).dx=dirX(l)*-7*e});fichas(B);await pausa(500)},
-  _poe(B,l,i){const ch=BICHOS[l.c.id].chefe,a=poeAtor(chv(l),l.c.id,l.lado,i,ch?1.5:1);if(ch)a.z=-2;return a},
+  _poe(B,l,i){for(const[k,a]of[...LU.atores])if(a.lado===l.lado&&a.i===i&&k!==chv(l))tiraAtor(k);const ch=BICHOS[l.c.id].chefe,a=poeAtor(chv(l),l.c.id,l.lado,i,ch?1.5:1);if(ch)a.z=-2;return a},
   async inic(B){await this.diz(`Iniciativa: ${B.ordem.map(l=>`${BICHOS[l.c.id].n} ${l.ini}`).join(', ')}.`,B)},
   async vez(B,l){B.vez=l;LU.vez=chv(l);fichas(B)},
   async diz(t){conta(t);await pausa(Math.max(700,t.length*22))},
@@ -108,6 +111,9 @@ const TELA={
   async cond(B){fichas(B);await espera(110)},
   async erra(B,a,b){const A=ator(b),s=-dirX(b);som('erra');await anima(340,k=>{const e=Math.sin(k*Math.PI);A.dx=s*.8*e;A.dy=.35*e})},
   async entra(B,l,i){const a=this._poe(B,l,i);a.esc=.05;conta(l.lado?`${B.op.nome||'O adversário'} chama ${BICHOS[l.c.id].n}!`:`Vai, ${BICHOS[l.c.id].n}!`);som('flauta');explode(chv(l),tipo(l),40);await anima(320,k=>{a.esc=.05+.95*k});fichas(B);await pausa(350)},
+  async sai(B,l){const A=ator(l);conta(l.lado?`${B.nome(l)} volta para a reserva.`:`Volta, ${BICHOS[l.c.id].n}!`);som('flauta');explode(chv(l),tipo(l),24,.8);await anima(260,k=>{A.esc=1-k*.95;A.dy=.5*k});tiraAtor(chv(l))},
+  // golpe leve em quem já está no limite: nada a tirar, mas a câmera e a fala precisam seguir
+  async semDano(B,l){LU.foco=null;LU.treme=0;await this.diz(`${B.nome(l)} já está no limite. O golpe leve não derruba.`)},
   async cai(B,l){const A=ator(l);som('cai2');await anima(520,k=>{A.dy=-.6*k;A.esc=1-k*.95});tiraAtor(chv(l));if(B.mira===l)B.mira=null;await this.diz(`${B.nome(l)} não consegue mais lutar.`)},
   async combo(B,a,p,cb){som('combo');fichas(B);conta(`${BICHOS[a.c.id].n} e ${BICHOS[p.c.id].n}: ${cb.n}!`);const f=$('#faixa');f.innerHTML=`<b>${cb.n}</b>${TIPOS[tipo(a)].n} + ${TIPOS[tipo(p)].n}. ${cb.txt}`;f.hidden=false;
     explode(chv(a),tipo(a),60,1.1);explode(chv(p),tipo(p),60,1.1);const A=ator(a),R=ator(p);anima(500,k=>{A.dy=R.dy=.5*Math.sin(k*Math.PI)});await pausa(1050);f.hidden=true},
@@ -120,18 +126,18 @@ const TELA={
       let tela=null;
       const mira=()=>{LU.alvo=chv(B.mira);fichas(B)};
       B.miraEm=f=>{if(!f||f.c.hp<=0)return;B.mira=f;som('toque');mira();tela()};
-      const vai=x=>{som('toque');ok(x)};
+      const vai=x=>{som('toque');ok(x)};B.trocaPor=q=>{if(B.trocou!==B.rodada)vai({t:'troca',l:q})};
       const principal=()=>{tela=principal;const f=B.mira,p=B.par(l),cb=p&&comboDe(tipo(l),tipo(p)),rs=B.reserva(0);mira();
         const pode=B.podeCombo(l),af=p?B.afin(l,p):null,ch=af&&chancesCombo(af.t),cx=p?Math.max(efic(tipo(l),tipo(f)),efic(tipo(p),tipo(f))):1;
         cmd.innerHTML=pips(B.insp[0],btIns(B.insp[0],ins))+`<div class="gp">${l.c.g.map(k=>{const g=GOLPES[k],x=g.d?efic(g.t,tipo(f)):1;let t=g.txt;if(g.d){const[n,q]=dados(l,g);t=`${n}d${q}+${danoFixo(l)}${g.h?` (acerto ${g.h>0?'+':'−'}${Math.abs(g.h)})`:''} ${x>1?'<em>Forte!</em>':x<1?'fraco':''}${g.c?'<br>'+COND[g.c].n:g.suga?'<br>Suga vida':''}${g.r&&!g.c&&!g.suga?'<br>Recarrega':''}`}
           return `<button data-k="${k}" style="background:${TIPOS[g.t].c}" ${l.rec[k]?'disabled':''}><b>${g.n}</b>${l.rec[k]?'Recarregando (5 ou 6 no d6)':t}</button>`}).join('')}</div>
-        ${B.op.tam===2?`<button class="cb" data-a="combo" ${pode?'':'disabled'}>${cb?`<b>Ataque duplo: ${cb.n}</b><br>${pode?`${dicaAf(af.t)[0].toUpperCase()+dicaAf(af.t).slice(1)} (${maisMenos(af.t)})${cx>1?', forte!':''}. Desanda ${ch[0]}%, perfeito ${ch[3]}%`:!B.comboPronto(0)?'Descansando: volta na próxima rodada':'O parceiro já agiu nesta rodada'}`:'Ataque duplo: precisa de um parceiro em campo'}</button>`:''}${B.op.selvagem&&!B.op.treino?`<button class="cb lv${leve?' on':''}" id="lev"><b>Golpe leve: ${leve?'ligado':'desligado'}</b><br>Metade do dano e nunca derruba. Bom para capturar</button>`:''}
-        <div class="ac"><button data-a="troca" ${rs.length?'':'disabled'}>Trocar</button><button data-a="item">Mochila</button><button data-a="enc" class="${B.op.selvagem&&!B.op.treino&&daPix(f)&&B.op.mochila?.pix>0?'pixon':''}" ${B.op.selvagem&&!B.op.treino?'':'disabled'}>PIX${B.op.selvagem&&!B.op.treino?` ×${B.op.mochila.pix}`:''}</button><button data-a="fuga" ${B.op.selvagem||B.op.treino?'':'disabled'}>Fugir</button></div>`;
+        ${B.op.tam===2?`<button class="cb" data-a="combo" ${pode?'':'disabled'}>${cb?`<b>Ataque duplo: ${cb.n}</b><br>${pode?`${dicaAf(af.t)[0].toUpperCase()+dicaAf(af.t).slice(1)} (${maisMenos(af.t)})${cx>1?', forte':''}. Desanda ${ch[0]}%, perfeito ${ch[3]}%`:!B.comboPronto(0)?'Descansando: volta na próxima rodada':'O parceiro já agiu nesta rodada'}`:'Ataque duplo: precisa de um parceiro em campo'}</button>`:''}${B.op.selvagem&&!B.op.treino?`<button class="cb lv${leve?' on':''}" id="lev"><b>Golpe leve: ${leve?'ligado':'desligado'}</b><br>Metade do dano e nunca derruba. Bom para capturar</button>`:''}
+        <div class="ac"><button data-a="troca" ${rs.length&&B.trocou!==B.rodada?'':'disabled'}>Trocar</button><button data-a="item">Mochila</button><button data-a="enc" class="${B.op.selvagem&&!B.op.treino&&daPix(f)&&B.op.mochila?.pix>0?'pixon':''}" ${B.op.selvagem&&!B.op.treino?'':'disabled'}>PIX${B.op.selvagem&&!B.op.treino?` ×${B.op.mochila.pix}`:''}</button><button data-a="fuga" ${B.op.selvagem||B.op.treino?'':'disabled'}>Fugir</button></div>`;
         $('#iv').onclick=()=>{ins=!ins;som('toque');principal()};if($('#lev'))$('#lev').onclick=()=>{leve=B.leve=!leve;som('toque');principal()};
         cmd.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>vai({t:'golpe',k:e.dataset.k,alvo:B.mira,insp:ins&&!!GOLPES[e.dataset.k].d,leve}));
         cmd.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>({combo:()=>vai({t:'combo',alvo:B.mira,insp:ins}),troca:telaTroca,item:telaItem,enc:telaEnc,fuga:()=>vai({t:'fuga'})})[e.dataset.a]())};
       const lista=(tit,itens,f)=>{cmd.innerHTML=`<div class="tit"><b>${tit}</b><button id="vt">Voltar</button></div><div class="op">${itens.join('')}</div>`;$('#vt').onclick=()=>{som('toque');principal()};cmd.querySelectorAll('.op button').forEach(e=>e.onclick=()=>{som('toque');f(e.dataset.v)})};
-      const telaTroca=()=>{som('toque');tela=telaTroca;const rs=B.reserva(0);lista(`Trocar ${BICHOS[l.c.id].n} por`,rs.map(linhaL),i=>ok({t:'troca',l:rs[+i]}))};
+      const telaTroca=()=>{som('toque');tela=telaTroca;const rs=B.reserva(0);lista(`Trocar ${BICHOS[l.c.id].n} por (quem entra já age)`,rs.map(linhaL),i=>ok({t:'troca',l:rs[+i]}))};
       const telaItem=()=>{som('toque');tela=telaItem;const m=B.op.mochila||{},it=Object.keys(ITENS).filter(k=>m[k]>0&&k!=='pix');lista('Mochila',it.length?it.map(k=>`<button data-v="${k}"><span><b>${ITENS[k].n} ×${m[k]}</b>${ITENS[k].txt}</span></button>`):['<p>A mochila está vazia. Compre com o Seu Zé.</p>'],k=>{
         const al=B.times[0].filter(q=>k==='rapadura'?q.c.hp<=0:k==='guarana'?q.c.hp>0&&B.campo[0].includes(q):q.c.hp>0&&q.c.hp<vidaMax(q.c));lista(`${ITENS[k].n} em quem?`,al.length?al.map(linhaL):['<p>Ninguém precisa disso agora.</p>'],i=>ok({t:'item',k,l:al[+i]}))})};
       const telaEnc=()=>{som('toque');tela=telaEnc;const f=B.mira,q=B.op.mochila.pix,n=BICHOS[f.c.id].n;
@@ -139,7 +145,7 @@ const TELA={
         if(q<1)return lista(`Capturar ${n}`,['<p style="font-size:18px">Seu PIX acabou. Compre mais na venda do Seu Zé.</p>'],()=>{});
         const cd=cdPix(f),m=prof(l.c.lv);lista(`Capturar ${n}`,[`<p style="font-size:18px">Role d20 + ${m} contra <b>${cd}</b>: <b>${Math.round(pMin(cd-m,ins?1:0)*100)}%</b> de chance${ins?', com vantagem':''}. Quanto menos vida, maior a chance. Condições também ajudam.</p>`,`<button data-v="1"><b>Fazer o PIX (${q} na mochila)</b></button>`],()=>ok({t:'pix',alvo:f,insp:ins}))};
       principal();dicasVez(B,l)});
-    B.miraEm=null;LU.alvo=null;mostraFalas();return r},
+    B.miraEm=B.trocaPor=null;LU.alvo=null;mostraFalas();return r},
   reserva(B,rs){return new Promise(r=>{cmd.innerHTML=`<div class="tit"><b>Quem entra agora?</b></div><div class="op">${rs.map(linhaL).join('')}</div>`;cmd.querySelectorAll('.op button').forEach(e=>e.onclick=()=>{som('toque');r(+e.dataset.v)})})}
 };
 const maisMenos=n=>n<0?`−${-n}`:`+${n}`;
