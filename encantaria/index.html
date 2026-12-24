@@ -16,11 +16,10 @@
 <div id="app">
   <main id="palco">
     <canvas id="cv" aria-label="Cena do jogo"></canvas>
-    <div id="hudF" class="hud" hidden></div>
-    <div id="hudM" class="hud" hidden></div>
-    <div id="intento" hidden></div>
+    <div id="hudF" class="huds" hidden></div>
+    <div id="hudM" class="huds" hidden></div>
     <div id="faixa" hidden></div>
-    <div id="dado" hidden></div>
+    <div id="dados" aria-live="polite"></div>
     <div id="lugar" hidden></div>
     <button id="caixa" hidden aria-live="polite"></button>
   </main>
@@ -43,8 +42,10 @@
 <script src="dados.js"></script>
 <script src="batalha.js"></script>
 <script src="som.js"></script>
+<script src="three.min.js"></script>
 <script src="tela.js"></script>
 <script src="mundo.js"></script>
+<script src="cena3d.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>

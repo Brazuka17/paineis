@@ -11,20 +11,20 @@ const P=(p,c,o)=>({k:'P',p,c,o});
 const O=(x,y,c='#1b1026',s=2)=>({k:'O',x,y,c,s});
 const X=(c,...p)=>({k:'X',c,p});
 
-function paint(parts){
-  const px=new Array(N*N).fill(null);
+function paint(parts,rel){
+  const px=new Array(N*N).fill(null),fr=new Float32Array(N*N),bk=new Float32Array(N*N),cb=new Array(N*N).fill(null);
   const tone=(l,x,y)=>{const d=((x+y)&1)?.05:-.05;l+=d;return l>.86?0:l>.34?1:l>-.05?2:3};
   for(const s of parts){
-    if(s.k==='X'){for(const[x,y]of s.p)px[y*N+x]=hex(s.c);continue}
+    if(s.k==='X'){for(const[x,y]of s.p){px[y*N+x]=hex(s.c);fr[y*N+x]=Math.max(1,fr[y*N+x])}continue}
     if(s.k==='O'){
       for(let j=0;j<s.s+2;j++)for(let i=0;i<s.s+1;i++)px[(s.y+j)*N+s.x+i]=hex(s.c);
       px[s.y*N+s.x]=[255,255,255];if(s.s>2)px[(s.y+1)*N+s.x]=[255,255,255];continue}
-    const m=new Map(),r=ramp(s.c);
+    const m=new Map(),r=ramp(s.c),zz=new Map();
     if(s.k==='E'){
       const c=Math.cos(s.a),n=Math.sin(s.a),R=Math.max(s.rx,s.ry)+1;
       for(let y=Math.max(0,s.y-R|0);y<Math.min(N,s.y+R+1);y++)for(let x=Math.max(0,s.x-R|0);x<Math.min(N,s.x+R+1);x++){
         const dx=x-s.x,dy=y-s.y,u=(dx*c+dy*n)/s.rx,v=(-dx*n+dy*c)/s.ry,q=u*u+v*v;
-        if(q<=1){const X=u*c-v*n,Y=u*n+v*c;m.set(y*N+x,tone(-.5*X-.62*Y+.6*Math.sqrt(1-q),x,y))}}
+        if(q<=1){zz.set(y*N+x,Math.sqrt(1-q)*Math.min(s.rx,s.ry,11)*.85);const X=u*c-v*n,Y=u*n+v*c;m.set(y*N+x,tone(-.5*X-.62*Y+.6*Math.sqrt(1-q),x,y))}}
     }else if(s.k==='T'){
       const best=new Map();
       for(let i=0;i<s.p.length-1;i++){
@@ -34,17 +34,18 @@ function paint(parts){
           const R=Math.max(.6,q[2]);
           for(let y=Math.max(0,Math.ceil(q[1]-R));y<=Math.min(N-1,q[1]+R);y++)for(let x=Math.max(0,Math.ceil(q[0]-R));x<=Math.min(N-1,q[0]+R);x++){
             const u=(x-q[0])/R,v=(y-q[1])/R,z=1-u*u-v*v;if(z<0)continue;
-            const id=y*N+x;if(!(best.get(id)>=z)){best.set(id,z);m.set(id,tone(-.5*u-.62*v+.6*Math.sqrt(z),x,y))}}
+            const id=y*N+x;if(!(best.get(id)>=z)){best.set(id,z);zz.set(id,Math.sqrt(z)*Math.min(R,9)*.85);m.set(id,tone(-.5*u-.62*v+.6*Math.sqrt(z),x,y))}}
         }}
     }else{
       const xs=s.p.map(p=>p[0]),ys=s.p.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
       for(let y=Math.max(0,y0|0);y<=Math.min(N-1,y1);y++)for(let x=Math.max(0,x0|0);x<=Math.min(N-1,x1);x++){
         let I=false;for(let i=0,j=s.p.length-1;i<s.p.length;j=i++){const[a,b]=s.p[i],[c,d]=s.p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)I=!I}
-        if(I){const u=(x-x0)/(x1-x0+1),v=(y-y0)/(y1-y0+1);m.set(y*N+x,tone(1.02-.5*u-.75*v,x,y))}}
+        if(I){const u=(x-x0)/(x1-x0+1),v=(y-y0)/(y1-y0+1);m.set(y*N+x,tone(1.02-.5*u-.75*v,x,y));zz.set(y*N+x,1.6)}}
     }
     if(!s.o)for(const id of m.keys())for(const d of[-1,1,-N,N]){const j=id+d;if(j>=0&&j<N*N&&!m.has(j)&&px[j])px[j]=mix(px[j],r[3],.75)}
-    for(const[id,t]of m)px[id]=r[t];
+    for(const[id,t]of m){const z=zz.get(id)||1;fr[id]=px[id]?Math.max(z,fr[id]+(s.o?.2:1)):z;bk[id]=Math.max(bk[id],z);px[id]=r[t];cb[id]=cb[id]||r[Math.max(1,t)]}
   }
+  if(rel)return{px,fr,bk,cb};
   const out=px.slice();
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(px[i])continue;
     let a=null;if(x&&px[i-1])a=px[i-1];else if(x<N-1&&px[i+1])a=px[i+1];else if(y&&px[i-N])a=px[i-N];else if(y<N-1&&px[i+N])a=px[i+N];

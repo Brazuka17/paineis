@@ -33,7 +33,7 @@ const GOLPES={
   visagem:{n:'Visagem',t:'assombro',d:[2,8],h:-3},
   pesadelo:{n:'Pesadelo',t:'assombro',d:[3,8],h:0,r:1},
   casca:{n:'Casca Grossa',t:'fera',s:'casca',txt:'+4 nos dados de defesa por 2 rodadas'},
-  cantiga:{n:'Cantiga',t:'fera',s:'cura',r:1,txt:'Cura 2d8 + nível'},
+  cantiga:{n:'Cantiga',t:'fera',s:'cura',r:1,txt:'Cura 1d8 + nível, e metade no parceiro'},
   ginga:{n:'Ginga',t:'fera',s:'focado',txt:'Ataca com vantagem por 2 rodadas'}
 };
 // golpe final de cada elemento, aprendido no nível 13
@@ -45,11 +45,11 @@ const FINAL={fogo:'fogareu',agua:'tromba',mata:'sapopema',terra:'vocoroca',vento
 const TREINOS={
   da:{n:'Dado de ataque maior',max:3,txt:q=>`Seus dados de dano ganham +2 faces (d${8+2*q} vira d${10+2*q})`},
   dd:{n:'Dado de defesa',max:3,txt:q=>`Soma 1d${[4,6,8][q]} ao esquivar e bloquear`},
-  vi:{n:'Mais vida',max:99,txt:()=>'+7 de vida máxima'}
+  vi:{n:'Mais vida',max:99,txt:()=>'+5 de vida máxima'}
 };
 const NIVEL_MAX=20;
 const COND={
-  queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + metade do nível de vida por rodada'},
+  queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + 1/3 do nível de vida por rodada'},
   enredado:{n:'Enredado',c:'#358f45',txt:'ataca e esquiva com desvantagem'},
   exposto:{n:'Exposto',c:'#b8860b',txt:'quem o ataca tem vantagem'},
   casca:{n:'Protegido',c:'#8a6a4a',txt:'+4 nos dados de defesa'},
@@ -100,7 +100,7 @@ const COMBOS={
 const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 for(const k in BICHOS)if(!BICHOS[k].chefe)BICHOS[k].g.push([13,FINAL[BICHOS[k].t]]);
 const ITENS={
-  garapa:{n:'Garapa',txt:'Cura 2d8 + 8 de vida',p:20},
+  garapa:{n:'Garapa',txt:'Cura 2d8 + 5 de vida',p:20},
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
   rapadura:{n:'Rapadura',txt:'Reanima com metade da vida',p:50}
 };
