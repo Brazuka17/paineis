@@ -17,7 +17,7 @@ const opcoes=()=>{VEL=S.vel;mudo=!!S.mudo;semMusica=!!S.semMus};
 
 /* ---------- conversa ---------- */
 const cx2=$('#caixa');
-const fala=(...ts)=>ts.reduce((p,t)=>p.then(()=>new Promise(r=>{cx2.textContent=t;cx2.className='toque';cx2.hidden=false;cx2.onclick=()=>{som('toque');cx2.hidden=true;cx2.onclick=null;r()}})),Promise.resolve());
+const fala=(...ts)=>ts.reduce((p,t)=>p.then(()=>new Promise(r=>{cx2.textContent=t;cx2.className='toque';cx2.hidden=false;$('#bA').textContent='Seguir';cx2.onclick=()=>{som('toque');cx2.hidden=true;cx2.onclick=null;$('#bA').textContent='Falar';r()}})),Promise.resolve());
 const folha=$('#folha');
 const fecha=()=>{folha.hidden=true;folha.innerHTML=''};
 // Folha com botões; devolve o data-v tocado
@@ -163,7 +163,7 @@ function lerCruz(e){const r=cruz.getBoundingClientRect(),x=e.clientX-r.left-r.wi
 const pintaCruz=()=>cruz.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!seg&&b.dataset.d===seg.join()));
 cruz.addEventListener('pointerdown',e=>{cruz.setPointerCapture(e.pointerId);lerCruz(e)});cruz.addEventListener('pointermove',e=>{if(seg&&cruz.hasPointerCapture(e.pointerId))lerCruz(e)});
 for(const n of['pointerup','pointercancel','lostpointercapture'])cruz.addEventListener(n,()=>{seg=null;pintaCruz()});
-$('#bA').onclick=botaoA;$('#bM').onclick=()=>menu();
+$('#bA').onclick=()=>cx2.hidden?botaoA():cx2.click();$('#bM').onclick=()=>menu();
 const TEC={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(TEC[e.key]&&modo==='mundo'&&folha.hidden){seg=TEC[e.key];rota=[];alvoFala=null;e.preventDefault()}else if(e.key==='Enter'||e.key===' '){if(!cx2.hidden){cx2.click();e.preventDefault()}else if(document.activeElement===document.body)botaoA()}else if(e.key==='Escape'&&folha.hidden)menu()});
 addEventListener('keyup',e=>{if(TEC[e.key]&&seg&&TEC[e.key].join()===seg.join())seg=null});
@@ -181,6 +181,6 @@ document.fonts?.load('20px Jogo').catch(()=>{});
 addEventListener('resize',mede);new ResizeObserver(mede).observe(palco);
 if(GL){capa();requestAnimationFrame(laco)}
 else{folha.innerHTML=cabec('Encantaria')+'<div class="corpo"><p>Este aparelho não abriu os gráficos 3D. Feche outras abas, atualize o Chrome e tente de novo.</p></div>';folha.hidden=false}
-if('serviceWorker'in navigator&&location.protocol==='https:'){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:'){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{});
   // versão nova chegou: recarrega sozinho, mas só se você ainda estiver na capa
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha&&modo==='capa'&&folha.hidden)location.reload()})}
