@@ -42,7 +42,7 @@ function leCodigo(txt){
 async function telaSalvar(){
   salva();const cod=geraCodigo(S);let msg='';const copia=async()=>{try{await navigator.clipboard.writeText(cod);msg='Código copiado! Agora cole no bloco de notas do celular.'}catch{msg='Não consegui copiar sozinho. Toque no código, selecione tudo e copie.'}};await copia();som('bom');
   for(;;){const v=await pergunta(cabec('Jogo salvo!','<button data-v="x">Fechar</button>')+`<div class="corpo"><p>Salvo neste celular. Guarde também o código abaixo: ele recupera este jogo em outro celular ou se você reinstalar.</p><textarea id="cods" readonly aria-label="Código do jogo salvo" style="height:150px;margin:12px 0 8px">${cod}</textarea><p><b>${msg}</b></p><div class="esc"><button class="bt" data-v="c">Copiar de novo</button>${navigator.share?'<button class="bt s" data-v="s">Enviar para um app<small>Notas, WhatsApp, e-mail...</small></button>':''}</div><h3>Para recuperar</h3><p>Na capa do jogo, toque em <b>Recuperar jogo salvo</b> e cole o código.</p><p>O código guarda o jogo como está agora. Salve de novo quando avançar.</p></div>`);
-    if(v==='x')return;if(v==='c')await copia();if(v==='s')try{await navigator.share({title:'Encantaria',text:cod});msg='Enviado.'}catch{}}}
+    if(v==='x')return;if(v==='c')await copia();if(v==='s')try{await navigator.share({title:'Curumim x Monstros',text:cod});msg='Enviado.'}catch{}}}
 async function telaRecuperar(){
   let msg='';for(;;){const v=await pergunta(cabec('Recuperar jogo salvo','<button data-v="x">Voltar</button>')+`<div class="corpo"><p>Cole aqui o código que você guardou. Ele começa com ENC1.</p><textarea id="codr" aria-label="Código do jogo salvo" style="height:150px;margin:12px 0 8px" placeholder="ENC1..."></textarea><p style="color:#b02c16"><b>${msg}</b></p><div class="esc"><button class="bt" data-v="r">Recuperar</button><button class="bt s" data-v="p">Colar da memória do celular</button></div></div>`);
     if(v==='x')return null;let t=$('#codr').value;if(v==='p')try{t=await navigator.clipboard.readText()}catch{msg='O celular não deixou colar sozinho. Segure o dedo na caixa e escolha Colar.';continue}
@@ -63,7 +63,7 @@ const img=(id,c='')=>`<img class="${c}" src="${sprite(id).url}" alt="">`;
 /* ---------- capa ---------- */
 function capa(){
   musica('mundo');limpaAtores();LU.b='capa';troca('capa');
-  for(const[i,id,x,z,l,e]of[[0,'jaguareu',-1.75,-.7,0,1],[1,'boitara',1.75,-.5,1,1.05],[2,'botarel',0,1.1,1,.95]]){const a=poeAtor('capa'+i,id,l,0,e);a.x=x;a.z=z}
+  for(const[i,id,x,z,l,e]of[[0,'jaguareu',-1.75,-.7,0,1],[1,'boitara',1.75,-.5,1,1.05]]){const a=poeAtor('capa'+i,id,l,0,e);a.x=x;a.z=z}
   $('#capa').hidden=false;
   const s=carrega();$('#capaBt').innerHTML=`${s?'<button class="bt" id="cont">Continuar</button>':''}<button class="bt ${s?'s':''}" id="nova">${s?'Nova aventura':'Começar aventura'}</button><button class="bt s" id="arena">Arena de treino<small>Escolha qualquer criatura e teste batalhas</small></button><button class="bt s" id="recup">Recuperar jogo salvo</button>`;
   $('#recup').onclick=async()=>{som('toque');const n=await telaRecuperar();fecha();if(n){S=n;opcoes();brilhos=[];salva();som('nivel');explora()}};
@@ -277,7 +277,7 @@ function quadro(t){const dt=Math.min(50,t-ult);ult=t;animacoes(t);
 document.fonts?.load('20px Jogo').catch(()=>{});
 addEventListener('resize',mede);new ResizeObserver(mede).observe(palco);
 if(GL){capa();requestAnimationFrame(quadro)}
-else{folha.innerHTML=cabec('Encantaria')+'<div class="corpo"><p>Este aparelho não abriu os gráficos 3D. Feche outras abas, atualize o Chrome e tente de novo.</p></div>';folha.hidden=false}
+else{folha.innerHTML=cabec('Curumim x Monstros')+'<div class="corpo"><p>Este aparelho não abriu os gráficos 3D. Feche outras abas, atualize o Chrome e tente de novo.</p></div>';folha.hidden=false}
 if('serviceWorker'in navigator&&location.protocol==='https:'){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{});
   // versão nova chegou: recarrega sozinho, mas só se você ainda estiver na capa
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha&&modo==='capa'&&folha.hidden)location.reload()})}

@@ -218,6 +218,7 @@ function cenaLuta(b){
   for(let i=0;i<6;i++)tu.push([3.6+(i%2)*.95,0,.4+(i>>1)*.6,.95]);
   planta(c,gArv(...P),ar);planta(c,gMoita(...P),mo);planta(c,gTufo(),tu,matTufo,false);planta(c,gFlor(),fl);planta(c,gCerca(),ce);
   if(!nt){planta(c,gIpe(),[[5,0,-7.3,1]]);const k=casaNila();k.position.set(-3.2,0,-7.3);c.add(k)}else planta(c,gPedra(),[[-3.4,0,-3,1.6],[3.7,0,-2.4,1.9],[3.4,0,1.2,1.2]]);
+  if(por){const h=heroi3d();h.scale.setScalar(1.95);h.position.set(0,0,1.2);c.add(h)}
   const anel=new T3.Mesh(new T3.RingGeometry(.72,.86,28),new T3.MeshBasicMaterial({color:'#ffc93a',transparent:true,opacity:.95}));anel.rotation.x=-Math.PI/2;anel.position.y=.06;anel.visible=false;c.add(anel);
   const se=new T3.Mesh(new T3.ConeGeometry(.17,.34,4),new T3.MeshBasicMaterial({color:'#ff4a2f'}));se.rotation.x=Math.PI;se.visible=false;c.add(se);
   const onda=new T3.Mesh(new T3.RingGeometry(.78,1,40),new T3.MeshBasicMaterial({color:'#fff3b8',transparent:true,opacity:0,side:T3.DoubleSide,depthWrite:false}));onda.rotation.x=-Math.PI/2;onda.visible=false;c.add(onda);
