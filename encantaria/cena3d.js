@@ -113,6 +113,24 @@ function boneco(g,X,Y,dir,f,[chap,roupa,pele]){const R=(c,x,y,w,h)=>{g.fillStyle
   R(o,2,3,12,7);R(pele,3,5,10,4);R(cl,4,5,dir<2?8:6,2);
   if(dir===1)R(cb,3,5,10,4);else if(dir===0){R(cb,3,5,1,3);R(cb,12,5,1,3);R(o,5,6,1,2);R(o,10,6,1,2);R('#e87858',4,8,1,1);R('#e87858',11,8,1,1)}else{R(cb,9,5,4,4);R(o,5,6,1,2);R('#e87858',4,8,1,1)}
   R(o,1,3,14,2);R(o,3,0,10,4);R(chap,4,1,8,2);R(`rgb(${mix(hex(chap),[255,255,255],.55)})`,5,1,3,1);R(chap,2,3,12,1);R(o,4,3,8,0)}
+// protagonista indígena: cocar de penas, cabelo preto liso, pintura de urucum, colar e saiote de fibra. 16x20
+function heroi(g,X,Y,dir,f){const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(X+(dir===3?16-x-w:x),Y+y,w,h)},o=PRETO,p=f===1?1:f===3?-1:0,v=p?1:0,pe='#b8683c',cl='#e09a64',uc='#d02818',cb='#181020';
+  // pernas e saiote
+  R(o,4,16,8,4);R(pe,5,16,2,3-(p<0));R(pe,9,16,2,3-(p>0));if(p<0)R(o,5,18,2,1);if(p>0)R(o,9,18,2,1);R(uc,5,17,2,1);R(uc,9,17,2,1);
+  Y-=v;R(o,3,14,10,3);R('#e8c878',4,14,8,2);for(let x=4;x<12;x+=2)R('#b08838',x,15,1,1);R(uc,4,14,8,1);
+  // tronco com pintura, colar e braços com braçadeira
+  R(o,2,10,12,4);R(pe,4,10,8,4);R(cl,4,10,3,1);if(dir!==1){R(uc,4,12,3,1);R(uc,9,12,3,1);R(uc,6,13,4,1);R('#f8f0d8',5,10,1,1);R('#f8d030',7,11,2,1);R('#f8f0d8',10,10,1,1)}else R(cb,5,10,6,2);
+  if(dir<2){R(o,1,11,3,4);R(pe,2,11+(p>0),1,3);R('#f8d030',2,11,1,1);R(o,12,11,3,4);R(pe,13,11+(p<0),1,3);R('#f8d030',13,11,1,1)}else{R(cl,7+p*2,11,2,3);R('#f8d030',7+p*2,11,2,1)}
+  // cabeça
+  R(o,2,5,12,6);R(pe,3,6,10,4);R(cl,4,6,dir<2?7:5,1);
+  if(dir===1){R(cb,3,5,10,6)}else if(dir===0){R(cb,3,5,10,1);R(cb,3,6,1,4);R(cb,12,6,1,4);R(o,5,7,1,2);R(o,10,7,1,2);R(uc,4,9,2,1);R(uc,10,9,2,1)}else{R(cb,4,5,9,1);R(cb,9,6,4,5);R(o,5,7,1,2);R(uc,4,9,3,1)}
+  // cocar: leque de penas com faixa trançada
+  const pen=dir<2?[[1,2,'#2858d0'],[3,0,'#d82820'],[5,-1,'#f8d030'],[7,-2,'#30a040'],[9,-1,'#f8d030'],[11,0,'#d82820'],[13,2,'#2858d0']]:[[5,0,'#d82820'],[7,-2,'#f8d030'],[9,-2,'#30a040'],[11,-1,'#d82820'],[13,1,'#2858d0']];
+  for(const[x,y]of pen)R(o,x-1,y-1,4,7-y);for(const[x,y,k]of pen){R(k,x,y,2,5-y);R('#ffffff',x,y,1,1)}R(o,2,4,12,2);R('#f8f0d8',3,4,10,1);for(let x=3;x<13;x+=2)R(uc,x,4,1,1)}
+function heroi3d(){
+  const at=tela(80,96,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++)heroi(g,f*20+2,d*24+3,d,f)}),t=texDe(at);t.repeat.set(1/4,1/4);t.minFilter=T3.NearestFilter;t.generateMipmaps=false;
+  const m=new T3.Mesh(new T3.PlaneGeometry(1.4,1.68),new T3.MeshLambertMaterial({map:t,alphaTest:.5,side:T3.DoubleSide,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.18}));m.castShadow=true;m.position.y=.77;m.rotation.x=-.12;
+  const g=new T3.Group();g.add(m);g.quadro=(d,f)=>t.offset.set(f/4,(3-d)/4);g.quadro(0,0);return g}
 function gente3d(cor){
   const at=tela(64,72,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++)boneco(g,f*16,d*18,d,f,cor)}),t=texDe(at);t.repeat.set(1/4,1/4);t.minFilter=T3.NearestFilter;t.generateMipmaps=false;
   const m=new T3.Mesh(new T3.PlaneGeometry(1.12,1.26),new T3.MeshLambertMaterial({map:t,alphaTest:.5,side:T3.DoubleSide,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.18}));m.castShadow=true;m.position.y=.63;m.rotation.x=-.12;
@@ -123,7 +141,7 @@ function mini(id){if(MINI[id])return MINI[id];const p=paint(ART[id]),w=22;return
   for(let y=0;y<w;y++)for(let x=0;x<w;x++){const i=y*w+x,c=q[i];if(c){g.fillStyle=`rgb(${c})`;g.fillRect(x,y,1,1)}else if((x&&q[i-1])||(x<w-1&&q[i+1])||q[i-w]||q[i+w]){g.fillStyle=PRETO;g.fillRect(x,y,1,1)}}})}
 const miniEsp=c=>tela(c.width,c.height,(g,w)=>{g.translate(w,0);g.scale(-1,1);g.drawImage(c,0,0)});
 const cortaPe=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let y=c.height-1;while(y&&!d.subarray(y*c.width*4,(y+1)*c.width*4).some((v,i)=>i%4===3&&v))y--;return tela(c.width,y+1,g=>g.drawImage(c,0,0))};
-function miniBicho(id,esp){const ch='m'+id+(esp?1:0),m=new T3.Mesh(geo(ch,()=>relevo(cortaPe(esp?miniEsp(mini(id)):mini(id)),4,1/20)),MATV);m.castShadow=true;return m}
+function miniBicho(id,esp){const ch='m'+id+(esp?1:0),m=new T3.Mesh(geo(ch,()=>relevo(cortaPe(esp?miniEsp(mini(id)):mini(id)),4,1/20)),MATV);m.castShadow=true;m.scale.setScalar(porte(id));return m}
 
 /* ---------- partículas em cubos ---------- */
 const MAXP=700,pts=[];
@@ -151,7 +169,7 @@ function montaMundo(){
   planta(c,gArv(),ar);planta(c,gMoita(),mo);planta(c,gTufo(),tu,matTufo,false);planta(c,gFlor(),fl);planta(c,gCerca(),ce);planta(c,gPedra(),pe);const ipe=new T3.Mesh(gIpe(),matV());ipe.castShadow=true;ipe.position.set(9.5,0,14.6);ipe.scale.setScalar(.8);c.add(ipe);
   const casa=casaNila();casa.position.set(3.5,0,17.95);c.add(casa);const bar=barraca3d();bar.position.set(9.5,0,17.4);c.add(bar);
   const mats=[];casa.traverse(o=>{if(o.material)mats.push(...[].concat(o.material))});
-  MU={c,ipe,lz,ta,ma,casa,mats,cam:new T3.PerspectiveCamera(46,1,.5,90),gente:new Map(),bri:new Map(),eu:gente3d(['#e04838','#f8c820','#c87848']),alvo:new T3.Vector3(),p:nuvemP(c),seg:null,sx:0,sz:0};c.add(MU.eu);
+  MU={c,ipe,lz,ta,ma,casa,mats,cam:new T3.PerspectiveCamera(46,1,.5,90),gente:new Map(),bri:new Map(),eu:heroi3d(),alvo:new T3.Vector3(),p:nuvemP(c),seg:null,sx:0,sz:0};c.add(MU.eu);
   const ga=relevo(tela(8,11,g=>{g.fillStyle=PRETO;g.fillRect(1,0,6,11);g.fillStyle='#f83838';g.fillRect(3,1,2,6);g.fillRect(3,8,2,2)}),1,1/18);
   for(const g of GENTE){let o;if(g.bicho){o=new T3.Group();const b=bicho3d(g.bicho);b.scale.setScalar(1.2);o.add(b);o.position.set(g.x+1,0,g.y+.4)}else if(g.placa){o=placa3d();o.position.set(g.x+.5,0,g.y+.5)}else{o=gente3d(g.cor);o.position.set(g.x+.5,0,g.y+.5);if(g.time){o.av=new T3.Mesh(ga,MATV);o.add(o.av)}}c.add(o);MU.gente.set(g.id,o)}
 }
@@ -178,6 +196,8 @@ const raioDe=(e,cam)=>{const r=cv.getBoundingClientRect();RAIO.setFromCamera(new
 const tocaChao=e=>raioDe(e,MU.cam).ray.intersectPlane(PLANO,PV)?[Math.floor(PV.x),Math.floor(PV.z)]:null;
 
 /* ---------- arena de batalha ---------- */
+// criatura evoluída também fica maior
+const porte=id=>BICHOS[id].chefe?1:[.84,1,1.15][BICHOS[id].fase-1];
 const LU={cenas:{},atores:new Map(),treme:0,cam:new T3.PerspectiveCamera(36,1,.5,70)};
 // lugar de cada um: lado 0 é você (perto), lado 1 é o adversário (longe)
 // num duelo, os dois ficam mais perto da câmera e em diagonal
@@ -203,7 +223,7 @@ function cenaLuta(b){
   const onda=new T3.Mesh(new T3.RingGeometry(.78,1,40),new T3.MeshBasicMaterial({color:'#fff3b8',transparent:true,opacity:0,side:T3.DoubleSide,depthWrite:false}));onda.rotation.x=-Math.PI/2;onda.visible=false;c.add(onda);
   return LU.cenas[b]={c,p:nuvemP(c),anel,se,onda}}
 function limpaAtores(){for(const a of LU.atores.values()){a.g.parent?.remove(a.g);a.m.material.dispose()}LU.atores.clear();LU.vez=LU.alvo=LU.foco=null;pts.length=0}
-function poeAtor(ch,id,lado,i,esc=1){tiraAtor(ch);const g=new T3.Group(),m=bicho3d(id,!lado);g.add(m);const[x,z]=LU.duelo?DUELO[lado]:LUGAR[lado][i];const a={g,m,id,lado,i,x,z,dx:0,dy:0,dz:0,esc:1,base:(lado?1.02:.88)*esc,flash:0,t:Math.random()*9};
+function poeAtor(ch,id,lado,i,esc=1){tiraAtor(ch);const g=new T3.Group(),m=bicho3d(id,!lado);g.add(m);const[x,z]=LU.duelo?DUELO[lado]:LUGAR[lado][i];const a={g,m,id,lado,i,x,z,dx:0,dy:0,dz:0,esc:1,base:(lado?1.02:.88)*esc*porte(id),flash:0,t:Math.random()*9};
   geoBicho(id,!lado).computeBoundingBox();a.alt=geoBicho(id,!lado).boundingBox.max.y*a.base;m.rotation.y=lado?.42:.5;LU.atores.set(ch,a);cenaLuta(LU.b).c.add(g);return a}
 function tiraAtor(ch){const a=LU.atores.get(ch);if(a){a.g.parent?.remove(a.g);a.m.material.dispose();LU.atores.delete(ch)}}
 const branco=new T3.Color('#ffffff'),preto=new T3.Color('#000000');

@@ -9,6 +9,7 @@ const SONS={
   toque:t=>nota(620,t,.05,'square',.03),dado:t=>ruido(t,.03,.12,2600+Math.random()*1600),cai:t=>{ruido(t,.08,.16,900);nota(180,t,.08,'triangle',.12,90)},
   bom:t=>{nota(660,t,.09);nota(880,t+.08,.14)},ruim:t=>nota(220,t,.22,'square',.05,110),critico:t=>[523,659,784,1047].forEach((f,i)=>nota(f,t+i*.06,.16,'square',.06)),
   golpe:t=>{ruido(t,.16,.2,700);nota(150,t,.15,'square',.08,50)},forte:t=>{ruido(t,.3,.28,500);nota(110,t,.3,'sawtooth',.1,35)},erra:t=>ruido(t,.18,.08,3500),
+  moeda:t=>{nota(1175,t,.06,'square',.05);nota(1568,t+.06,.16,'square',.05)},
   pix:t=>{nota(988,t,.08,'square',.05);nota(1319,t+.08,.2,'square',.05)},
   carga:t=>{nota(90,t,.55,'sawtooth',.07,760);ruido(t,.5,.07,2600)},
   estouro:t=>{ruido(t,.6,.4,320);nota(160,t,.55,'sawtooth',.14,28);nota(1200,t,.12,'square',.07,300);[784,988,1319].forEach((f,i)=>nota(f,t+.12+i*.06,.25,'square',.05))},

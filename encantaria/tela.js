@@ -8,7 +8,7 @@ const tag=t=>`<span class="tg" style="background:${TIPOS[t].c}">${TIPOS[t].n}</s
 const sinal=n=>n<0?`− ${-n}`:`+ ${n}`;
 const CORES={fogo:['#ff6a1f','#ffc93a','#fff3b8'],agua:['#2c7fd1','#7fd0ff','#ffffff'],mata:['#358f45','#8ede5a','#f7e463'],terra:['#a4683a','#dcae7e','#5c3b2c'],vento:['#b9ecef','#ffffff','#6fc3cf'],assombro:['#7650b5','#c79bff','#37e6c4'],fera:['#ffffff','#ffc93a','#dddddd'],moeda:['#f8c820','#fff8a0','#28c0a0']};
 function mede(){const r=palco.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;GL?.setSize(W,H,false)}
-function troca(m){modo=m;pad.hidden=m!=='mundo';cmd.hidden=m!=='luta';$('#painel').hidden=m==='capa';for(const i of['#hudF','#hudM','#faixa','#lugar','#corte'])$(i).hidden=true;$('#dados').innerHTML='';mede()}
+function troca(m){modo=m;pad.hidden=m!=='mundo';cmd.hidden=m!=='luta';$('#painel').hidden=m==='capa';for(const i of['#brl','#hudF','#hudM','#faixa','#lugar','#corte'])$(i).hidden=true;$('#dados').innerHTML='';mede()}
 
 /* ---------- animação ---------- */
 const ANIMS=new Set();
@@ -84,7 +84,7 @@ const TELA={
       cmd.innerHTML=`<div class="tit"><span><b>${BICHOS[b.c.id].n}</b>, defenda-se! Ataque <b>${tot}</b> de ${BICHOS[a.c.id].n}</span></div>
       <div class="dfs"><button class="es" data-m="esq" ${o.soBloq?'disabled':''}><b>Esquivar</b>${o.soBloq?`${o.crit?'Crítico':'Combo'}: não dá para esquivar`:`${pc(tot-bEsq(b),sEsq(b,ins))}% de chance<br>d20 ${sinal(bEsq(b))}${x}<br>Passou: dano zero<br>Falhou: dano inteiro`}</button>
       <button class="bl" data-m="blo"><b>Bloquear</b>${pc(tot-bBlo(b),ins?1:0)}% de chance<br>d20 ${sinal(bBlo(b))}${x}<br>Passou: 1/3 do dano<br>Falhou: 3/4 do dano</button></div>${pips(B.insp[0],btIns(B.insp[0],ins))}`;
-      $('#iv').onclick=()=>{ins=!ins;som('toque');p()};cmd.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{som('toque');mostraFalas();res({m:e.dataset.m,insp:ins})})};p()})},
+      $('#iv').onclick=()=>{ins=!ins;som('toque');p()};cmd.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{som('toque');mostraFalas();res({m:e.dataset.m,insp:ins})})};p();dicasDefesa(B,o)})},
   async efeito(B,a,b,g,forte,par){
     const A=ator(a),X=ator(b);
     if(a===b){explode(chv(a),g.t==='fera'?'vento':g.t,40,.8);som('cura');return anima(320,k=>{A.dy=.35*Math.sin(k*Math.PI)})}
@@ -125,11 +125,11 @@ const TELA={
         const pode=B.podeCombo(l),af=p?B.afin(l,p):null,ch=af&&chancesCombo(af.t),cx=p?Math.max(efic(tipo(l),tipo(f)),efic(tipo(p),tipo(f))):1;
         cmd.innerHTML=pips(B.insp[0],btIns(B.insp[0],ins))+`<div class="gp">${l.c.g.map(k=>{const g=GOLPES[k],x=g.d?efic(g.t,tipo(f)):1;let t=g.txt;if(g.d){const[n,q]=dados(l,g);t=`${n}d${q}+${danoFixo(l)}${g.h?` (acerto ${g.h>0?'+':'−'}${Math.abs(g.h)})`:''} ${x>1?'<em>Forte!</em>':x<1?'fraco':''}${g.c?'<br>'+COND[g.c].n:g.suga?'<br>Suga vida':''}${g.r&&!g.c&&!g.suga?'<br>Recarrega':''}`}
           return `<button data-k="${k}" style="background:${TIPOS[g.t].c}" ${l.rec[k]?'disabled':''}><b>${g.n}</b>${l.rec[k]?'Recarregando (5 ou 6 no d6)':t}</button>`}).join('')}</div>
-        ${B.op.tam===2?`<button class="cb" data-a="combo" ${pode?'':'disabled'}>${cb?`<b>${cb.n}</b> +${cb.d.join('d')}${cx>1?', forte!':''}, ${dicaAf(af.t)}<br>${pode?`Afinidade ${maisMenos(af.t)}: desanda ${ch[0]}%, perfeito ${ch[3]}%`:`Afinidade ${maisMenos(af.t)}. ${p.agiu?'O parceiro já agiu':'Precisa de 2 de Inspiração'}`}`:'Combo: precisa de um parceiro em campo'}</button>`:''}${B.op.selvagem&&!B.op.treino?`<button class="cb lv${leve?' on':''}" id="lev"><b>Golpe leve: ${leve?'ligado':'desligado'}</b><br>Metade do dano e nunca derruba. Bom para capturar</button>`:''}
+        ${B.op.tam===2?`<button class="cb" data-a="combo" ${pode?'':'disabled'}>${cb?`<b>Ataque duplo: ${cb.n}</b><br>${pode?`${dicaAf(af.t)[0].toUpperCase()+dicaAf(af.t).slice(1)} (${maisMenos(af.t)})${cx>1?', forte!':''}. Desanda ${ch[0]}%, perfeito ${ch[3]}%`:!B.comboPronto(0)?'Descansando: volta na próxima rodada':'O parceiro já agiu nesta rodada'}`:'Ataque duplo: precisa de um parceiro em campo'}</button>`:''}${B.op.selvagem&&!B.op.treino?`<button class="cb lv${leve?' on':''}" id="lev"><b>Golpe leve: ${leve?'ligado':'desligado'}</b><br>Metade do dano e nunca derruba. Bom para capturar</button>`:''}
         <div class="ac"><button data-a="troca" ${rs.length?'':'disabled'}>Trocar</button><button data-a="item">Mochila</button><button data-a="enc" class="${B.op.selvagem&&!B.op.treino&&daPix(f)&&B.op.mochila?.pix>0?'pixon':''}" ${B.op.selvagem&&!B.op.treino?'':'disabled'}>PIX${B.op.selvagem&&!B.op.treino?` ×${B.op.mochila.pix}`:''}</button><button data-a="fuga" ${B.op.selvagem||B.op.treino?'':'disabled'}>Fugir</button></div>`;
         $('#iv').onclick=()=>{ins=!ins;som('toque');principal()};if($('#lev'))$('#lev').onclick=()=>{leve=B.leve=!leve;som('toque');principal()};
         cmd.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>vai({t:'golpe',k:e.dataset.k,alvo:B.mira,insp:ins&&!!GOLPES[e.dataset.k].d,leve}));
-        cmd.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>({combo:()=>vai({t:'combo',alvo:B.mira}),troca:telaTroca,item:telaItem,enc:telaEnc,fuga:()=>vai({t:'fuga'})})[e.dataset.a]())};
+        cmd.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>({combo:()=>vai({t:'combo',alvo:B.mira,insp:ins}),troca:telaTroca,item:telaItem,enc:telaEnc,fuga:()=>vai({t:'fuga'})})[e.dataset.a]())};
       const lista=(tit,itens,f)=>{cmd.innerHTML=`<div class="tit"><b>${tit}</b><button id="vt">Voltar</button></div><div class="op">${itens.join('')}</div>`;$('#vt').onclick=()=>{som('toque');principal()};cmd.querySelectorAll('.op button').forEach(e=>e.onclick=()=>{som('toque');f(e.dataset.v)})};
       const telaTroca=()=>{som('toque');tela=telaTroca;const rs=B.reserva(0);lista(`Trocar ${BICHOS[l.c.id].n} por`,rs.map(linhaL),i=>ok({t:'troca',l:rs[+i]}))};
       const telaItem=()=>{som('toque');tela=telaItem;const m=B.op.mochila||{},it=Object.keys(ITENS).filter(k=>m[k]>0&&k!=='pix');lista('Mochila',it.length?it.map(k=>`<button data-v="${k}"><span><b>${ITENS[k].n} ×${m[k]}</b>${ITENS[k].txt}</span></button>`):['<p>A mochila está vazia. Compre com o Seu Zé.</p>'],k=>{
@@ -138,7 +138,7 @@ const TELA={
         if(!daPix(f)){const mx=Math.ceil(vidaMax(f.c)*LIMITE_PIX)-1;return lista(`Capturar ${n}`,[`<p style="font-size:18px">Ainda está forte demais: tem <b>${f.c.hp}</b> de vida, e o PIX só funciona com <b>${mx}</b> ou menos (abaixo de 20%). Ligue o golpe leve para enfraquecer sem derrubar.</p>`],()=>{})}
         if(q<1)return lista(`Capturar ${n}`,['<p style="font-size:18px">Seu PIX acabou. Compre mais na venda do Seu Zé.</p>'],()=>{});
         const cd=cdPix(f),m=prof(l.c.lv);lista(`Capturar ${n}`,[`<p style="font-size:18px">Role d20 + ${m} contra <b>${cd}</b>: <b>${Math.round(pMin(cd-m,ins?1:0)*100)}%</b> de chance${ins?', com vantagem':''}. Quanto menos vida, maior a chance. Condições também ajudam.</p>`,`<button data-v="1"><b>Fazer o PIX (${q} na mochila)</b></button>`],()=>ok({t:'pix',alvo:f,insp:ins}))};
-      principal()});
+      principal();dicasVez(B,l)});
     B.miraEm=null;LU.alvo=null;mostraFalas();return r},
   reserva(B,rs){return new Promise(r=>{cmd.innerHTML=`<div class="tit"><b>Quem entra agora?</b></div><div class="op">${rs.map(linhaL).join('')}</div>`;cmd.querySelectorAll('.op button').forEach(e=>e.onclick=()=>{som('toque');r(+e.dataset.v)})})}
 };

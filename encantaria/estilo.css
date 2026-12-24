@@ -64,7 +64,7 @@ h1,h2,h3,p{margin:0}
 .dd .rs{margin-top:1px;font-size:18px;border:2px solid #1b1026;border-radius:6px;padding:2px 9px;white-space:nowrap;color:#fff}.rs.s{background:#2f8f45}.rs.n{background:#4a3a4e}.rs.c{background:var(--ipe);color:var(--tinta)}
 .dd.gira .dg{animation:gira .3s linear infinite}.dd.perde{opacity:.78}@keyframes gira{to{transform:rotate(360deg)}}
 .fl{position:absolute;z-index:6;-webkit-text-stroke:7px #1b1026;paint-order:stroke fill;pointer-events:none}
-#lugar{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--papel);color:var(--tinta);border:3px solid var(--tinta);border-radius:8px;padding:4px 14px;white-space:nowrap}
+#lugar{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:var(--papel);color:var(--tinta);border:3px solid var(--tinta);border-radius:8px;padding:4px 14px;white-space:nowrap}
 /* comandos */
 #cmd{height:100%;display:flex;flex-direction:column;gap:6px}
 .insp{display:flex;align-items:center;gap:8px;font-size:17px;min-height:36px}
@@ -122,3 +122,19 @@ h1,h2,h3,p{margin:0}
 textarea{width:100%;height:90px;font:14px monospace;border:2px solid var(--tinta);border-radius:8px;padding:8px;background:#fff9e8;color:var(--tinta);user-select:text}
 @media(max-height:680px){#painel{padding-top:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}#cmd{gap:5px}.gp button{padding:3px 9px;font-size:14px}.gp button b{font-size:17px}.cb{min-height:36px;font-size:14px}.cb b{font-size:16px}.ac button{height:38px!important}:root{--ph:306px}#cruz{transform:scale(.88);transform-origin:left center}.ac button{height:42px}.insp,.insp button{min-height:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* moeda */
+#brl{position:absolute;top:10px;right:10px;z-index:3;display:flex;align-items:center;gap:7px;background:var(--papel);color:var(--tinta);border:3px solid var(--tinta);border-radius:8px;padding:3px 10px 3px 6px;font-size:21px}
+#brl svg,.moeda{width:24px;height:24px;flex:none;vertical-align:-5px}#brl.pula{animation:pula .4s}@keyframes pula{40%{transform:scale(1.25)}}
+/* dicas do tutorial */
+#dica{position:absolute;inset:0;z-index:20}
+#dica .furo{position:absolute;border-radius:10px;box-shadow:0 0 0 2000px #0a1420c4;border:4px solid var(--ipe);pointer-events:none}
+#dica .cartao{position:absolute;left:14px;right:14px;background:var(--papel);color:var(--tinta);border:4px solid var(--tinta);border-radius:10px;padding:13px 15px;font-size:19px;line-height:1.28;display:grid;gap:10px}
+#dica .cartao h3{margin:0;font-weight:400;font-size:24px;color:#b02c16}#dica .bt{min-height:46px}
+/* tabela de elementos */
+.abas button{font-size:17px!important}
+.mat{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-size:15px;text-align:center;margin:10px 0}
+.mat th{font-weight:400;color:#fff;border-radius:5px;padding:7px 1px;font-size:13px}.mat td{border-radius:5px;padding:7px 0;background:var(--papel2)}.mat .f{background:#2f8f45;color:#fff;font-size:18px}.mat .w{background:#c0402e;color:#fff;font-size:18px}
+.elc{border-left:0;border-radius:9px;padding:10px 12px;margin-top:9px;background:var(--papel2);font-size:17px;line-height:1.7}.elc>b{display:block;font-size:20px;font-weight:400;line-height:1.3}
+.dupla{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;text-align:center;background:var(--papel2);border-radius:10px;padding:10px;margin-bottom:12px}.dupla img{width:104px;height:104px;image-rendering:pixelated;display:block;margin:auto}.dupla .af{font-size:28px;color:#b02c16}.dupla small{display:block;font-size:15px}
+.linha{display:flex;align-items:center;justify-content:space-between;text-align:center;font-size:15px}.linha img{width:84px;height:84px;image-rendering:pixelated;display:block}.linha i{font-style:normal;font-size:24px}
