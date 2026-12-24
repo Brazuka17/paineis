@@ -3,10 +3,10 @@ const rola=f=>1+Math.floor(Math.random()*f);
 const rolaN=(n,f)=>{let s=0;for(let i=0;i<n;i++)s+=rola(f);return s};
 const prof=lv=>2+Math.floor(lv/4);
 const at=c=>BICHOS[c.id].at,tipo=l=>BICHOS[l.c.id].t;
-const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].chefe?3.2:1));
+const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].chefe?2.5:1));
 const golpesDe=(id,lv)=>BICHOS[id].g.filter(g=>g[0]<=lv).map(g=>g[1]).slice(-4);
-const novo=(id,lv)=>{const c={id,lv,xp:0,g:golpesDe(id,lv),da:0,dd:0,vi:0};
-  if(BICHOS[id].chefe)c.da=c.dd=c.vi=1;else for(let n=6;n<=lv;n+=2){const o=['da','dd','vi'].filter(k=>c[k]<TREINOS[k].max);c[o[rola(o.length)-1]]++}
+const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id,lv),da:0,dd:0,vi:0,nt:nt[rola(nt.length)-1],u:rola(2e9)};
+  if(BICHOS[id].chefe){c.da=3;c.dd=c.vi=1}else for(let n=6;n<=lv;n+=2){const o=['da','dd','vi'].filter(k=>c[k]<TREINOS[k].max);c[o[rola(o.length)-1]]++}
   c.hp=vidaMax(c);return c};
 const dadoDef=c=>[0,4,6,8][c.dd||0];
 const xpDe=(c,treinador)=>Math.round(c.lv*6*(BICHOS[c.id].chefe?3:treinador?1.5:1));
@@ -54,15 +54,18 @@ function decide(a,alvos,esperto=1){
   return l.sort((x,y)=>y.v-x.v)[0];
 }
 
-// Batalha de duplas: dois em campo de cada lado, o resto na reserva. Cada criatura tem a sua vez, na ordem da iniciativa.
-// op: {time, foes, selvagem, mochila, esperto, ui}. Devolve {fim:'venceu'|'perdeu'|'fugiu', pegos:[criaturas]}
+// op.tam: 1 contra criaturas (duelo), 2 contra treinadores (duplas). O resto do time fica na reserva. Cada criatura tem a sua vez, na ordem da iniciativa.
+// op: {time, foes, tam, laco(a,b), selvagem, mochila, esperto, ui}. Devolve {fim:'venceu'|'perdeu'|'fugiu', pegos:[criaturas]}
 async function batalha(op){
   const{time,foes,ui}=op,meus=time.map(c=>lutador(c,0)),deles=foes.map(c=>lutador(c,1));
-  const B={op,times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,2),deles.slice(0,2)],insp:[1,op.selvagem?0:1],rodada:0,parts:new Set(),pegos:[],ordem:[]};
+  const TAM=op.tam||1,B={op,juntos:new Map(),times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,TAM),deles.slice(0,TAM)],insp:[1,op.selvagem?0:1],rodada:0,parts:new Set(),pegos:[],ordem:[]};
   for(const l of B.campo[0])B.parts.add(l.c);
   B.vivos=s=>B.campo[s].filter(l=>l&&l.c.hp>0&&!l.pego);
   B.reserva=s=>B.times[s].filter(l=>l.c.hp>0&&!l.pego&&!B.campo[s].includes(l));
   B.par=l=>B.vivos(l.lado).find(p=>p!==l);
+  // afinidade = elementos + natureza + laço (rivais treinam juntos: laço 2)
+  B.afin=(a,b)=>{const e=comboDe(tipo(a),tipo(b)).af,n=afNatureza(a.c.nt,b.c.nt),l=a.lado?2:nivelLaco(op.laco?.(a.c,b.c)||0);return{e,n,l,t:e+n+l}};
+  const junta=(a,b,n)=>{if(a.lado)return;const k=[a.c.u,b.c.u].sort((x,y)=>x-y).join('-');B.juntos.set(k,(B.juntos.get(k)||0)+n)};
   B.podeCombo=l=>B.insp[l.lado]>=CUSTO_COMBO&&!!B.par(l)&&!B.par(l).agiu;
   const inspira=async(l,m)=>{if(l.lado&&op.selvagem)return;if(B.insp[l.lado]<MAX_INSP){B.insp[l.lado]++;await ui.insp(B,l.lado,m)}};
   const gasta=async(l,n)=>{B.insp[l.lado]-=n;await ui.insp(B,l.lado)};
@@ -78,7 +81,13 @@ async function batalha(op){
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
   async function usa(a,b,k,{insp,par}={}){
     const cb=par&&comboDe(tipo(a),tipo(par)),g=cb?{n:cb.n,t:tipo(a),d:[1,8],h:2}:GOLPES[k];
-    if(cb){await gasta(a,CUSTO_COMBO);par.agiu=true;await ui.combo(B,a,par,cb)}
+    let ql=2;
+    if(cb){await gasta(a,CUSTO_COMBO);par.agiu=true;await ui.combo(B,a,par,cb);
+      const af=B.afin(a,par),q=roll20(0);ql=qualidade(q.v,af.t);
+      await ui.rola(B,{papel:'syn',l:a,par,r:q,m:af.t,tot:q.v+af.t,ql,crit:ql===3});await ui.limpa(B);
+      await ui.diz(`${QUALIDADE[ql].n.replace('!','')}: ${QUALIDADE[ql].txt}.`,B);
+      junta(a,par,ql===3?2:ql===2?1:0);
+      if(ql===0)await poe(par,'exposto',2);if(ql===3)await inspira(a,'Sintonia perfeita')}
     else await ui.diz(g.d?`${nome(a)} usa ${g.n} em ${nome(b)}!`:`${nome(a)} usa ${g.n}!`,B);
     if(insp)await gasta(a,1);
     if(g.r)a.rec[k]=1;
@@ -104,19 +113,19 @@ async function batalha(op){
     else{
       const[n,f]=dados(a,g),qd=crit?n*2:n;
       let x=efic(g.t,tipo(b)),bruto=rolaN(qd,f)+danoFixo(a),txt=`${qd}d${f}+${danoFixo(a)}`;
-      if(cb){x=Math.max(x,efic(tipo(par),tipo(b)));bruto+=rolaN(1,8+2*(par.c.da||0))+danoFixo(par)+rolaN(...cb.d);txt=`dupla + ${cb.d.join('d')}`}
+      if(cb&&ql){x=Math.max(x,efic(tipo(par),tipo(b)));const[p,q]=cb.d,v=[0,0,1,2][ql];bruto+=rolaN(1,8+2*(par.c.da||0))+danoFixo(par)+rolaN(p*v,q);txt=v?`dupla + ${p*v}d${q}`:'dupla'}
       const dn=Math.max(1,Math.floor(bruto*x*passou));
       if(crit)await ui.critico?.(B,a,b,g);
-      await ui.efeito(B,a,b,g,crit||!!cb,par);
+      await ui.efeito(B,a,b,g,crit||!!(cb&&ql),ql?par:null);
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});
-      if(g.suga||cb?.suga)await cura(a,Math.ceil(dn/2));
+      if(g.suga||(cb?.suga&&ql>1))await cura(a,Math.ceil(dn/2));
       await furia(b);
     }
-    if(cb){
+    if(cb){if(ql>1){
       if(b.c.hp>0)for(const c of cb.alvo||[])await poe(b,c,c==='exposto'?2:3);
       if(cb.eu)for(const l of[a,par])await poe(l,cb.eu,cb.eu==='focado'?3:2);
       if(cb.cura)for(const l of[a,par])await cura(l,rolaN(...cb.cura)+l.c.lv);
-    }else if(g.c&&passou&&!ok&&b.c.hp>0&&!b.cond[g.c]){
+    }}else if(g.c&&passou&&!ok&&b.c.hp>0&&!b.cond[g.c]){
       const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a);
       if(t<cd){await poe(b,g.c,g.c==='exposto'?2:3);await ui.diz(`${nome(b)} ficou ${COND[g.c].n.toLowerCase()}: ${COND[g.c].txt}.`,B)}
     }
@@ -135,14 +144,14 @@ async function batalha(op){
     for(const s of[1,0])for(let i=0;i<2;i++)if(!B.campo[s][i]&&i<B.tam[s]){const r=B.reserva(s);if(r.length)await entra(s,i,s?r[0]:r.length===1?r[0]:r[await ui.reserva(B,r)])}
     return null;
   }
-  B.tam=[Math.min(2,meus.filter(l=>l.c.hp>0).length),B.campo[1].length];
+  B.tam=[Math.min(TAM,meus.filter(l=>l.c.hp>0).length),B.campo[1].length];
   await ui.comeca(B);
   for(const s of[0,1])for(const l of B.campo[s])l.ini=rola(20)+at(l.c)[2];
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
   ordena();await ui.inic(B);
   const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);f.plano=decide(f,al,op.esperto??1)}
     // dupla rival com inspiração prepara combo no primeiro a agir
-    const f=B.ordem.find(l=>l.lado);if(f&&B.podeCombo(f)&&Math.random()<.75){const p=B.par(f);f.plano={combo:p,alvo:f.plano.alvo};p.plano={junto:f,alvo:f.plano.alvo}}};
+    const f=B.ordem.find(l=>l.lado);if(f&&B.podeCombo(f)&&B.afin(f,B.par(f)).t>=2&&Math.random()<.75){const p=B.par(f);f.plano={combo:p,alvo:f.plano.alvo};p.plano={junto:f,alvo:f.plano.alvo}}};
   const acao=async l=>{
     const a=await ui.escolhe(B,l);
     if(a.t==='golpe')await usa(l,a.alvo,a.k,{insp:a.insp});
@@ -168,15 +177,13 @@ async function batalha(op){
   for(;;){
     B.rodada++;if(B.rodada>200)return fimDe('perdeu');
     for(const s of[0,1])for(const l of B.vivos(s))l.agiu=false;
-    ordena();planeja();
+    ordena();planeja();if(B.rodada===1&&B.vivos(0).length>1)junta(...B.vivos(0),1);
     for(const l of B.ordem){
       if(l.agiu||l.c.hp<=0||l.pego||!B.campo[l.lado].includes(l))continue;
       l.agiu=true;await ui.vez(B,l);
       if(l.lado)await vezDele(l);else if(await acao(l))return fimDe('fugiu');
       let fim=await quedas();if(fim)return fimDe(fim);
     }
-    // chefe age de novo no fim da rodada
-    for(const f of B.vivos(1))if(BICHOS[f.c.id].chefe){f.plano=decide(f,B.vivos(0),1);await ui.vez(B,f);await ui.diz(`${nome(f)} age de novo!`,B);await vezDele(f);const fim=await quedas();if(fim)return fimDe(fim)}
     for(const l of[...B.vivos(0),...B.vivos(1)]){
       if(l.cond.queimando){await fere(l,rola(4)+Math.floor(l.c.lv/3),{x:1,fogo:1});await furia(l)}
       for(const k in l.rec)if(rola(6)>=5){delete l.rec[k];if(!l.lado&&l.c.hp>0)await ui.diz(`${BICHOS[l.c.id].n}: ${GOLPES[k].n} recarregou!`,B)}

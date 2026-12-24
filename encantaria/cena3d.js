@@ -137,6 +137,8 @@ const tocaChao=e=>raioDe(e,MU.cam).ray.intersectPlane(PLANO,PV)?[Math.floor(PV.x
 /* ---------- arena de batalha ---------- */
 const LU={cenas:{},atores:new Map(),treme:0,cam:new T3.PerspectiveCamera(36,1,.5,70)};
 // lugar de cada um: lado 0 é você (perto), lado 1 é o adversário (longe)
+// num duelo, os dois ficam mais perto da câmera e em diagonal
+const DUELO=[[-.78,1.75],[.85,-1.5]];
 const LUGAR=[[[-1.12,2.55],[1.12,1.75]],[[-1.35,-1.75],[1.35,-2.45]]];
 function cenaLuta(b){
   if(LU.cenas[b])return LU.cenas[b];const c=new T3.Scene(),nt=b==='noite',por=b==='capa',r=rng(41);
@@ -157,7 +159,7 @@ function cenaLuta(b){
   const onda=new T3.Mesh(new T3.RingGeometry(.78,1,40),new T3.MeshBasicMaterial({color:'#fff3b8',transparent:true,opacity:0,side:T3.DoubleSide,depthWrite:false}));onda.rotation.x=-Math.PI/2;onda.visible=false;c.add(onda);
   return LU.cenas[b]={c,p:nuvemP(c),anel,se,onda}}
 function limpaAtores(){for(const a of LU.atores.values()){a.g.parent?.remove(a.g);a.m.material.dispose()}LU.atores.clear();LU.vez=LU.alvo=LU.foco=null;pts.length=0}
-function poeAtor(ch,id,lado,i,esc=1){tiraAtor(ch);const g=new T3.Group(),m=bicho3d(id,!lado);g.add(m);const[x,z]=LUGAR[lado][i];const a={g,m,id,lado,i,x,z,dx:0,dy:0,dz:0,esc:1,base:(lado?1.02:.88)*esc,flash:0,t:Math.random()*9};
+function poeAtor(ch,id,lado,i,esc=1){tiraAtor(ch);const g=new T3.Group(),m=bicho3d(id,!lado);g.add(m);const[x,z]=LU.duelo?DUELO[lado]:LUGAR[lado][i];const a={g,m,id,lado,i,x,z,dx:0,dy:0,dz:0,esc:1,base:(lado?1.02:.88)*esc,flash:0,t:Math.random()*9};
   geoBicho(id,!lado).computeBoundingBox();a.alt=geoBicho(id,!lado).boundingBox.max.y*a.base;m.rotation.y=lado?.42:.5;LU.atores.set(ch,a);cenaLuta(LU.b).c.add(g);return a}
 function tiraAtor(ch){const a=LU.atores.get(ch);if(a){a.g.parent?.remove(a.g);a.m.material.dispose();LU.atores.delete(ch)}}
 const branco=new T3.Color('#ffffff'),preto=new T3.Color('#000000');
@@ -168,7 +170,7 @@ function luta(t,dt){
   const al=LU.atores.get(LU.alvo);C.se.visible=!!al;if(al){C.se.position.set(al.x,al.alt+.38+Math.sin(t/200)*.08,al.z);C.se.rotation.y=t/400}
   andaP(C.p,dt);const r=W/H,cam=LU.cam;cam.aspect=r;
   if(LU.b==='capa'){const s=calmo?0:Math.sin(t/4200)*.5;cam.fov=44;cam.position.set(s,2.6,11.4);cam.lookAt(0,1.9,0)}
-  else{const d=Math.max(1,.86/r);cam.fov=36;cam.position.set(calmo?.3:.3+Math.sin(t/5200)*.18,5.1*d,9.7*d);cam.lookAt(0,.62,-.25)}
+  else{const d=Math.max(1,.86/r)*(LU.duelo?.84:1);cam.fov=36;cam.position.set(calmo?.3:.3+Math.sin(t/5200)*.18,5.1*d,9.7*d);cam.lookAt(0,.62,-.25)}
   // foco: a câmera mergulha em quem importa (golpe crítico)
   const fo=LU.foco;if(fo&&fo.k>0&&!calmo){const k=fo.k*fo.k*(3-2*fo.k);cam.position.lerp(PV.set(fo.x*.55,1.9,fo.z+5),k);cam.lookAt(fo.x*k+0*(1-k),.62+(.95-.62)*k,-.25+(fo.z+.25)*k)}
   if(LU.treme>0&&!calmo){cam.position.x+=(Math.random()-.5)*LU.treme*.06;cam.position.y+=(Math.random()-.5)*LU.treme*.06}

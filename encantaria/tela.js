@@ -31,7 +31,7 @@ function ficha1(B,l,al){
   if(pl){const quem=pl.alvo&&!pl.alvo.lado?BICHOS[pl.alvo.c.id].n:'';
     it=pl.junto?'Vai no combo':pl.combo?`<b>Combo!</b> em ${quem}`:GOLPES[pl.k].d?`<b>${GOLPES[pl.k].n}</b> em ${quem}`:`<b>${GOLPES[pl.k].n}</b>`}
   return `<button class="hud${B.vez===l?' vez':''}${al===l?' al':''}" data-f="${B.campo[l.lado].indexOf(l)}" ${l.lado?'':'tabindex="-1"'}><span class="l"><b>${b.n}</b><span>nv ${l.c.lv}</span></span><span class="vida"><i class="${p<.25?'p':p<.5?'m':''}" style="width:${p*100}%"></i></span><span class="l"><span>${l.c.hp}/${mx}</span>${tag(b.t)}</span>${Object.keys(l.cond).length?`<span class="tags">${Object.keys(l.cond).map(k=>`<span class="tg" style="background:${COND[k].c}">${COND[k].n}</span>`).join('')}</span>`:''}${it?`<span class="it">${it}</span>`:''}</button>`}
-function fichas(B,al=B.mira){for(const[s,q]of[[1,'#hudF'],[0,'#hudM']]){const h=$(q);h.hidden=false;h.innerHTML=B.campo[s].slice(0,B.tam[s]).map(l=>ficha1(B,l,al)).join('')}
+function fichas(B,al=B.mira){for(const[s,q]of[[1,'#hudF'],[0,'#hudM']]){const h=$(q);h.hidden=false;h.classList.toggle('um',(B.op.tam||1)===1);h.innerHTML=B.campo[s].slice(0,B.tam[s]).map(l=>ficha1(B,l,al)).join('')}
   $('#hudF').querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>B.miraEm?.(B.campo[1][+e.dataset.f]))}
 const chv=l=>l.uid;
 let NUID=0;
@@ -43,24 +43,24 @@ const ico=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`
 const num20=(n,y)=>`<text x="50" y="${y}" font-size="38" text-anchor="middle" fill="#fff" stroke="#1b1026" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${n}</text>`;
 const dAtq=(n,c='#d8332a')=>`<svg class="dg" viewBox="0 0 100 100"><path d="M50 3 92 27v46L50 97 8 73V27z" fill="${c}" stroke="#1b1026" stroke-width="5" stroke-linejoin="round"/><path d="M50 22 80 72H20z" fill="#ffffff30"/><path d="M50 3v19M92 27 50 22 8 27M92 27 80 72l12 1M8 27l12 45-12 1M20 72l30 25 30-25z" fill="none" stroke="#1b1026" stroke-width="2.500"/>${num20(n,65)}</svg>`;
 const dDef=n=>`<svg class="dg" viewBox="0 0 100 100"><path d="M50 3 91 17v31c0 26-17 40-41 49C26 88 9 74 9 48V17z" fill="#2469c9" stroke="#1b1026" stroke-width="5" stroke-linejoin="round"/><path d="M50 13 81 24v25c0 19-12 30-31 38z" fill="#ffffff26"/><path d="M50 13 81 24v25c0 19-12 30-31 38-19-8-31-19-31-38V24z" fill="none" stroke="#bfe0ff" stroke-width="3"/>${num20(n,62)}</svg>`;
-const PAPEL={atq:{n:'Ataque',i:ESPADA,d:dAtq},def:{n:'Defesa',i:ESCUDO,d:dDef},enc:{n:'Encanto',i:NOTA,d:n=>dAtq(n,'#7a4fc0')},fuga:{n:'Fuga',i:'',d:n=>dAtq(n,'#6a7484')}};
+const PAPEL={atq:{n:'Ataque',i:ESPADA,d:dAtq},def:{n:'Defesa',i:ESCUDO,d:dDef},enc:{n:'Encanto',i:NOTA,d:n=>dAtq(n,'#7a4fc0')},syn:{n:'Sintonia',i:NOTA,d:n=>dAtq(n,'#c98a12')},fuga:{n:'Fuga',i:'',d:n=>dAtq(n,'#6a7484')}};
 function dadoDe(l,papel){
   // no espaço livre entre as duas criaturas, com uma seta apontando para quem rolou
   const e=document.createElement('div'),q=naTela(chv(l),.5),esq=q.x<50,f=58/W*100,vao=100/W*100*.84;e.className=`dd p-${papel} ${esq?'pe':'pd'}`;
-  e.style.left=Math.max(f+2,Math.min(98-f,q.x+(esq?vao:-vao)))+'%';e.style.top=(l.lado?37.5:70)+'%';e.style.setProperty('--z',Math.max(.62,Math.min(1,H/500)));$('#dados').append(e);return e}
+  e.style.left=Math.max(f+2,Math.min(98-f,q.x+(esq?vao:-vao)))+'%';e.style.top=(l.lado?37.5:70)+'%';if(papel==='syn'){e.className='dd p-syn';e.style.left='50%'}e.style.setProperty('--z',Math.max(.62,Math.min(1,H/500)));$('#dados').append(e);return e}
 const DADO={};
 
 /* ---------- animações pedidas pelas regras ---------- */
 const ator=l=>LU.atores.get(chv(l))||{};
 const dirX=l=>l.lado?-1:1;
 const TELA={
-  async comeca(B){FALAS.length=0;troca('luta');$('#capa').hidden=true;limpaAtores();B.mira=null;LU.b=B.op.bioma||'mata';
+  async comeca(B){FALAS.length=0;troca('luta');$('#capa').hidden=true;limpaAtores();B.mira=null;LU.b=B.op.bioma||'mata';LU.duelo=(B.op.tam||1)===1;
     for(const s of[0,1])for(const l of B.times[s])l.uid=++NUID;
     for(const s of[0,1])B.campo[s].forEach((l,i)=>this._poe(B,l,i));
     for(const l of[...B.campo[0],...B.campo[1]])ator(l).dx=dirX(l)*-7;
     const n=B.campo[1].map(l=>BICHOS[l.c.id].n).join(' e ');conta(B.op.selvagem?`${n} ${B.campo[1].length>1?'apareceram':'apareceu'}!`:B.op.nome?`${B.op.nome} chama ${n}!`:`${n} apareceu!`);
     await anima(700,k=>{const e=(1-k)**3;for(const l of[...B.campo[0],...B.campo[1]])ator(l).dx=dirX(l)*-7*e});fichas(B);await pausa(500)},
-  _poe(B,l,i){const ch=BICHOS[l.c.id].chefe,a=poeAtor(chv(l),l.c.id,l.lado,i,ch?1.5:1);if(ch){a.x=.85;a.z=-2.1}else if(B.tam[l.lado]===1)a.x*=.35;return a},
+  _poe(B,l,i){const ch=BICHOS[l.c.id].chefe,a=poeAtor(chv(l),l.c.id,l.lado,i,ch?1.5:1);if(ch)a.z=-2;return a},
   async inic(B){await this.diz(`Iniciativa: ${B.ordem.map(l=>`${BICHOS[l.c.id].n} ${l.ini}`).join(', ')}.`,B)},
   async vez(B,l){B.vez=l;LU.vez=chv(l);fichas(B)},
   async diz(t){conta(t);await pausa(Math.max(700,t.length*22))},
@@ -68,11 +68,12 @@ const TELA={
   async limpa(){for(const k in DADO){DADO[k]?.remove();delete DADO[k]}},
   async rola(B,o){
     const P=PAPEL[o.papel],e=DADO[o.papel]=dadoDe(o.l,o.papel),dois=o.r.s!==0,nm=o.papel==='def'?(o.modo==='esq'?'Esquiva':'Bloqueio'):P.n;
-    const cab=`<div class="ch">${ico(P.i)}${nm}: ${BICHOS[o.l.c.id].n}</div>`,vt=o.r.s>0?'vantagem':o.r.s<0?'desvantagem':'';e.classList.add('gira');
+    const cab=`<div class="ch">${ico(P.i)}${nm}${o.papel==='syn'?' da dupla':`: ${BICHOS[o.l.c.id].n}`}</div>`,vt=o.r.s>0?'vantagem':o.r.s<0?'desvantagem':'';e.classList.add('gira');
     const n=calmo?1:8;for(let i=0;i<n;i++){e.innerHTML=cab+`<div class="ds">${P.d(rola(20))}${dois?P.d(rola(20)):''}</div>`;som('dado');await espera(34+i*8)}
     e.classList.remove('gira');som('cai');const u=o.r.a===o.r.v,ds=dois?`<span class="${u?'':'des'}">${P.d(o.r.a)}</span><span class="${u?'des':''}">${P.d(o.r.b)}</span>`:P.d(o.r.a);
     const ct=`${o.r.v} ${sinal(o.m)}${o.ex?` + ${o.ex}`:''} = <b>${o.tot}</b>`;let v='',c='';
     if(o.papel==='atq'){v=o.crit?'Crítico!':o.falha?'Tropeçou!':'';c=o.crit?'c':'n'}
+    else if(o.papel==='syn'){v=QUALIDADE[o.ql].n;c=['n','n','s','c'][o.ql]}
     else{v=o.crit?'20 natural!':o.papel==='def'?o.modo==='esq'?(o.ok?'Esquivou!':'Não esquivou'):o.ok?'Bloqueou!':'Bloqueio parcial':o.papel==='enc'?(o.ok?'Encantou!':`Precisava de ${o.alvo}`):o.ok?'Escapou!':`Precisava de ${o.alvo}`;c=o.crit?'c':o.ok?'s':'n';if(DADO.atq)(o.ok?DADO.atq:e).classList.add('perde')}
     e.innerHTML=cab+`<div class="ds">${ds}</div><div class="ct">${ct}${vt?` <small>${vt}</small>`:''}</div>${v?`<div class="rs ${c}">${v}</div>`:''}`;
     if(o.crit){som('critico');navigator.vibrate?.(60)}else som(c==='n'?'ruim':'bom');
@@ -121,10 +122,10 @@ const TELA={
       B.miraEm=f=>{if(!f||f.c.hp<=0)return;B.mira=f;som('toque');mira();tela()};
       const vai=x=>{som('toque');ok(x)};
       const principal=()=>{tela=principal;const f=B.mira,p=B.par(l),cb=p&&comboDe(tipo(l),tipo(p)),rs=B.reserva(0);mira();
-        const pode=B.podeCombo(l),cx=p?Math.max(efic(tipo(l),tipo(f)),efic(tipo(p),tipo(f))):1;
+        const pode=B.podeCombo(l),af=p?B.afin(l,p):null,ch=af&&chancesCombo(af.t),cx=p?Math.max(efic(tipo(l),tipo(f)),efic(tipo(p),tipo(f))):1;
         cmd.innerHTML=pips(B.insp[0],btIns(B.insp[0],ins))+`<div class="gp">${l.c.g.map(k=>{const g=GOLPES[k],x=g.d?efic(g.t,tipo(f)):1;let t=g.txt;if(g.d){const[n,q]=dados(l,g);t=`${n}d${q}+${danoFixo(l)}${g.h?` (acerto ${g.h>0?'+':'−'}${Math.abs(g.h)})`:''} ${x>1?'<em>Forte!</em>':x<1?'fraco':''}${g.c?'<br>'+COND[g.c].n:g.suga?'<br>Suga vida':''}${g.r&&!g.c&&!g.suga?'<br>Recarrega':''}`}
           return `<button data-k="${k}" style="background:${TIPOS[g.t].c}" ${l.rec[k]?'disabled':''}><b>${g.n}</b>${l.rec[k]?'Recarregando (5 ou 6 no d6)':t}</button>`}).join('')}</div>
-        <button class="cb" data-a="combo" ${pode?'':'disabled'}>${cb?`<b>${cb.n}</b> ${pode?`com ${BICHOS[p.c.id].n}, +${cb.d.join('d')}${cx>1?', forte!':''}`:p.agiu?'o parceiro já agiu':'precisa de 2 de Inspiração'}`:'Combo: precisa de um parceiro em campo'}</button>
+        ${B.op.tam===2?`<button class="cb" data-a="combo" ${pode?'':'disabled'}>${cb?`<b>${cb.n}</b> +${cb.d.join('d')}${cx>1?', forte!':''}, ${dicaAf(af.t)}<br>${pode?`Afinidade ${maisMenos(af.t)}: desanda ${ch[0]}%, perfeito ${ch[3]}%`:`Afinidade ${maisMenos(af.t)}. ${p.agiu?'O parceiro já agiu':'Precisa de 2 de Inspiração'}`}`:'Combo: precisa de um parceiro em campo'}</button>`:''}
         <div class="ac"><button data-a="troca" ${rs.length?'':'disabled'}>Trocar</button><button data-a="item">Mochila</button><button data-a="enc" ${B.op.selvagem&&!B.op.treino?'':'disabled'}>Encantar</button><button data-a="fuga" ${B.op.selvagem||B.op.treino?'':'disabled'}>Fugir</button></div>`;
         $('#iv').onclick=()=>{ins=!ins;som('toque');principal()};
         cmd.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>vai({t:'golpe',k:e.dataset.k,alvo:B.mira,insp:ins&&!!GOLPES[e.dataset.k].d}));
@@ -138,6 +139,8 @@ const TELA={
     B.miraEm=null;LU.alvo=null;mostraFalas();return r},
   reserva(B,rs){return new Promise(r=>{cmd.innerHTML=`<div class="tit"><b>Quem entra agora?</b></div><div class="op">${rs.map(linhaL).join('')}</div>`;cmd.querySelectorAll('.op button').forEach(e=>e.onclick=()=>{som('toque');r(+e.dataset.v)})})}
 };
+const maisMenos=n=>n<0?`−${-n}`:`+${n}`;
+const dicaAf=t=>t>=3?'combinam bem':t>=1?'arriscado':'não combinam';
 const linhaL=(l,i)=>`<button data-v="${i}"><img src="${sprite(l.c.id).url}" alt=""><span><b>${BICHOS[l.c.id].n}</b>nv ${l.c.lv}, ${l.c.hp}/${vidaMax(l.c)} de vida ${tag(tipo(l))}</span></button>`;
 let BAT=null;
 cv.addEventListener('pointerdown',e=>{if(modo!=='luta')return;pulaFala?.();if(!BAT?.miraEm)return;const k=atorEm(e),l=k&&BAT.campo[1].find(f=>f&&chv(f)===k);if(l)BAT.miraEm(l)});

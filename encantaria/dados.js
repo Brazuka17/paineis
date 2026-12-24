@@ -81,24 +81,45 @@ const BICHOS={
 };
 // Combos: dois monstros do time fundem os elementos. d: dados extras; alvo: condições no inimigo; eu: condição em quem usa; cura: dados de cura para a dupla
 const COMBOS={
-  'fogo+vento':{n:'Tempestade de Brasa',d:[2,8],alvo:['queimando'],txt:'O vento espalha o fogo'},
-  'agua+fogo':{n:'Cortina de Vapor',d:[1,8],alvo:['exposto'],eu:'casca',txt:'O vapor esconde a dupla'},
-  'fogo+mata':{n:'Mata em Chamas',d:[3,6],alvo:['queimando'],txt:'A folha seca alimenta a chama'},
-  'fogo+terra':{n:'Rio de Lava',d:[2,6],alvo:['queimando','enredado'],txt:'A terra derrete e prende'},
-  'assombro+fogo':{n:'Fogo-Fátuo',d:[2,6],alvo:['queimando','exposto'],txt:'Chamas azuis que confundem'},
-  'agua+mata':{n:'Cheia do Igapó',d:[1,8],cura:[2,8],txt:'A água nutre: fere e cura a dupla'},
-  'agua+terra':{n:'Atoleiro',d:[2,6],alvo:['enredado','exposto'],txt:'O chão vira lama'},
-  'agua+vento':{n:'Temporal',d:[3,8],txt:'Chuva e ventania, dano puro'},
-  'agua+assombro':{n:'Neblina do Rio',d:[1,8],alvo:['enredado'],eu:'focado',txt:'Ninguém vê de onde vem o golpe'},
-  'mata+terra':{n:'Raiz Funda',d:[1,8],cura:[1,8],eu:'casca',txt:'Firma a dupla no chão'},
-  'mata+vento':{n:'Nuvem de Pólen',d:[2,6],alvo:['enredado','exposto'],txt:'O pólen gruda e atordoa'},
-  'assombro+mata':{n:'Mata Escura',d:[2,8],suga:1,txt:'As sombras sugam a vida'},
-  'terra+vento':{n:'Redemoinho de Areia',d:[2,8],alvo:['exposto'],txt:'Areia nos olhos'},
-  'assombro+terra':{n:'Cova Aberta',d:[2,8],alvo:['enredado'],txt:'O chão se abre e segura'},
-  'assombro+vento':{n:'Assovio da Meia-Noite',d:[2,8],alvo:['exposto'],txt:'Um assovio que gela a espinha'}
+  'fogo+vento':{af:3,n:'Tempestade de Brasa',d:[2,8],alvo:['queimando'],txt:'O vento espalha o fogo'},
+  'agua+fogo':{af:-3,n:'Cortina de Vapor',d:[1,8],alvo:['exposto'],eu:'casca',txt:'O vapor esconde a dupla'},
+  'fogo+mata':{af:-2,n:'Mata em Chamas',d:[3,6],alvo:['queimando'],txt:'A folha seca alimenta a chama'},
+  'fogo+terra':{af:1,n:'Rio de Lava',d:[2,6],alvo:['queimando','enredado'],txt:'A terra derrete e prende'},
+  'assombro+fogo':{af:0,n:'Fogo-Fátuo',d:[2,6],alvo:['queimando','exposto'],txt:'Chamas azuis que confundem'},
+  'agua+mata':{af:3,n:'Cheia do Igapó',d:[1,8],cura:[2,8],txt:'A água nutre: fere e cura a dupla'},
+  'agua+terra':{af:-1,n:'Atoleiro',d:[2,6],alvo:['enredado','exposto'],txt:'O chão vira lama'},
+  'agua+vento':{af:2,n:'Temporal',d:[3,8],txt:'Chuva e ventania, dano puro'},
+  'agua+assombro':{af:1,n:'Neblina do Rio',d:[1,8],alvo:['enredado'],eu:'focado',txt:'Ninguém vê de onde vem o golpe'},
+  'mata+terra':{af:3,n:'Raiz Funda',d:[1,8],cura:[1,8],eu:'casca',txt:'Firma a dupla no chão'},
+  'mata+vento':{af:0,n:'Nuvem de Pólen',d:[2,6],alvo:['enredado','exposto'],txt:'O pólen gruda e atordoa'},
+  'assombro+mata':{af:1,n:'Mata Escura',d:[2,8],suga:1,txt:'As sombras sugam a vida'},
+  'terra+vento':{af:-1,n:'Redemoinho de Areia',d:[2,8],alvo:['exposto'],txt:'Areia nos olhos'},
+  'assombro+terra':{af:0,n:'Cova Aberta',d:[2,8],alvo:['enredado'],txt:'O chão se abre e segura'},
+  'assombro+vento':{af:2,n:'Assovio da Meia-Noite',d:[2,8],alvo:['exposto'],txt:'Um assovio que gela a espinha'}
 };
-const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
+const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 for(const k in BICHOS)if(!BICHOS[k].chefe)BICHOS[k].g.push([13,FINAL[BICHOS[k].t]]);
+// Natureza: o jeito de cada criatura. Vale na afinidade da dupla, junto com os elementos (af acima) e o laço.
+const NATUREZAS={
+  valente:{n:'Valente',gosta:'brincalhona',evita:'arisca'},
+  brincalhona:{n:'Brincalhona',gosta:'valente',evita:'serena'},
+  serena:{n:'Serena',gosta:'protetora',evita:'brincalhona'},
+  protetora:{n:'Protetora',gosta:'arisca',evita:'valente'},
+  arisca:{n:'Arisca',gosta:'serena',evita:'protetora'}
+};
+const afNatureza=(a,b)=>a===b?1:[[a,b],[b,a]].reduce((s,[x,y])=>s+(NATUREZAS[x].gosta===y?1:0)-(NATUREZAS[x].evita===y?1:0),0);
+// pontos de laço para cada nível, de 0 a 5
+const LACOS=[2,5,9,14,20];
+const nivelLaco=p=>LACOS.filter(n=>p>=n).length;
+// Dado de sintonia: d20 + afinidade decide a qualidade do combo
+const QUALIDADE=[
+  {n:'Desandou',txt:'só o golpe de quem puxou, e o parceiro fica exposto'},
+  {n:'Combo simples',txt:'os dois batem, sem o bônus'},
+  {n:'Combo bom',txt:'bônus e efeitos completos'},
+  {n:'Combo perfeito!',txt:'bônus em dobro e 1 de Inspiração de volta'}
+];
+const qualidade=(v,af)=>v===1?0:v===20?3:v+af<=5?0:v+af<=11?1:v+af<=18?2:3;
+const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af)]+=5;return c};
 const ITENS={
   garapa:{n:'Garapa',txt:'Cura 2d8 + 5 de vida',p:20},
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
