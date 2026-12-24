@@ -17,3 +17,7 @@ https://brazuka17.github.io/paineis/.
 - `core.js` — login, leitura do Sheets, formatos e gráficos. `modules/*.js` — cada painel.
 - `config.js` — Client ID OAuth (público) e IDs das planilhas.
 - `sw.js` — cache só dos arquivos do app; nunca dos dados.
+
+## Encantaria (jogo)
+`encantaria/` é um jogo à parte, com manifesto, ícone e service worker próprios (cache `encantaria-*`). Não usa login, planilhas nem os arquivos dos painéis.
+Balanceamento em `encantaria/dados.js`; regras de batalha em `encantaria/batalha.js`. A cada mudança, suba a `VERSION` em `encantaria/sw.js`.

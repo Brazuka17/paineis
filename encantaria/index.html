@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14283a">
+<title>Encantaria</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/encantaria-192.png">
+<link rel="apple-touch-icon" href="icons/encantaria-apple-180.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app">
+  <main id="palco">
+    <canvas id="cv" aria-label="Cena do jogo"></canvas>
+    <div id="hudF" class="hud" hidden></div>
+    <div id="hudM" class="hud" hidden></div>
+    <div id="intento" hidden></div>
+    <div id="faixa" hidden></div>
+    <div id="dado" hidden></div>
+    <div id="lugar" hidden></div>
+    <button id="caixa" hidden aria-live="polite"></button>
+  </main>
+  <section id="painel">
+    <div id="pad">
+      <div id="cruz" aria-label="Direcional">
+        <button data-d="0,-1" class="c" aria-label="Cima"></button><button data-d="-1,0" class="e" aria-label="Esquerda"></button><button data-d="1,0" class="d" aria-label="Direita"></button><button data-d="0,1" class="b" aria-label="Baixo"></button>
+      </div>
+      <div id="acoes"><button id="bA">Falar</button><button id="bM">Menu</button></div>
+    </div>
+    <div id="cmd" hidden></div>
+  </section>
+  <div id="capa">
+    <div id="capaTxt"><h1>Encantaria</h1><p>Encante criaturas das matas do Brasil e lute com dados de 20 lados.</p>
+    <div id="capaBt"></div></div>
+  </div>
+  <div id="folha" hidden role="dialog" aria-modal="true"></div>
+</div>
+<script src="sprites.js"></script>
+<script src="dados.js"></script>
+<script src="batalha.js"></script>
+<script src="som.js"></script>
+<script src="tela.js"></script>
+<script src="mundo.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

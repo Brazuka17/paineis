@@ -1,0 +1,27 @@
+// Sons e música feitos na hora, sem arquivos. Baião simples: zabumba, triângulo e uma sanfoninha quadrada.
+let AC=null,mudo=false,semMusica=false,faixa=null,passo=0,prox=0;
+function liga(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{}if(AC?.state==='suspended')AC.resume()}
+function nota(f,t,dur,tipo='square',vol=.05,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+let ruidoBuf;
+function ruido(t,dur,vol=.05,fq=2000,tipo='bandpass'){if(!AC)return;if(!ruidoBuf){ruidoBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=ruidoBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=ruidoBuf;f.type=tipo;f.frequency.value=fq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+dur)}
+const SONS={
+  toque:t=>nota(620,t,.05,'square',.03),dado:t=>ruido(t,.03,.12,2600+Math.random()*1600),cai:t=>{ruido(t,.08,.16,900);nota(180,t,.08,'triangle',.12,90)},
+  bom:t=>{nota(660,t,.09);nota(880,t+.08,.14)},ruim:t=>nota(220,t,.22,'square',.05,110),critico:t=>[523,659,784,1047].forEach((f,i)=>nota(f,t+i*.06,.16,'square',.06)),
+  golpe:t=>{ruido(t,.16,.2,700);nota(150,t,.15,'square',.08,50)},forte:t=>{ruido(t,.3,.28,500);nota(110,t,.3,'sawtooth',.1,35)},erra:t=>ruido(t,.18,.08,3500),
+  cura:t=>[523,659,880].forEach((f,i)=>nota(f,t+i*.08,.18,'triangle',.09)),combo:t=>{[262,330,392,523,659,784].forEach((f,i)=>nota(f,t+i*.045,.2,'sawtooth',.045));ruido(t+.25,.4,.15,1200)},
+  nivel:t=>[523,523,659,784,1047].forEach((f,i)=>nota(f,t+[0,.1,.2,.3,.42][i],.2,'square',.055)),flauta:t=>[587,740,880,740,988].forEach((f,i)=>nota(f,t+i*.13,.17,'sine',.12)),cai2:t=>nota(400,t,.5,'square',.06,60),passo:t=>ruido(t,.03,.018,900)
+};
+const som=n=>{if(mudo||!AC)return;SONS[n](AC.currentTime+.005)};
+const MUS={
+  mundo:{bpm:98,mel:[69,0,73,76,0,74,73,0,71,0,74,78,0,76,74,0,73,0,76,81,0,79,76,0,74,73,71,0,69,0,0,0],bx:[45,40,50,45]},
+  luta:{bpm:132,mel:[64,0,64,67,0,69,70,0,69,67,0,64,0,62,64,0,64,0,67,71,0,70,69,0,67,0,66,67,0,64,0,0],bx:[40,43,45,38]},
+  chefe:{bpm:146,mel:[52,0,53,52,0,59,58,0,57,0,53,52,0,50,52,0,64,63,0,59,0,58,57,0,53,0,52,0,51,52,0,0],bx:[28,29,33,27]}
+};
+const hz=m=>440*2**((m-69)/12);
+function musica(n){if(faixa===n)return;faixa=n;passo=0;prox=0}
+setInterval(()=>{if(!AC||mudo||semMusica||!faixa||document.hidden)return;const M=MUS[faixa],dt=60/M.bpm/4;if(prox<AC.currentTime)prox=AC.currentTime+.05;
+  while(prox<AC.currentTime+.25){const i=passo%32,p=i%8,r=M.bx[(passo>>4)%M.bx.length],n=M.mel[i];
+    if(p===0||p===3)nota(hz(r+12),prox,.16,'triangle',.11,hz(r));if(p===6)ruido(prox,.05,.04,1500);ruido(prox,.025,i%2?.008:.016,8000,'highpass');
+    if(n&&(passo>>5)%4!==3)nota(hz(n),prox,dt*1.7,'square',.017);prox+=dt;passo++}},90);
+document.addEventListener('pointerdown',liga,true);document.addEventListener('keydown',liga,true);
