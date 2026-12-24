@@ -9,6 +9,8 @@ const SONS={
   toque:t=>nota(620,t,.05,'square',.03),dado:t=>ruido(t,.03,.12,2600+Math.random()*1600),cai:t=>{ruido(t,.08,.16,900);nota(180,t,.08,'triangle',.12,90)},
   bom:t=>{nota(660,t,.09);nota(880,t+.08,.14)},ruim:t=>nota(220,t,.22,'square',.05,110),critico:t=>[523,659,784,1047].forEach((f,i)=>nota(f,t+i*.06,.16,'square',.06)),
   golpe:t=>{ruido(t,.16,.2,700);nota(150,t,.15,'square',.08,50)},forte:t=>{ruido(t,.3,.28,500);nota(110,t,.3,'sawtooth',.1,35)},erra:t=>ruido(t,.18,.08,3500),
+  carga:t=>{nota(90,t,.55,'sawtooth',.07,760);ruido(t,.5,.07,2600)},
+  estouro:t=>{ruido(t,.6,.4,320);nota(160,t,.55,'sawtooth',.14,28);nota(1200,t,.12,'square',.07,300);[784,988,1319].forEach((f,i)=>nota(f,t+.12+i*.06,.25,'square',.05))},
   cura:t=>[523,659,880].forEach((f,i)=>nota(f,t+i*.08,.18,'triangle',.09)),combo:t=>{[262,330,392,523,659,784].forEach((f,i)=>nota(f,t+i*.045,.2,'sawtooth',.045));ruido(t+.25,.4,.15,1200)},
   nivel:t=>[523,523,659,784,1047].forEach((f,i)=>nota(f,t+[0,.1,.2,.3,.42][i],.2,'square',.055)),flauta:t=>[587,740,880,740,988].forEach((f,i)=>nota(f,t+i*.13,.17,'sine',.12)),cai2:t=>nota(400,t,.5,'square',.06,60),passo:t=>ruido(t,.03,.018,900)
 };

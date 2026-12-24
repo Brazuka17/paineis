@@ -44,6 +44,15 @@ h1,h2,h3,p{margin:0}
 #faixa{position:absolute;left:0;right:0;top:34%;padding:12px;text-align:center;background:var(--urucum);border-block:4px solid var(--ipe);z-index:6;animation:entra .25s}
 #faixa b{display:block;font-size:28px;line-height:1.1}
 @keyframes entra{from{transform:translateX(-100%)}}
+#clarao{position:absolute;inset:0;background:#fff8dc;opacity:0;pointer-events:none;z-index:4}
+#corte{position:absolute;inset:0;z-index:7;overflow:hidden;background:#0d1b28a8;display:grid;align-items:center;pointer-events:none}
+#corte .fx{position:relative;height:190px;margin:0 -10%;transform:skewY(-7deg);background:repeating-linear-gradient(97deg,#ffffff2e 0 5px,transparent 5px 23px,#0000002b 23px 29px,transparent 29px 52px),var(--c);background-size:260px 100%;border-block:7px solid var(--ipe);box-shadow:0 0 0 6px #1b1026;overflow:hidden;animation:corteE .22s cubic-bezier(.2,.9,.3,1),risco .35s linear infinite}
+#corte img{position:absolute;left:5%;top:-34px;width:280px;height:280px;image-rendering:pixelated;transform:skewY(7deg) scaleX(-1);filter:drop-shadow(9px 9px 0 #1b1026a0);animation:rosto .95s ease-out}
+#corte .tx{position:absolute;right:13%;top:50%;transform:translateY(-50%);text-align:right;color:#fff;line-height:.95;animation:texto .3s .12s backwards cubic-bezier(.2,1.6,.4,1)}
+#corte b{display:block;font:400 54px/.95 Jogo;color:var(--ipe);-webkit-text-stroke:8px #1b1026;paint-order:stroke fill}#corte span{font-size:25px;-webkit-text-stroke:6px #1b1026;paint-order:stroke fill}
+#corte.rival .fx{border-color:#ff5a3c;animation-name:corteD,risco;transform:skewY(7deg)}#corte.rival img{left:auto;right:5%;transform:skewY(-7deg);animation-name:rostoD}#corte.rival .tx{right:auto;left:13%;text-align:left}#corte.rival b{color:#ff8a6a}
+@keyframes corteE{from{transform:skewY(-7deg) translateX(-110%)}}@keyframes corteD{from{transform:skewY(7deg) translateX(110%)}}@keyframes risco{to{background-position:260px 0}}
+@keyframes rosto{from{transform:skewY(7deg) translateX(-70px) scaleX(-1)}}@keyframes rostoD{from{transform:skewY(-7deg) translateX(70px)}}@keyframes texto{from{opacity:0;transform:translateY(-50%) scale(1.9)}}
 #dados{position:absolute;inset:0;z-index:5;pointer-events:none}
 .dd{position:absolute;transform:translate(-50%,-50%) scale(var(--z,1));width:150px;display:grid;justify-items:center;text-align:center;line-height:1.05;transition:opacity .2s;filter:drop-shadow(0 3px 0 #1b102680)}
 .dd .ch{white-space:nowrap;display:flex;align-items:center;gap:4px;padding:2px 9px;border-radius:6px;border:2px solid #1b1026;font-size:17px;color:#fff;z-index:2}

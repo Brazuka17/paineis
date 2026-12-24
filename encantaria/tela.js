@@ -8,7 +8,7 @@ const tag=t=>`<span class="tg" style="background:${TIPOS[t].c}">${TIPOS[t].n}</s
 const sinal=n=>n<0?`− ${-n}`:`+ ${n}`;
 const CORES={fogo:['#ff6a1f','#ffc93a','#fff3b8'],agua:['#2c7fd1','#7fd0ff','#ffffff'],mata:['#358f45','#8ede5a','#f7e463'],terra:['#a4683a','#dcae7e','#5c3b2c'],vento:['#b9ecef','#ffffff','#6fc3cf'],assombro:['#7650b5','#c79bff','#37e6c4'],fera:['#ffffff','#ffc93a','#dddddd']};
 function mede(){const r=palco.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;GL?.setSize(W,H,false)}
-function troca(m){modo=m;pad.hidden=m!=='mundo';cmd.hidden=m!=='luta';$('#painel').hidden=m==='capa';for(const i of['#hudF','#hudM','#faixa','#lugar'])$(i).hidden=true;$('#dados').innerHTML='';mede()}
+function troca(m){modo=m;pad.hidden=m!=='mundo';cmd.hidden=m!=='luta';$('#painel').hidden=m==='capa';for(const i of['#hudF','#hudM','#faixa','#lugar','#corte'])$(i).hidden=true;$('#dados').innerHTML='';mede()}
 
 /* ---------- animação ---------- */
 const ANIMS=new Set();
@@ -90,8 +90,18 @@ const TELA={
     som(forte?'forte':'golpe');const vx=X.x-A.x,vz=X.z-A.z;
     if(g.t==='fera'){await anima(300,k=>{const e=Math.sin(k*Math.PI);A.dx=vx*.72*e;A.dz=vz*.72*e;A.dy=.5*e});explode(chv(b),'fera',30)}
     else{const w=[projetil(chv(a),chv(b),g.t,forte),anima(280,k=>{const e=Math.sin(k*Math.PI);A.dx=vx*.12*e;A.dz=vz*.12*e})];if(par){const R=ator(par);w.push(projetil(chv(par),chv(b),tipo(par),true),anima(280,k=>{const e=Math.sin(k*Math.PI);R.dx=(X.x-R.x)*.12*e;R.dz=(X.z-R.z)*.12*e}))}await Promise.all(w);explode(chv(b),g.t,forte?90:40,forte?1.6:1);if(par)explode(chv(b),tipo(par),90,1.8)}},
-  async dano(B,l,n,o){const A=ator(l);fichas(B);if(o.fogo){explode(chv(l),'fogo',24,.6);som('golpe')}
-    A.flash=1;LU.treme=o.crit?5:o.x>1?3:1.5;if(!l.lado&&n>vidaMax(l.c)*.25)navigator.vibrate?.(35);flutua(l,`−${n}`,o.x>1?'#ffc93a':'#fff',o.crit);await anima(320,k=>{A.dx=-dirX(l)*.3*Math.sin(k*Math.PI)});A.flash=0;LU.treme=0;
+  // 20 natural: corte com o rosto de quem ataca, câmera no atacante e mergulho no alvo
+  async critico(B,a,b,g){
+    const t=g.t==='fera'?tipo(a):g.t,c=$('#corte'),A=ator(a),X=ator(b);som('critico');navigator.vibrate?.([40,40,40,40,120]);
+    c.className=a.lado?'rival':'';c.style.setProperty('--c',TIPOS[t].c);c.innerHTML=`<div class="fx"><img src="${sprite(a.c.id).url}" alt=""><div class="tx"><b>Crítico!</b><span>${BICHOS[a.c.id].n}</span></div></div>`;c.hidden=false;
+    await pausa(950);c.hidden=true;
+    LU.foco={x:A.x,z:A.z,k:0};await anima(calmo?1:240,k=>{LU.foco.k=k});
+    som('carga');carrega3d(chv(a),t,90);await anima(480,k=>{A.dx=(Math.random()-.5)*.07*k;A.dy=.12*k});A.dx=A.dy=0;
+    const F=LU.foco,x0=F.x,z0=F.z;anima(calmo?1:380,k=>{F.x=x0+(X.x-x0)*k;F.z=z0+(X.z-z0)*k})},
+  async dano(B,l,n,o){const A=ator(l);
+    if(o.crit){som('estouro');explode(chv(l),o.g.t,130,2.3);ondaDe(chv(l),CORES[o.g.t][1]);if(!calmo)$('#clarao').animate([{opacity:.7},{opacity:0}],{duration:380});navigator.vibrate?.(180)}fichas(B);if(o.fogo){explode(chv(l),'fogo',24,.6);som('golpe')}
+    A.flash=1;LU.treme=o.crit?9:o.x>1?3:1.5;if(!l.lado&&n>vidaMax(l.c)*.25)navigator.vibrate?.(35);flutua(l,`−${n}`,o.x>1?'#ffc93a':'#fff',o.crit);await anima(o.crit?620:320,k=>{A.dx=-dirX(l)*(o.crit?.55:.3)*Math.sin(k*Math.PI);if(o.crit)A.dy=.45*Math.sin(k*Math.PI)});A.flash=0;LU.treme=0;
+    if(LU.foco){const F=LU.foco;anima(calmo?1:380,k=>{F.k=1-k;if(k>=1&&LU.foco===F)LU.foco=null})}
     const nm=B.nome(l);await this.diz(o.fogo?`${nm} perde ${n} de vida pelo fogo.`:`${n} de dano em ${nm}${o.txt?` (${o.txt})`:''}.${o.x>1?' Elemento forte!':o.x<1?' Elemento fraco.':''}${o.bloq?' Bem bloqueado.':''}`)},
   async cura(B,l,n){som('cura');if(B.campo[l.lado].includes(l)){explode(chv(l),'mata',30,.7);fichas(B);flutua(l,`+${n}`,'#a8f06a')}await this.diz(`${BICHOS[l.c.id].n} recupera ${n} de vida.`)},
   async cond(B){fichas(B);await espera(110)},

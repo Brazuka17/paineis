@@ -154,8 +154,9 @@ function cenaLuta(b){
   planta(c,nt?gArvN():gArv(),ar);planta(c,gIpe(),ip);planta(c,gTufo(),tu,matTufo,false);planta(c,gFlor(),fl);planta(c,gPedra(),pe);
   const anel=new T3.Mesh(new T3.RingGeometry(.72,.86,28),new T3.MeshBasicMaterial({color:'#ffc93a',transparent:true,opacity:.95}));anel.rotation.x=-Math.PI/2;anel.position.y=.06;anel.visible=false;c.add(anel);
   const se=new T3.Mesh(new T3.ConeGeometry(.17,.34,4),new T3.MeshBasicMaterial({color:'#ff4a2f'}));se.rotation.x=Math.PI;se.visible=false;c.add(se);
-  return LU.cenas[b]={c,p:nuvemP(c),anel,se}}
-function limpaAtores(){for(const a of LU.atores.values()){a.g.parent?.remove(a.g);a.m.material.dispose()}LU.atores.clear();LU.vez=LU.alvo=null;pts.length=0}
+  const onda=new T3.Mesh(new T3.RingGeometry(.78,1,40),new T3.MeshBasicMaterial({color:'#fff3b8',transparent:true,opacity:0,side:T3.DoubleSide,depthWrite:false}));onda.rotation.x=-Math.PI/2;onda.visible=false;c.add(onda);
+  return LU.cenas[b]={c,p:nuvemP(c),anel,se,onda}}
+function limpaAtores(){for(const a of LU.atores.values()){a.g.parent?.remove(a.g);a.m.material.dispose()}LU.atores.clear();LU.vez=LU.alvo=LU.foco=null;pts.length=0}
 function poeAtor(ch,id,lado,i,esc=1){tiraAtor(ch);const g=new T3.Group(),m=bicho3d(id,!lado);g.add(m);const[x,z]=LUGAR[lado][i];const a={g,m,id,lado,i,x,z,dx:0,dy:0,dz:0,esc:1,base:(lado?1.02:.88)*esc,flash:0,t:Math.random()*9};
   geoBicho(id,!lado).computeBoundingBox();a.alt=geoBicho(id,!lado).boundingBox.max.y*a.base;m.rotation.y=lado?.42:.5;LU.atores.set(ch,a);cenaLuta(LU.b).c.add(g);return a}
 function tiraAtor(ch){const a=LU.atores.get(ch);if(a){a.g.parent?.remove(a.g);a.m.material.dispose();LU.atores.delete(ch)}}
@@ -168,6 +169,8 @@ function luta(t,dt){
   andaP(C.p,dt);const r=W/H,cam=LU.cam;cam.aspect=r;
   if(LU.b==='capa'){const s=calmo?0:Math.sin(t/4200)*.5;cam.fov=44;cam.position.set(s,2.6,11.4);cam.lookAt(0,1.9,0)}
   else{const d=Math.max(1,.86/r);cam.fov=36;cam.position.set(calmo?.3:.3+Math.sin(t/5200)*.18,5.1*d,9.7*d);cam.lookAt(0,.62,-.25)}
+  // foco: a câmera mergulha em quem importa (golpe crítico)
+  const fo=LU.foco;if(fo&&fo.k>0&&!calmo){const k=fo.k*fo.k*(3-2*fo.k);cam.position.lerp(PV.set(fo.x*.55,1.9,fo.z+5),k);cam.lookAt(fo.x*k+0*(1-k),.62+(.95-.62)*k,-.25+(fo.z+.25)*k)}
   if(LU.treme>0&&!calmo){cam.position.x+=(Math.random()-.5)*LU.treme*.06;cam.position.y+=(Math.random()-.5)*LU.treme*.06}
   cam.updateProjectionMatrix();GL.render(C.c,cam)}
 // posição na tela, em % do palco; h é a fração da altura do bicho
@@ -175,4 +178,7 @@ function naTela(ch,h=.5){const a=LU.atores.get(ch);if(!a)return{x:50,y:50};LU.ca
 const centro=ch=>{const a=LU.atores.get(ch);return a?{x:a.x+a.dx,y:a.alt*.5,z:a.z+a.dz+.3}:{x:0,y:1,z:0}};
 function explode(ch,t,n,f=1){const c=centro(ch);for(let i=0;i<n;i++){const a=Math.random()*6.28,e=Math.random()*2-.6,v=(.02+Math.random()*.07)*f;pts.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:e*v+.02,vz:Math.sin(a)*v,g:t==='fogo'||t==='assombro'?-.0008:.003,s:.09+Math.random()*.13*f,c:CORES[t][i%3],v:0,m:26+Math.random()*24})}}
 async function projetil(de,para,t,forte){const a=centro(de),b=centro(para),n=forte?90:42,T=24;for(let i=0;i<n;i++){const w=t==='vento'?.8:t==='terra'?.35:.45,o=()=>(Math.random()-.5)*w,g=t==='terra'?.012:0;pts.push({x:a.x+o(),y:a.y+o(),z:a.z+o(),vx:(b.x-a.x)/T,vy:(b.y-a.y)/T+g*T/2,vz:(b.z-a.z)/T,g,s:.08+Math.random()*(forte?.2:.13),c:CORES[t][i%3],v:-(i/n*15|0),m:T+3})}await espera(460)}
+// cubinhos que correm para dentro da criatura, juntando força
+function carrega3d(ch,t,n){const c=centro(ch);for(let i=0;i<n;i++){const a=Math.random()*6.28,e=(Math.random()-.35)*2,d=1.5+Math.random()*1.2,T=20;const x=Math.cos(a)*d,z=Math.sin(a)*d;pts.push({x:c.x+x,y:Math.max(.1,c.y+e),z:c.z+z,vx:-x/T,vy:(c.y-Math.max(.1,c.y+e))/T,vz:-z/T,s:.16,c:CORES[t][i%3],v:-(i/n*16|0),m:T+2})}}
+function ondaDe(ch,cor){const o=cenaLuta(LU.b).onda,c=centro(ch);o.position.set(c.x,.09,c.z-.3);o.material.color.set(cor);o.visible=true;return anima(520,k=>{o.scale.setScalar(.3+4.2*(1-(1-k)**2));o.material.opacity=.9*(1-k);if(k>=1)o.visible=false})}
 const atorEm=e=>{raioDe(e,LU.cam);let m=null,d=1e9;for(const[k,a]of LU.atores){const r=RAIO.intersectObject(a.m)[0];if(r&&r.distance<d){d=r.distance;m=k}}return m};

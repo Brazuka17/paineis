@@ -106,6 +106,7 @@ async function batalha(op){
       let x=efic(g.t,tipo(b)),bruto=rolaN(qd,f)+danoFixo(a),txt=`${qd}d${f}+${danoFixo(a)}`;
       if(cb){x=Math.max(x,efic(tipo(par),tipo(b)));bruto+=rolaN(1,8+2*(par.c.da||0))+danoFixo(par)+rolaN(...cb.d);txt=`dupla + ${cb.d.join('d')}`}
       const dn=Math.max(1,Math.floor(bruto*x*passou));
+      if(crit)await ui.critico?.(B,a,b,g);
       await ui.efeito(B,a,b,g,crit||!!cb,par);
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});
       if(g.suga||cb?.suga)await cura(a,Math.ceil(dn/2));
