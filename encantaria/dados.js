@@ -6,7 +6,8 @@ const TIPOS={
   terra:{n:'Terra',c:'#a4683a',forte:['fogo','vento']},
   vento:{n:'Vento',c:'#2f9aa6',forte:['mata','assombro']},
   assombro:{n:'Assombro',c:'#7650b5',forte:['agua','vento']},
-  fera:{n:'Fera',c:'#77706a',forte:[]}
+  fera:{n:'Fera',c:'#77706a',forte:[]},
+  nenhum:{n:'Sem elemento',c:'#3a3044',forte:[]} // chefes: ninguém tem vantagem contra eles
 };
 // 1.5 forte, 0.5 fraco, 1 normal
 const efic=(golpe,alvo)=>TIPOS[golpe].forte.includes(alvo)?1.5:TIPOS[alvo].forte.includes(golpe)?.5:1;
@@ -49,14 +50,15 @@ const TREINOS={
 };
 // Dificuldade: rec dano que você recebe, dano que você causa, def bônus nas suas defesas, pix alívio na captura, cura parte da vida que volta após vencer
 const DIFICULDADES={
-  facil:{n:'Fácil',txt:'Você apanha menos, se defende melhor e o time se recupera após vencer',rec:.65,dano:1.2,def:2,pix:3,cura:.5,burro:.45},
-  normal:{n:'Normal',txt:'Equilibrado, com alguma recuperação após vencer',rec:.85,dano:1.05,def:1,pix:1,cura:.25,burro:.2},
+  facil:{n:'Fácil',txt:'Você apanha menos, se defende melhor e o time se recupera após vencer',rec:.78,dano:1.1,def:1,pix:2,cura:.35,burro:.3},
+  normal:{n:'Normal',txt:'Equilibrado, com alguma recuperação após vencer',rec:.92,dano:1,def:1,pix:1,cura:.15,burro:.1},
   dificil:{n:'Difícil',txt:'Regras iguais para os dois lados',rec:1,dano:1,def:0,pix:0,cura:0,burro:0}
 };
 const NIVEL_MAX=30;
 // quanto maior, mais rápido o time sobe de nível
 const RITMO_XP=2,XP_RESERVA=.75;
 const COND={
+  dormindo:{n:'Dormindo',c:'#3f4f9a',txt:'perde a próxima vez'},
   queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + 1/3 do nível de vida por rodada'},
   enredado:{n:'Enredado',c:'#358f45',txt:'ataca e esquiva com desvantagem'},
   exposto:{n:'Exposto',c:'#b8860b',txt:'quem o ataca tem vantagem'},
@@ -85,7 +87,7 @@ const BICHOS={
   murucuta:{n:'Murucuta',t:'assombro',at:[3,2,3,2,5],cd:4,g:[[1,'susto'],[1,'rajada'],[5,'cantiga'],[8,'pesadelo']],x:'Dizem que o canto dela conta o futuro. Ela só está com fome.'},
   mulabrasa:{n:'Mulabrasa',t:'fogo',at:[5,2,3,4,1],cd:8,g:[[1,'fagulha'],[1,'mordida'],[5,'labareda'],[8,'coivara']],x:'Galopa sem cabeça e, mesmo assim, nunca erra o caminho.'},
   tuiuvento:{n:'Tuiuvento',t:'vento',at:[3,3,3,3,3],cd:3,g:[[1,'rajada'],[1,'mordida'],[5,'casca'],[8,'vendaval']],x:'Fica horas parado numa perna só. Depois decola num segundo.'},
-  mapingor:{n:'Mapingor',t:'assombro',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
+  mapingor:{n:'Mapingor',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
 };
 // Combos: dois monstros do time fundem os elementos. d: dados extras; alvo: condições no inimigo; eu: condição em quem usa; cura: dados de cura para a dupla
 const COMBOS={
@@ -162,6 +164,10 @@ const QUALIDADE=[
 ];
 const qualidade=(v,af)=>v===1?0:v===20?3:v+af<=4?0:v+af<=10?1:v+af<=17?2:3;
 const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af)]+=5;return c};
+// Itens lendários: cada chefe derruba um. Só um pode ficar equipado.
+const LENDARIOS={
+  maraca:{n:'Maracá do Sono',de:'Mapingor',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival dorme e perde a próxima vez.'}
+};
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida',p:20},
   garapa:{n:'Garapa',txt:'Cura 2d8 + 5 de vida',p:20},

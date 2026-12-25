@@ -36,7 +36,7 @@ try:
     for w,h in((411,803),(360,640),(393,760)):
         g=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(20000)
         g.on('pageerror',lambda e:errs.__setitem__('JS '+str(e)[:200],errs.get('JS '+str(e)[:200],0)+1))
-        g.goto('http://localhost:8765/paineis/encantaria/');g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};S=zero();S.dicas.aula=1;opcoes();VEL=.004;window.R=n=>Array.from({length:n},()=>{const lv=2+Math.random()*24|0;return novo(formaNoNivel(sorteia(BASES),lv),lv)})")
+        g.goto('http://localhost:8765/paineis/encantaria/');g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};S=zero();S.dicas.aula=1;S.len.maraca=1;S.eq='maraca';opcoes();VEL=.004;window.R=n=>Array.from({length:n},()=>{const lv=2+Math.random()*24|0;return novo(formaNoNivel(sorteia(BASES),lv),lv)})")
         fim=t0+LIM*((411,360,393).index(w)+1)/3
         while time.time()<fim:
             g.evaluate("""()=>{const k=Math.random();S.time=R(1+Math.random()*4|0);S.ref=[];if(Math.random()<.3)S.time.forEach((c,i)=>{if(i&&Math.random()<.5)c.hp=0});if(Math.random()<.2&&S.time.length>1)S.time[0].hp=0;S.itens={pix:4,garapa:3,guarana:2,rapadura:2};S.dif=sorteia(Object.keys(DIFICULDADES));
