@@ -1,31 +1,44 @@
-// Pixel art desenhada por código. Cada criatura é uma lista de formas em 64x64, olhando para a esquerda.
-const N=64;
+// Pixel art desenhada por código. Cada criatura é uma lista de formas em 96x96, olhando para a esquerda.
+const N=96;
 const hex=h=>h.length===4?hex('#'+[...h.slice(1)].map(c=>c+c).join('')):[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const RAMP={};
 const TINTA=[20,14,30];
-const ramp=h=>RAMP[h]||(RAMP[h]=[mix(hex(h),[255,252,236],.6),hex(h),mix(hex(h),[34,10,70],.42),mix(hex(h),TINTA,.8)]);
+// 5 tons por cor: luz puxa para o amarelo, sombra puxa para o roxo; o 6º é o contorno interno
+const ramp=h=>RAMP[h]||(RAMP[h]=[mix(hex(h),[255,252,226],.62),mix(hex(h),[255,238,176],.3),hex(h),mix(hex(h),[62,16,104],.3),mix(hex(h),[26,10,62],.6),mix(hex(h),TINTA,.8)]);
 // E elipse, T tubo por pontos [x,y,raio], P polígono, O olho, X pixels soltos
 const E=(x,y,rx,ry,c,a=0,o)=>({k:'E',x,y,rx,ry,c,a,o});
 const T=(p,c,o)=>({k:'T',p,c,o});
 const P=(p,c,o)=>({k:'P',p,c,o});
 const O=(x,y,c='#1b1026',s=2)=>({k:'O',x,y,c,s});
 const X=(c,...p)=>({k:'X',c,p});
+// texturas: mexem só na luz da forma, seguindo a superfície
+const chuvisco=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
+const TEX={
+  esc:(x,y)=>{const r=y>>2,u=(x+(r&1)*3)%6,v=y&3;return v===3&&u>0&&u<5||v===2&&(u===0||u===5)?-.5:v===0&&u===2?.25:0},
+  pena:(x,y)=>{const r=Math.floor(y/6),u=(x+(r&1)*4)%8,v=y%6;return v===5&&u>1&&u<6||v===4&&(u===1||u===6)||v===3&&(u===0||u===7)?-.5:0},
+  pelo:(x,y)=>{const a=x+(y>>1),q=chuvisco(a>>1,y>>2);return q>.8?-.42:q<.1?.3:0},
+  casca:(x,y)=>{const u=x+Math.round(Math.sin(y*.33+(x>>3))*1.4);return u%5===0&&chuvisco(u,y>>3)>.25?-.6:0},
+  pedra:(x,y)=>{let a=99,b=99;const X=x/11|0,Y=y/9|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const p=X+i,q=Y+j,d=Math.hypot(x-(p+.2+.6*chuvisco(p,q))*11,y-(q+.2+.6*chuvisco(q,p+9))*9);if(d<a){b=a;a=d}else if(d<b)b=d}return b-a<1.1?-.75:(chuvisco(X*3+1,Y*7)-.5)*.2},
+  anel:(x,y)=>y%6===5?-.6:y%6===0?.2:0
+};
+const tx=(t,...ps)=>ps.map(p=>({...p,tx:t}));
 
 function paint(parts,rel){
   const px=new Array(N*N).fill(null),fr=new Float32Array(N*N),bk=new Float32Array(N*N),cb=new Array(N*N).fill(null);
-  const tone=(l,x,y)=>{const d=((x+y)&1)?.05:-.05;l+=d;return l>.8?0:l>.2?1:l>-.38?2:3};
+  const T5=(l,x,y,s)=>{l+=((x+y)&1?.035:-.035)+(s.tx?TEX[s.tx](x,y):0);return l>.93?0:l>.58?1:l>-.02?2:l>-.5?3:4};
   for(const s of parts){
+    const tone=(l,x,y)=>T5(l,x,y,s);
     if(s.k==='X'){for(const[x,y]of s.p){px[y*N+x]=hex(s.c);fr[y*N+x]=Math.max(1,fr[y*N+x])}continue}
     if(s.k==='O'){
-      for(let j=0;j<s.s+2;j++)for(let i=0;i<s.s+1;i++)px[(s.y+j)*N+s.x+i]=hex(s.c);
-      px[s.y*N+s.x]=[255,255,255];if(s.s>2)px[(s.y+1)*N+s.x]=[255,255,255];continue}
+      const w=s.s+1,h=s.s+2;for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(s.s>2&&(i===0||i===w-1)&&(j===0||j===h-1))continue;px[(s.y+j)*N+s.x+i]=hex(s.c)}
+      for(const[a,b]of s.s>2?[[1,1],[2,1],[1,2],[2,2],[w-2,h-2]]:[[0,0]])px[(s.y+b)*N+s.x+a]=[255,255,255];continue}
     const m=new Map(),r=ramp(s.c),zz=new Map();
     if(s.k==='E'){
       const c=Math.cos(s.a),n=Math.sin(s.a),R=Math.max(s.rx,s.ry)+1;
       for(let y=Math.max(0,s.y-R|0);y<Math.min(N,s.y+R+1);y++)for(let x=Math.max(0,s.x-R|0);x<Math.min(N,s.x+R+1);x++){
         const dx=x-s.x,dy=y-s.y,u=(dx*c+dy*n)/s.rx,v=(-dx*n+dy*c)/s.ry,q=u*u+v*v;
-        if(q<=1){zz.set(y*N+x,Math.sqrt(1-q)*Math.min(s.rx,s.ry,11)*.85);const X=u*c-v*n,Y=u*n+v*c;m.set(y*N+x,tone(-.5*X-.62*Y+.6*Math.sqrt(1-q),x,y))}}
+        if(q<=1){zz.set(y*N+x,Math.sqrt(1-q)*Math.min(s.rx,s.ry,16)*.85);const X=u*c-v*n,Y=u*n+v*c,b=.5*X+.62*Y;m.set(y*N+x,tone(-b+.6*Math.sqrt(1-q)+(q>.8&&b>.5?.32:0),x,y))}}
     }else if(s.k==='T'){
       const best=new Map();
       for(let i=0;i<s.p.length-1;i++){
@@ -35,16 +48,18 @@ function paint(parts,rel){
           const R=Math.max(.6,q[2]);
           for(let y=Math.max(0,Math.ceil(q[1]-R));y<=Math.min(N-1,q[1]+R);y++)for(let x=Math.max(0,Math.ceil(q[0]-R));x<=Math.min(N-1,q[0]+R);x++){
             const u=(x-q[0])/R,v=(y-q[1])/R,z=1-u*u-v*v;if(z<0)continue;
-            const id=y*N+x;if(!(best.get(id)>=z)){best.set(id,z);zz.set(id,Math.sqrt(z)*Math.min(R,9)*.85);m.set(id,tone(-.5*u-.62*v+.6*Math.sqrt(z),x,y))}}
+            const id=y*N+x;if(!(best.get(id)>=z)){best.set(id,z);zz.set(id,Math.sqrt(z)*Math.min(R,13)*.85);m.set(id,tone(-.5*u-.62*v+.6*Math.sqrt(z),x,y))}}
         }}
     }else{
       const xs=s.p.map(p=>p[0]),ys=s.p.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
       for(let y=Math.max(0,y0|0);y<=Math.min(N-1,y1);y++)for(let x=Math.max(0,x0|0);x<=Math.min(N-1,x1);x++){
         let I=false;for(let i=0,j=s.p.length-1;i<s.p.length;j=i++){const[a,b]=s.p[i],[c,d]=s.p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)I=!I}
-        if(I){const u=(x-x0)/(x1-x0+1),v=(y-y0)/(y1-y0+1);m.set(y*N+x,tone(1.02-.5*u-.75*v,x,y));zz.set(y*N+x,1.6)}}
+        if(I){const u=(x-x0)/(x1-x0+1),v=(y-y0)/(y1-y0+1);m.set(y*N+x,tone(1.02-.5*u-.75*v,x,y));zz.set(y*N+x,s.e||2.4)}}
     }
-    if(!s.o)for(const id of m.keys())for(const d of[-1,1,-N,N]){const j=id+d;if(j>=0&&j<N*N&&!m.has(j)&&px[j])px[j]=TINTA}
-    for(const[id,t]of m){const z=zz.get(id)||1;fr[id]=px[id]?Math.max(z,fr[id]+(s.o?.2:1)):z;bk[id]=Math.max(bk[id],z);px[id]=r[t];cb[id]=cb[id]||r[Math.max(1,t)]}
+    if(!s.o){ // sombra projetada no que está atrás e contorno na cor da própria forma
+      const so=new Set();for(const id of m.keys())for(const d of[2*N+1,3*N+2]){const j=id+d;if(j<N*N&&!m.has(j)&&px[j])so.add(j)}for(const j of so)px[j]=mix(px[j],[30,8,58],.3);
+      for(const id of m.keys())for(const d of[-1,1,-N,N]){const j=id+d;if(j>=0&&j<N*N&&!m.has(j)&&px[j])px[j]=r[5]}}
+    for(const[id,t]of m){const z=zz.get(id)||1;fr[id]=px[id]?Math.max(z,fr[id]+(s.o?.2:1)):z;bk[id]=Math.max(bk[id],z);px[id]=r[t];cb[id]=cb[id]||r[Math.max(2,t)]}
   }
   const out=px.slice();
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(px[i])continue;
@@ -241,6 +256,8 @@ mulabrasa3:evolui('mulabrasa',.72,{'#74343a':'#3a1a34','#5a2a30':'#241026','#c9a
 tuiuvento2:evolui('tuiuvento',.88,{'#8fb7dc':'#5a9ae0'},[P([[34,34],[30,10],[48,-6],[52,14],[60,20],[48,38]],'#cfe0f4'),P([[38,28],[38,8],[46,2],[48,18]],'#5a9ae0',1)],[T([[22,6,2],[30,-4,1.4],[40,-6,.9]],'#d93a2c'),T([[20,5,2],[24,-8,1.4]],'#d93a2c')]),
 tuiuvento3:evolui('tuiuvento',.74,{'#8fb7dc':'#ffcf3a','#f7f9ff':'#e8f0ff','#d93a2c':'#7650b5','#2f2836':'#1f2a58','#4a4152':'#ffb03a'},[...asa(34,30,-1,.95,'#8fb7f0','#dcecff','#ffcf3a'),...asa(40,30,1,1.2,'#8fb7f0','#dcecff','#ffcf3a')],[T([[22,6,2.4],[32,-8,1.8],[46,-12,1]],'#ffcf3a'),T([[19,5,2.4],[22,-12,1.8],[32,-22,1]],'#7650b5'),E(26,62,9,4,'#ffffff'),E(42,63,11,4,'#e9f4ff'),P([[52,44],[62,42],[57,50],[64,50],[52,66],[55,55],[49,55]],'#ffd84a')])
 });
+const sobe=ps=>ps.map(p=>p.k==='E'?{...p,x:p.x*1.5,y:p.y*1.5,rx:p.rx*1.5,ry:p.ry*1.5}:p.k==='T'?{...p,p:p.p.map(([x,y,r])=>[x*1.5,y*1.5,r*1.5])}:p.k==='P'?{...p,p:p.p.map(([x,y])=>[x*1.5,y*1.5])}:p.k==='O'?{...p,x:Math.round(p.x*1.5),y:Math.round(p.y*1.5),s:Math.round(p.s*1.5)}:{...p,p:p.p.flatMap(([x,y])=>{const o=[];for(let j=Math.floor(y*1.5);j<y*1.5+1.4;j++)for(let i=Math.floor(x*1.5);i<x*1.5+1.4;i++)if(i>=0&&j>=0&&i<96&&j<96)o.push([i,j]);return o})});
+for(const k in ART)ART[k]=sobe(ART[k]);
 const SPR={};
 function sprite(id){
   if(SPR[id])return SPR[id];

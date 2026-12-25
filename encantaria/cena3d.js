@@ -31,7 +31,7 @@ const GEOB={};
 function geoBicho(id,esp){
   const ch=id+(esp?'>':'<');if(GEOB[ch])return GEOB[ch];
   const{px,fr,bk,cb}=paint(ART[id],true),F=new Int8Array(N*N),K=new Int8Array(N*N);let pe=0,x0=N,x1=0;
-  for(let i=0;i<N*N;i++)if(px[i]){F[i]=Math.max(1,Math.min(12,Math.round(fr[i])));K[i]=Math.max(1,Math.min(11,Math.round(bk[i])));const y=i/N|0,x=i%N;pe=Math.max(pe,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}
+  for(let i=0;i<N*N;i++)if(px[i]){F[i]=Math.max(1,Math.min(20,Math.round(fr[i])));K[i]=Math.max(1,Math.min(17,Math.round(bk[i])));const y=i/N|0,x=i%N;pe=Math.max(pe,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}
   const m=new Mol(),mx=(x0+x1+1)/2;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!px[i])continue;
     const f=F[i],b=K[i],k=lin(...px[i]),kb=lin(...(cb[i]||px[i])),X=esp?mx-x-1:x-mx,Y=pe-y;
@@ -41,7 +41,7 @@ function geoBicho(id,esp){
         if(dx>0)m.q([X+1,Y,z1],[X+1,Y,z0],[X+1,Y+1,z0],[X+1,Y+1,z1],n,k);else if(dx<0)m.q([X,Y,z0],[X,Y,z1],[X,Y+1,z1],[X,Y+1,z0],n,k);
         else if(dy>0)m.q([X,Y+1,z1],[X+1,Y+1,z1],[X+1,Y+1,z0],[X,Y+1,z0],n,k);else m.q([X,Y,z0],[X+1,Y,z0],[X+1,Y,z1],[X,Y,z1],n,k)};
       if(v)lado(-b,f);else{lado(F[j],f);lado(-b,-K[j])}}}
-  return GEOB[ch]=m.geo(1/32)}
+  return GEOB[ch]=m.geo(1/48)}
 function bicho3d(id,esp){const m=new T3.Mesh(geoBicho(id,esp),matV());m.castShadow=true;return m}
 
 /* ---------- pixels que viram volume ---------- */
@@ -135,13 +135,13 @@ function gente3d(cor){
   const at=tela(64,72,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++)boneco(g,f*16,d*18,d,f,cor)}),t=texDe(at);t.repeat.set(1/4,1/4);t.minFilter=T3.NearestFilter;t.generateMipmaps=false;
   const m=new T3.Mesh(new T3.PlaneGeometry(1.12,1.26),new T3.MeshLambertMaterial({map:t,alphaTest:.5,side:T3.DoubleSide,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.18}));m.castShadow=true;m.position.y=.63;m.rotation.x=-.12;
   const g=new T3.Group();g.add(m);g.quadro=(d,f)=>t.offset.set(f/4,(3-d)/4);g.quadro(0,0);return g}
-// criatura em miniatura para o mapa: 1/3 dos pixels, com contorno refeito
+// criatura em miniatura para o mapa: 1/4 dos pixels, com contorno refeito
 const MINI={};
-function mini(id){if(MINI[id])return MINI[id];const p=paint(ART[id]),w=22;return MINI[id]=tela(w,w,g=>{const q=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const n=new Map();let v=0;for(let j=0;j<3;j++)for(let i=0;i<3;i++){const X=x*3+i-1,Y=y*3+j-1,c=X>=0&&Y>=0&&X<N&&Y<N&&p[Y*N+X];if(!c)v++;else{const k=c.join();n.set(k,(n.get(k)||0)+(c===TINTA?.8:1))}}if(v<5&&n.size){q[y*w+x]=[...n].sort((a,b)=>b[1]-a[1])[0][0]}}
+function mini(id){if(MINI[id])return MINI[id];const p=paint(ART[id]),w=24;return MINI[id]=tela(w,w,g=>{const q=[];for(let y=0;y<w;y++)for(let x=0;x<w;x++){const n=new Map();let v=0;for(let j=0;j<4;j++)for(let i=0;i<4;i++){const X=x*4+i,Y=y*4+j,c=X>=0&&Y>=0&&X<N&&Y<N&&p[Y*N+X];if(!c)v++;else{const k=c.join();n.set(k,(n.get(k)||0)+(c===TINTA?.8:1))}}if(v<9&&n.size){q[y*w+x]=[...n].sort((a,b)=>b[1]-a[1])[0][0]}}
   for(let y=0;y<w;y++)for(let x=0;x<w;x++){const i=y*w+x,c=q[i];if(c){g.fillStyle=`rgb(${c})`;g.fillRect(x,y,1,1)}else if((x&&q[i-1])||(x<w-1&&q[i+1])||q[i-w]||q[i+w]){g.fillStyle=PRETO;g.fillRect(x,y,1,1)}}})}
 const miniEsp=c=>tela(c.width,c.height,(g,w)=>{g.translate(w,0);g.scale(-1,1);g.drawImage(c,0,0)});
 const cortaPe=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let y=c.height-1;while(y&&!d.subarray(y*c.width*4,(y+1)*c.width*4).some((v,i)=>i%4===3&&v))y--;return tela(c.width,y+1,g=>g.drawImage(c,0,0))};
-function miniBicho(id,esp){const ch='m'+id+(esp?1:0),m=new T3.Mesh(geo(ch,()=>relevo(cortaPe(esp?miniEsp(mini(id)):mini(id)),4,1/20)),MATV);m.castShadow=true;m.scale.setScalar(porte(id));return m}
+function miniBicho(id,esp){const ch='m'+id+(esp?1:0),m=new T3.Mesh(geo(ch,()=>relevo(cortaPe(esp?miniEsp(mini(id)):mini(id)),4,1/22)),MATV);m.castShadow=true;m.scale.setScalar(porte(id));return m}
 
 /* ---------- partículas em cubos ---------- */
 const MAXP=700,pts=[];

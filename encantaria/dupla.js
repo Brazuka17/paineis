@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // A ligação é direta entre os celulares (PeerJS/WebRTC). O servidor público só apresenta um ao outro.
-const VERSAO=11,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=12,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
