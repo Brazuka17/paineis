@@ -42,7 +42,13 @@ function geoBicho(id,esp){
         else if(dy>0)m.q([X,Y+1,z1],[X+1,Y+1,z1],[X+1,Y+1,z0],[X,Y+1,z0],n,k);else m.q([X,Y,z0],[X+1,Y,z0],[X+1,Y,z1],[X,Y,z1],n,k)};
       if(v)lado(-b,f);else{lado(F[j],f);lado(-b,-K[j])}}}
   return GEOB[ch]=m.geo(1/48)}
-function bicho3d(id,esp){const m=new T3.Mesh(geoBicho(id,esp),matV());m.castShadow=true;return m}
+// brilho dos lendários: uma faixa de luz corre pelo corpo e a cor vibra de leve
+function reluz(m){const a=m.onBeforeCompile,k=m.customProgramCacheKey();m.onBeforeCompile=s=>{a.call(m,s);s.uniforms.uL=vento;s.vertexShader='varying vec3 vL;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position;');
+  s.fragmentShader='uniform float uL;varying vec3 vL;\n'+s.fragmentShader.replace('#include <opaque_fragment>','float fx=fract((vL.x*.5+vL.y)*.4-uL*.42);float bd=smoothstep(0.,.07,fx)*(1.-smoothstep(.07,.2,fx));vec3 ir=.5+.5*cos(6.283*(vL.y*.4+vL.x*.2+uL*.3+vec3(0.,.33,.67)));outgoingLight=outgoingLight*(1.+.12*ir)+bd*vec3(1.,.9,.55)*.6+ir*.045;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>k+'lenda';return m}
+// estrelas que piscam em volta
+const ESTR=()=>geo('estr',()=>{const s=new T3.Shape();for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/2,r=i%2?.22:1;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}return new T3.ShapeGeometry(s)});
+function estrelas3d(alt,larg=.8,n=7){const g=new T3.Group();g.es=[];for(let i=0;i<n;i++){const m=new T3.Mesh(ESTR(),new T3.MeshBasicMaterial({color:i%3?'#ffe46a':'#ffffff',transparent:true,depthWrite:false}));m.f=i/n;g.es.push(m);g.add(m)}g.anda=t=>{for(const m of g.es){const c=(t/1500+m.f)%1,v=Math.floor(t/1500+m.f)*7.3+m.f*40,s=Math.sin(c*Math.PI);m.position.set(Math.sin(v)*larg,(.15+.95*Math.abs(Math.sin(v*1.7)))*alt,.45+.15*Math.cos(v));m.scale.setScalar(.02+.15*s);m.rotation.z=c*.8;m.material.opacity=s}};return g}
+function bicho3d(id,esp){const m=new T3.Mesh(geoBicho(id,esp),BICHOS[id].lenda?reluz(matV()):matV());m.castShadow=true;return m}
 
 /* ---------- pixels que viram volume ---------- */
 const tela=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
@@ -223,10 +229,10 @@ function montaMundo(){
   const mats=[];casa.traverse(o=>{if(o.material)mats.push(...[].concat(o.material))});
   MU={c,am,pt:pt||at_,ipe,lz,ta,ma,casa,mats,cam:new T3.PerspectiveCamera(46,1,.5,90),gente:new Map(),bri:new Map(),eu:heroi3d(),alvo:new T3.Vector3(),p:nuvemP(c),seg:null,sx:0,sz:0};c.add(MU.eu);
   const ga=geoSinal();
-  for(const g of GENTE){let o;if(g.bicho){o=new T3.Group();const b=bicho3d(g.bicho);b.scale.setScalar(1.2);o.add(b);o.position.set(g.x+(g.lenda?.5:1),0,g.y+.4);if(g.lenda)b.scale.setScalar(.8)}else if(g.placa){o=placa3d();o.position.set(g.x+.5,0,g.y+.5)}else{o=gente3d(g.cor);o.position.set(g.x+.5,0,g.y+.5);if(g.time){o.av=new T3.Mesh(ga,MATV);o.add(o.av)}}c.add(o);MU.gente.set(g.id,o)}
+  for(const g of GENTE){let o;if(g.bicho){o=new T3.Group();const b=bicho3d(g.bicho);b.scale.setScalar(1.2);o.add(b);o.position.set(g.x+(g.lenda?.5:1),0,g.y+.4);if(g.lenda){b.scale.setScalar(.8);o.es=estrelas3d(1.7,.75,7);o.add(o.es)}}else if(g.placa){o=placa3d();o.position.set(g.x+.5,0,g.y+.5)}else{o=gente3d(g.cor);o.position.set(g.x+.5,0,g.y+.5);if(g.time){o.av=new T3.Mesh(ga,MATV);o.add(o.av)}}c.add(o);MU.gente.set(g.id,o)}
 }
 // o: {g grupo} ou o próprio grupo
-function bichoAnda(o,id){if(o.isObject3D){const q=o.userData;q.g=o;if(q.id!==id){bichoAnda(q,id);q.e.visible=false}return}if(o.id!==id){if(o.m)o.g.remove(o.m,o.e);o.m=miniBicho(id,false);o.e=miniBicho(id,true);o.g.add(o.m,o.e);o.id=id}}
+function bichoAnda(o,id){if(o.isObject3D){const q=o.userData;q.g=o;if(q.id!==id){bichoAnda(q,id);q.e.visible=false}return}if(o.id!==id){if(o.m)o.g.remove(o.m,o.e);o.m=miniBicho(id,false);o.e=miniBicho(id,true);o.g.add(o.m,o.e);if(o.es)o.g.remove(o.es);o.es=null;if(BICHOS[id].lenda){o.es=estrelas3d(1.1,.5,5);o.es.children[0].onBeforeRender=()=>o.es?.anda(performance.now());o.es.children[0].frustumCulled=false;o.g.add(o.es)}o.id=id}}
 function mundo(t,dt){
   const chm=S.m+(S.f[MP.chefe]?1:0);if(MU?.ch!==chm){if(CENARIOS[chm])MU=CENARIOS[chm];else{montaMundo();CENARIOS[chm]=MU;MU.ch=chm}MU.pronto=false}
   const M=MU,k=ANDA.t,px=S.x-ANDA.fx*(1-k),py=S.y-ANDA.fy*(1-k),pulo=k<1&&!calmo?Math.abs(Math.sin(k*Math.PI))*.05:0;
@@ -241,7 +247,7 @@ function mundo(t,dt){
   // o primeiro do time segue você
   const lid=S.time.find(c=>c.hp>0);if(!M.seg){M.seg={g:new T3.Group()};M.c.add(M.seg.g);M.sx=px;M.sz=py}
   if(lid){bichoAnda(M.seg,lid.id);const[ax,ay]=ANDA.atras||[S.x,S.y+1],[bx,by]=ANDA.atras2||[ax,ay],cf=ANDA.cafe,tx=cf?px+1.35:bx+(ax-bx)*k,ty=cf?py-.1:by+(ay-by)*k;if(Math.hypot(tx-M.sx,ty-M.sz)>3){M.sx=tx;M.sz=ty}const vx=tx-M.sx;M.sx+=(tx-M.sx)*.35;M.sz+=(ty-M.sz)*.35;if(Math.abs(vx)>.02)M.seg.dir=vx>0;M.seg.m.visible=!M.seg.dir;M.seg.e.visible=!!M.seg.dir;M.seg.g.position.set(M.sx+.5,k<1?Math.abs(Math.sin(k*Math.PI*2))*.12:0,M.sz+.5)}M.seg.g.visible=!!lid;
-  for(const g of GENTE){const o=M.gente.get(g.id);o.visible=aVista(g);if(g.bicho)o.children[0].scale.y=(g.lenda?.8:1.2)+Math.sin(t/700)*.03;else if(!g.placa){o.quadro(g.olha||0,0);if(o.av){o.av.visible=!S.f[g.id];o.av.position.y=1.38+(Math.sin(t/250)>0?.06:0)}}}
+  for(const g of GENTE){const o=M.gente.get(g.id);o.visible=aVista(g);if(o.es)o.es.anda(t);if(g.bicho)o.children[0].scale.y=(g.lenda?.8:1.2)+Math.sin(t/700)*.03;else if(!g.placa){o.quadro(g.olha||0,0);if(o.av){o.av.visible=!S.f[g.id];o.av.position.y=1.38+(Math.sin(t/250)>0?.06:0)}}}
   for(const[b,o]of M.bri)if(!brilhos.includes(b)){M.c.remove(o.g);M.bri.delete(b)}
   for(const b of brilhos){let o=M.bri.get(b);if(!o){o={g:new T3.Group()};bichoAnda(o,b.id);M.c.add(o.g);M.bri.set(b,o)}const vx=b.x-b.px;if(Math.abs(vx)>.05)o.dir=vx>0;o.m.visible=!o.dir;o.e.visible=!!o.dir;o.g.position.set(b.px+.5,.1+((t/340+b.t|0)&1)*.09,b.py+.52)}
   if(Math.random()<dt/110)pts.push({x:8+Math.random()*3,y:2.6+Math.random()*1.2,z:14.6+Math.random()*1.4,vx:.006,vy:-.004,vz:.004,g:.0002,s:.08,c:sorteia(M.am?['#58b050','#a8e070']:M.pt?['#d868b8','#ffc8f0']:['#f8c820','#fff8a0']),v:0,m:170});
@@ -290,12 +296,12 @@ function cenaLuta(b){
   return LU.cenas[b]={c,her,p:nuvemP(c),anel,se,onda}}
 function limpaAtores(){for(const a of LU.atores.values()){a.g.parent?.remove(a.g);a.m.material.dispose()}LU.atores.clear();LU.vez=LU.alvo=LU.foco=null;pts.length=0}
 function poeAtor(ch,id,lado,i,esc=1){tiraAtor(ch);const g=new T3.Group(),m=bicho3d(id,!lado);g.add(m);const[x,z]=LU.duelo?DUELO[lado]:LUGAR[lado][i];const a={g,m,id,lado,i,x,z,dx:0,dy:0,dz:0,esc:1,base:(lado?1.02:.88)*esc*porte(id),flash:0,t:Math.random()*9};
-  geoBicho(id,!lado).computeBoundingBox();a.alt=geoBicho(id,!lado).boundingBox.max.y*a.base;m.rotation.y=lado?.42:.5;LU.atores.set(ch,a);cenaLuta(LU.b).c.add(g);return a}
+  geoBicho(id,!lado).computeBoundingBox();a.alt=geoBicho(id,!lado).boundingBox.max.y*a.base;m.rotation.y=lado?.42:.5;if(BICHOS[id].lenda){a.es=estrelas3d(1.9*a.base,.95*a.base,9);g.add(a.es)}LU.atores.set(ch,a);cenaLuta(LU.b).c.add(g);return a}
 function tiraAtor(ch){const a=LU.atores.get(ch);if(a){a.g.parent?.remove(a.g);a.m.material.dispose();LU.atores.delete(ch)}}
 const branco=new T3.Color('#ffffff'),preto=new T3.Color('#000000');
 function luta(t,dt){
   const C=cenaLuta(LU.b);
-  for(const a of LU.atores.values()){const b=calmo?0:Math.sin(t/430+a.t)*.018;a.fy=(a.fy||0)+((a.sub?-a.alt*.8:0)-(a.fy||0))*Math.min(1,dt/160);a.g.position.set(a.x+a.dx,.01+a.dy+a.fy,a.z+a.dz);a.m.scale.set(a.base*a.esc*(1-b*.5),a.base*a.esc*(1+b),a.base*a.esc);const f=a.flash>0&&((t/50|0)&1);a.m.material.emissive=f?branco:preto;a.m.material.emissiveIntensity=f?.8:0}
+  for(const a of LU.atores.values()){const b=calmo?0:Math.sin(t/430+a.t)*.018;a.fy=(a.fy||0)+((a.sub?-a.alt*.8:0)-(a.fy||0))*Math.min(1,dt/160);a.g.position.set(a.x+a.dx,.01+a.dy+a.fy,a.z+a.dz);if(a.es){a.es.visible=a.esc>.5;a.es.anda(t);if(!calmo&&Math.random()<dt/170&&a.esc>.5)pts.push({x:a.x+a.dx+(Math.random()-.5)*1.5*a.base,y:.1,z:a.z+a.dz+.2,vx:0,vy:.018+Math.random()*.012,vz:0,g:0,s:.06,c:sorteia(['#ffe46a','#fff8d0','#ffc82e']),v:0,m:60})}a.m.scale.set(a.base*a.esc*(1-b*.5),a.base*a.esc*(1+b),a.base*a.esc);const f=a.flash>0&&((t/50|0)&1);a.m.material.emissive=f?branco:preto;a.m.material.emissiveIntensity=f?.8:0}
   const v=LU.atores.get(LU.vez);C.anel.visible=!!v;if(v){C.anel.position.set(v.x+v.dx,.06,v.z+v.dz);C.anel.scale.setScalar(1+Math.sin(t/220)*.06);C.anel.material.color.set(v.lado?'#ff5a3c':'#ffc93a')}
   const al=LU.atores.get(LU.alvo);C.se.visible=!!al;if(al){C.se.position.set(al.x,al.alt+.38+Math.sin(t/200)*.08,al.z);C.se.rotation.y=t/400}
   andaP(C.p,dt);const r=W/H,cam=LU.cam;cam.aspect=r;

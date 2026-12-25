@@ -203,6 +203,13 @@ const GENTE_F={
   rosto:[],boca:[[B([106,204],[126,214],[150,212],[176,206],[200,212],[224,206],[250,212],[274,214],[294,204],[282,238],[244,256],[200,262],[156,256],[118,238]),'cabelo'],[B([184,226],[200,229],[216,226],[209,238],[191,238]),'boca',{n:1}]],
   chapeu:[[B([92,148],[112,124],[200,114],[288,124],[308,148],[200,140]),'bone2'],[B([112,130],[126,76],[200,58],[274,76],[288,130],[200,118]),'bone'],[L([118,112],[200,100],[282,112]),'traco',{t:4,a:.5}]],
   frente:[[T([[126,326],[112,250],[104,120]],[5,4,3]),'madeira'],[L([104,120],[70,150],[74,232]),'linha',{t:2.5}],[B([74,232],[88,244],[90,262],[74,276],[60,262],[62,244]),'peixe'],[P([74,274],[88,290],[60,290]),'peixe'],[E(79,250,3),'escuro',{n:1}]]}),
+ agiota:c=>gente({costas:c,manga:1,sob:9,bravo:1,cabelo:[franja([102,190],[100,136],[142,102],[200,92],[258,102],[300,136],[298,190],[286,150],[246,122],[200,114],[154,122],[114,150])],
+  cabC:[...[140,170,200,230,260].map(x=>[L([x,112],[x+(200-x)*.1,180],[x+(200-x)*.35,240]),'traco',{t:2.5,a:.35}])],
+  corpo:[...[166,180,220,234].map(x=>[L([x,268],[x-1,328]),'risca',{t:2}]),[P([180,254],[220,254],[206,306],[194,306]),'claro',{n:1}],[P([194,262],[206,262],[210,296],[200,308],[190,296]),'gravata',{n:1}],[P([176,252],[190,256],[196,304],[164,280]),'lapela'],[P([224,252],[210,256],[204,304],[236,280]),'lapela'],[L([168,262],[182,290],[200,298],[218,290],[232,262]),'corrente',{t:5}],[E(200,302,12),'ouro'],[L([200,295],[200,309]),'traco',{t:2.4,a:.7}],[E(200,322,4),'ouro',{n:1}]],
+  corpoC:[...[166,183,200,217,234].map(x=>[L([x,266],[x,328]),'risca',{t:2}]),[P([170,252],[230,252],[222,268],[178,268]),'lapela']],
+  rosto:[[B([112,170],[150,164],[190,172],[186,202],[166,216],[134,214],[116,198]),'lente'],[B([288,170],[250,164],[210,172],[214,202],[234,216],[266,214],[284,198]),'lente'],[L([186,176],[200,172],[214,176]),'ouroL',{t:5}],[P([126,176],[142,172],[128,196],[120,190]),'branco',{n:1,a:.55}],[P([224,178],[240,173],[226,198],[218,192]),'branco',{n:1,a:.55}],[B([200,217],[222,214],[240,222],[222,224],[200,223],[178,224],[160,222],[178,214]),'cabelo',{n:1}]],
+  boca:[[B([172,229],[200,235],[232,225],[226,243],[204,249],[182,243]),'boca',{n:1}],[P([178,232],[200,237],[226,229],[222,239],[202,243],[184,239]),'branco',{n:1}],[P([208,236],[217,233],[216,241],[209,242]),'ouro',{n:1}]],
+  frente:[[L([264,318],[264,304],[300,304],[300,318]),'traco',{t:7}],[B([244,318],[320,318],[324,326],[324,366],[318,372],[246,372],[240,366],[240,326]),'mala'],[P([240,338],[324,338],[324,345],[240,345]),'mala2',{n:1}],[E(282,342,17),'ouro'],[L([290,334],[282,331],[275,335],[278,341],[286,343],[290,349],[283,353],[274,350]),'traco',{t:3.4}],[L([282,327],[282,357]),'traco',{t:2.6}]]}),
  curumim:c=>{const f=FOFO.heroi();if(!c)return f;const i=f.findIndex(q=>q[0]===CABECA);return[...f.slice(0,i).filter(q=>q[1]!=='urucum2'),[CABECA,'cabelo'],[B([104,128],[200,98],[296,128],[294,150],[200,122],[106,150]),'faixa'],[L([150,250],[156,226]),'traco',{t:3,a:.4}],[L([200,254],[200,228]),'traco',{t:3,a:.4}],[L([250,250],[244,226]),'traco',{t:3,a:.4}]]}};
 const BP={escuro:'#241420',iris:'#7a4526',iris2:'#c98a52',branco:'#ffffff',rosa:'#ff8f86',boca:'#8a2030',chama2:'#ffd23a',sombra:'#6b3a2a'};
 const PG={
@@ -211,8 +218,10 @@ const PG={
  jurema:{...BP,pele:'#8a5434',cabelo:'#2c1a26',sobr:'#2c1a26',roupa:'#3fae6a',barra:'#ffd23a',claro:'#b8f0c8',flor:'#ff7fb0',flor2:'#ffb3d1',fita:'#ffcf3a',calca:'#8a5434',sapato:'#a8582c'},
  bento:{...BP,pele:'#e0a878',cabelo:'#7a4422',sobr:'#7a4422',roupa:'#ffd45a',calca:'#3a6fc4',claro:'#ffffff',sapato:'#c8402e',bone:'#d8402e',bone2:'#fff1d0',cur:'#fff1d0'},
  caio:{...BP,pele:'#b06a3c',cabelo:'#3a2420',sobr:'#3a2420',roupa:'#fff6e4',listra:'#2f6fb8',calca:'#8a6a44',sapato:'#8a5a34',bone:'#6a8f4a',bone2:'#557a3a',madeira:'#a8713c',linha:'#5a4a5a',peixe:'#6fc3e6'},
+ agiota:{...BP,pele:'#d09a6c',cabelo:'#1d1626',sobr:'#1d1626',roupa:'#5a3a78',calca:'#4a2f66',risca:'#a98bcc',lapela:'#432a5c',claro:'#fff6e4',gravata:'#1fa05a',corrente:'#ffcf3a',ouro:'#ffd23a',ouroL:'#ffcf3a',lente:'#1b1a30',mala:'#8a5230',mala2:'#5e3420',sapato:'#1d1626'},
  curumim:PAL.heroi};
-const lins={sobr:1,barra:1,cur:1,linha:1,faixaV:1};
+for(let i=1;i<6;i++){GENTE_F['agiota'+i]=GENTE_F.agiota;PG['agiota'+i]=PG.agiota}
+const lins={risca:1,corrente:1,ouroL:1,sobr:1,barra:1,cur:1,linha:1,faixaV:1};
 FOFO.fullnay=()=>[
  // chifres de galho com musgo
  ...dois(T([[140,92],[112,56],[84,48],[66,18]],[13,11,9,5]),'chifre'),...dois(T([[100,52],[104,26],[96,4]],[8,6,4]),'chifre'),...dois(E(70,24,15,12),'folha'),...dois(E(98,2,14,12),'folha'),...dois(E(116,58,17,12),'folha'),
@@ -241,6 +250,10 @@ const ITEM_F={
 Object.assign(PAL.heroi,{fumo:'#f4f6ff',cabo:'#8a5a30',barro:'#8a4a28',brasa:'#ff8a2a',jade:'#2fb866',jade2:'#9affc0',faixaV:'#d8382a',chifreB:'#e8c48a',claroB:'#fff3d0',ouro:'#ffc82e',luz:'#fff0a0',folhaV:'#4fb85c',poc:'#5af0a0',poc2:'#d8ffe8',ferro:'#4c4662',ferro2:'#6f6888'});
 const CAFE_F=()=>{const f=FOFO.heroi().filter(q=>q[1]!=='boca');return[...f,bolha(172,196,8,'fumo',.8),bolha(226,190,10,'fumo',.7),[T([[134,300],[150,272],[172,256]],[13,12,12]),'pele'],[T([[266,300],[250,272],[232,256]],[13,12,12]),'pele'],[B([246,232],[270,232],[272,258],[246,262]),'caneca'],[B([164,222],[240,222],[236,272],[200,280],[168,272]),'caneca'],[E(202,222,38,9),'claroB'],[E(202,223,31,6),'barro',{n:1}],[E(164,258,13),'pele'],[E(240,264,13),'pele']]};
 PAL.heroi.caneca='#3a86e0';
+
+// Fullnay lendário: o mesmo bicho com pelo dourado
+COSTAS.fullnay=()=>[...FOFO.fullnay().filter(q=>['chifre','folha','base','base2'].includes(q[1])||(q[1]==='branco'&&!q[2])),...[[140,120],[260,120],[200,150],[120,200],[200,214],[280,200],[150,266],[250,266],[200,304]].map(([x,y])=>[L([x-16,y],[x-8,y+15],[x,y],[x+8,y+15],[x+16,y]),'traco',{t:4.5,a:.45}]),[B([172,84],[200,70],[228,84],[222,112],[200,122],[178,112]),'folha'],...flor(236,62,24)];
+PAL.fullnayz={...PAL.fullnay,base:'#e0a02c',sombra:'#9a5a1c',luz:'#ffd866',base2:'#b87820',longe:'#7a4218',claro:'#fff0c0',marca:'#7a4218',iris:'#18b8a8',iris2:'#8ff5e0',chifre:'#8a5a34'};
 /* ===== kit ===== */
 const mk=(base,claro,o={})=>({...BP,base,sombra:frio(esc(base,-.04)),luz:esc(base,.35),base2:esc(base,-.2),longe:esc(base,-.34),claro,marca:esc(base,-.52),iris:'#ffd23d',iris2:'#fff29a',nariz:'#33202c',chama:'#ff9a1f',chama2:'#ffe95c',folha:'#4fb85c',ouro:'#ffc82e',cristal:'#5fe6e0',agua:'#3f9fe0',agua2:'#8fdcf8',flor:'#ff7fb0',flor2:'#ffb3d1',chifre:'#f6e8c4',garra:'#fff6e4',joia:'#ff4a6a',madeira:'#8a5a34',nuvem:'#dfe8f8',raio:'#ffd83a',...o});
 const N1={n:1};
@@ -531,7 +544,7 @@ const texL=c=>{const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.
 const boneca=async(pe,pal,G)=>{const c=await telaSvg(svgF(pe,pal));return{t:texL(c),g:infla(c,G)}};
 // desenho de cada criatura: função(costas) e paleta
 const DES={};{const p=(id,f,k,pal)=>DES[id]={f,k,pal};for(const[id,b]of[['brasito','cobra'],['boitara','cobra2'],['boitara3','cobra3'],['jaguareu','onca'],['capibrejo','capi'],['mapingor','fullnay']])p(id,()=>FOFO[b](),COSTAS[b]?()=>COSTAS[b]():null,PAL[b]);
-  for(const b in FAM)BICHOS[b].linha.forEach((id,i)=>{if(!DES[id])p(id,()=>FAM[b](i+1,0),()=>FAM[b](i+1,1),FAMP[b][i])});for(const b in UNI)p(b,()=>UNI[b](0),BICHOS[b].chefe?null:()=>UNI[b](1),UNIP[b])}
+  for(const b in FAM)BICHOS[b].linha.forEach((id,i)=>{if(!DES[id])p(id,()=>FAM[b](i+1,0),()=>FAM[b](i+1,1),FAMP[b][i])});for(const b in UNI)p(b,()=>UNI[b](0),BICHOS[b].chefe?null:()=>UNI[b](1),UNIP[b]);p('fullnayz',()=>FOFO.fullnay(),()=>COSTAS.fullnay(),PAL.fullnayz)}
 // criatura sob demanda: desenha só o que aparece na tela, uma por vez, e avisa quando fica pronta
 const LISO={},VAGO=(()=>{const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute([-.8,0,0,.8,0,0,0,1.75,0],3));g.setAttribute('normal',new T3.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new T3.Float32BufferAttribute([0,0,0,0,0,0],2));g.computeBoundingBox();return g})(),NADA=(()=>{const c=document.createElement('canvas');c.width=c.height=4;return texL(c)})();
 let filaD=Promise.resolve();
@@ -590,7 +603,7 @@ function mundoLiso(){const Sp=new T3.SphereGeometry(1,12,9),C=new T3.CylinderGeo
 const suaviza=c=>c.traverse(o=>[].concat(o.material||[]).forEach(m=>{if(m.map&&m.map.magFilter===T3.NearestFilter&&!m.alphaTest){m.map.magFilter=T3.LinearFilter;m.map.needsUpdate=true}}));
 function instala(){
   sprite=id=>adesivo(id);geoBicho=(id,e)=>pede(id,e).g;
-  bicho3d=(id,e)=>{const q=pede(id,e),m=new T3.Mesh(q.g,matL(q.t));m.castShadow=true;if(!q.ok){m.visible=false;q.espera.then(()=>{m.geometry=q.g;m.material.map=q.t;m.visible=true;m.userData.pronto?.()})}return m};
+  bicho3d=(id,e)=>{const q=pede(id,e),m=new T3.Mesh(q.g,BICHOS[id].lenda?reluz(matL(q.t)):matL(q.t));m.castShadow=true;if(!q.ok){m.visible=false;q.espera.then(()=>{m.geometry=q.g;m.material.map=q.t;m.visible=true;m.userData.pronto?.()})}return m};
   const pa=poeAtor;poeAtor=(ch,id,lado,i,e=1)=>{const a=pa(ch,id,lado,i,e*(BICHOS[id].chefe?1.05:lado?1.2:1.1));a.m.rotation.set(-.2,lado?-.06:LU.b==='capa'?0:.16,0);a.m.userData.pronto=()=>{a.alt=a.m.geometry.boundingBox.max.y*a.base};return a};
   miniBicho=(id,e)=>{const m=bicho3d(id,false);m.scale.setScalar(.56*porte(id));m.rotation.x=-.2;return m};
   // de lado, o boneco gira; de costas, usa o outro desenho

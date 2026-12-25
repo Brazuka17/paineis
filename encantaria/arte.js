@@ -292,3 +292,6 @@ for(const k of NOVAS)ART[k]=cabe(ART[k]);
 const PELE={brasito:'esc',boitara:'esc',botarel:'',jacarumbo:'esc',guaralume:'pelo',capibrejo:'pelo',jaguareu:'pelo',tamanduque:'pelo',mulabrasa:'pelo',ararajo:'pena',murucuta:'pena',tuiuvento:'pena',ipezim:'pena',curupinho:''};
 for(const k in PELE)if(PELE[k])ART[k]=ART[k].map(p=>!p.o&&(p.k==='E'&&Math.min(p.rx,p.ry)>10||p.k==='T'&&Math.max(...p.p.map(q=>q[2]))>8)?{...p,tx:PELE[k]}:p);
 }
+
+// a versão capturável usa o mesmo desenho do chefe
+ART.fullnayz=ART.mapingor;

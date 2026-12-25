@@ -112,6 +112,7 @@ TTTTTTTTGGTTTTTTTT`.split('\n');
 const MW=18,MH=22,Q=16;
 // NPCs: rastreadores desafiam quem fala com eles
 const GENTE_CLAREIRA=[
+  {id:'agiota1',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
   {id:'nila',cura:1,x:4,y:19,n:'Dona Nilá',cor:['#e9d8ad','#7650b5','#5a3a2a']},
   {id:'ze',loja:1,x:9,y:18,n:'Seu Zé',cor:['#c8402e','#f3e3b4','#8a5a3c']},
   {id:'jurema',x:11,y:11,n:'Jurema',cor:['#358f45','#ffc93a','#7a4c2c'],time:[['tatuira',6],['ararajo',6]],pr:40,diz:'Dupla que se dá bem bate mais forte. Dupla que briga só atrapalha. Quer ver?',fim:'Lute sempre com a mesma dupla: o laço cresce e o combo desanda menos.'},
@@ -119,11 +120,13 @@ const GENTE_CLAREIRA=[
   {id:'caio',x:10,y:5,n:'Caiçara',cor:['#2a1a2e','#d8452b','#a8714a'],time:[['jaguareu',11],['jacarumbo',11],['guaralume',11],['murucuta',11]],pr:90,diz:'Lá em cima dorme um gigante. Primeiro, passe por mim.',fim:'Pode subir. Leve garapa. Muita garapa.'},
   {id:'placa',x:7,y:18,n:'Placa',placa:1,diz:'Aldeia do Curumim. Mato da direita: nível 2 a 4. Mato da esquerda: nível 6 ou mais, e cresce com o seu time. Ao norte: não acorde o gigante.'},
   {id:'chefe',x:8,y:2,n:'Fullnay',bicho:'mapingor',item:'maraca',time:[['mapingor',14]],pr:200,diz:'O chão treme. Um olho enorme se abre e encara você.',dica:'Vá com quatro companheiros no nível 13 ou mais.',
-    vitoria:['O gigante boceja, coça a barriga e olha para você de outro jeito.','Fullnay: Me pagaram para fechar a trilha. Disseram que a mata já tinha dono.','Fullnay: Não vi o rosto de ninguém. Só um papel, com um carimbo de Brasília.','Primeira pista! E Fullnay deixa com você um item lendário: o Cachimbo da Paz. Equipe em START, aba Mochila.','A trilha para a Amazônia está aberta.']}
+    vitoria:['O gigante boceja, coça a barriga e olha para você de outro jeito.','Fullnay: Me pagaram para fechar a trilha. Disseram que a mata já tinha dono.','Fullnay: Não vi o rosto de ninguém. Só um papel, com um carimbo de Brasília.','Primeira pista! E Fullnay deixa com você um item lendário: o Cachimbo da Paz. Equipe em START, aba Mochila.','A trilha para a Amazônia está aberta.','Fullnay sobe para a clareira da direita. Parece que ele quer brincar mais uma vez.']},
+  {id:'fullnay1',x:10,y:2,n:'Fullnay',bicho:'fullnayz',lenda:15,depois:'chefe',diz:'Fullnay está de bom humor, e isso é ainda mais assustador. O pelo dele brilha feito ouro.'}
 ];
 // criaturas soltas no mato: dá para ver quem é e escolher a luta
 const ZONAS_CLAREIRA=[{x0:12,y0:11,x1:17,y1:17,lv:[2,4],b:['tatuira','capibrejo','ararajo','ipezim','tuiuvento','tamanduque'],raro:'jacarumbo',n:4},{x0:1,y0:5,x1:7,y1:9,lv:[6,9],sobe:1,b:['redemunho','murucuta','guaralume','ipezim','ararajo','tamanduque'],raro:'jaguareu',muito:'mulabrasa',n:5}];
 const GENTE_AMAZONIA=[
+  {id:'agiota2',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
   {id:'araci',cura:1,x:4,y:19,n:'Araci',cor:['#7650b5','#e9d8ad','#7a4c2c'],diz:'Araci: Passei um café agora. Beba na sombra da samaúma. Pronto, todos com a vida cheia.'},
   {id:'tonho',loja:1,x:9,y:18,n:'Seu Tonho',cor:['#2c7fd1','#f3e3b4','#5a3a2a']},
   {id:'caua',x:11,y:10,n:'Cauã',cor:['#d8452b','#358f45','#8a5a3c'],time:[['piranhim',16],['saporim',16]],pr:110,diz:'De noite a cerca anda. Eu vi. Mostre que você sabe se defender.',fim:'A cerca anda porque alguém empurra. Pergunte ao rio.'},
@@ -135,6 +138,7 @@ const GENTE_AMAZONIA=[
   {id:'onca1',x:14,y:8,n:'Onça-pintada',bicho:'oncapintada',lenda:22,depois:'boiuna',diz:'O mato fica quieto. A Onça-pintada sai da sombra e mede você, sem pressa.'}
 ];
 const GENTE_PANTANAL=[
+  {id:'agiota3',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
   {id:'zefa',cura:1,x:4,y:19,n:'Dona Zefa',cor:['#e9d8ad','#2f9aa6','#6a4028'],diz:'Dona Zefa: Puxa um banco e toma esse café, que está forte. Pronto, todos com a vida cheia.'},
   {id:'dito',loja:1,x:9,y:18,n:'Seu Dito',cor:['#a4683a','#f3e3b4','#8a5a3c']},
   {id:'juvenal',x:12,y:10,n:'Juvenal',cor:['#a4683a','#d8452b','#8a5a3c'],time:[['garrotim',23],['ariranim',23]],pr:180,diz:'Perdi meio pasto para a cerca nova. Boi nenhum passa. Vamos ver se você passa.',fim:'Quem cercou não era daqui. Falava bonito e não sabia o nome de um bicho.'},
@@ -147,6 +151,7 @@ const GENTE_PANTANAL=[
 ];
 const ZONAS_PANTANAL=[{x0:3,y0:4,x1:7,y1:8,lv:[21,24],sobe:1,b:['garrotim','quatim','tuiuvento','ararajo'],raro:'jaguareu',n:4},{x0:11,y0:4,x1:16,y1:8,lv:[21,24],sobe:1,b:['ariranim','garrotim','quatim','capibrejo'],raro:'tamanduque',n:4},{x0:1,y0:11,x1:6,y1:15,lv:[20,22],sobe:1,b:['quatim','ariranim','capibrejo','tuiuvento'],raro:'jacarumbo',n:3},{x0:14,y0:12,x1:17,y1:15,lv:[20,22],sobe:1,b:['garrotim','ariranim','quatim'],raro:'piranhim',n:2}];
 const GENTE_CERRADO=[
+  {id:'agiota4',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
   {id:'cora',cura:1,x:4,y:19,n:'Dona Cora',cor:['#ffc93a','#d8452b','#7a4c2c'],diz:'Dona Cora: Café coado no pano, do jeito que é bom. Pronto, todos com a vida cheia.'},
   {id:'zeca',loja:1,x:9,y:18,n:'Zeca Pequi',cor:['#358f45','#ffc93a','#8a5a3c']},
   {id:'dora',x:12,y:9,n:'Dora',cor:['#2f9aa6','#ffc93a','#8a5a3c'],time:[['seriemim',30],['pequinho',30]],pr:280,diz:'Aqui tinha sombra. Cadê? Só ouço motor. Se você aguenta o tranco, me mostre.',fim:'Contra o fogo, leve quem é de Fogo. Ele não sente o campo queimar.'},
@@ -159,6 +164,7 @@ const GENTE_CERRADO=[
 ];
 const ZONAS_CERRADO=[{x0:1,y0:3,x1:6,y1:7,lv:[28,31],sobe:1,b:['seriemim','cupinzim','guaralume','pequinho'],raro:'mulabrasa',n:4},{x0:11,y0:2,x1:16,y1:7,lv:[28,31],sobe:1,b:['pequinho','seriemim','cupinzim','tatuira'],raro:'quatim',n:4},{x0:1,y0:9,x1:5,y1:16,lv:[27,29],sobe:1,b:['cupinzim','tamanduque','seriemim'],raro:'jaguareu',n:3},{x0:14,y0:12,x1:17,y1:16,lv:[27,29],sobe:1,b:['pequinho','cupinzim','ararajo'],raro:'garrotim',n:2}];
 const GENTE_ATLANTICA=[
+  {id:'agiota5',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
   {id:'nair',cura:1,x:4,y:19,n:'Vó Nair',cor:['#d890e0','#358f45','#c08d62'],diz:'Vó Nair: Toma o café todo, que nesta serra não é bom dormir. Pronto, vida cheia.'},
   {id:'chico',loja:1,x:9,y:18,n:'Chico Banana',cor:['#ffc93a','#358f45','#8a5a3c']},
   {id:'lia',x:4,y:9,n:'Lia',cor:['#2f9aa6','#d868b8','#a8714a'],time:[['guaiamim',36],['beijim',36]],pr:430,diz:'O mangue encolheu tanto que os caranguejos fazem fila. Lute comigo, quero saber se ainda dá para confiar em alguém.',fim:'Sobrou um pedacinho de mata em cada dez. É esse pedacinho que ela guarda dormindo.'},
@@ -197,7 +203,7 @@ function usaMapa(k){const m=MAPAS[k]||MAPAS.clareira;if(m===MP)return;MP=m;GENTE
 const aberta=(m,y)=>y>9?!!m.sul:!!m.norte&&!!S?.f[m.chefe];
 const cel=(x,y)=>{const c=MP.l[y]?.[x]||'T';return c==='G'?aberta(MP,y)?'=':'T':c==='P'?aberta(MP,0)?'=':'~':c};
 // quem está à vista: chefe some depois de vencido; lendário só aparece depois do chefe e até ser capturado
-const aVista=g=>g.lenda?!!S?.f[g.depois]&&!S.tem[g.bicho]:!(g.bicho&&S?.f[g.id]);
+const aVista=g=>g.lenda?!!S?.f[g.depois]&&!S.tem[g.bicho]&&!S.f[g.id]:!(g.bicho&&S?.f[g.id]);
 let brilhos=[],chao=null;
 const sorteia=a=>a[Math.random()*a.length|0];
 function nasce(z){for(let i=0;i<60;i++){const x=z.x0+(Math.random()*(z.x1-z.x0)|0),y=z.y0+(Math.random()*(z.y1-z.y0)|0);if(cel(x,y)!==','||brilhos.some(b=>b.x===x&&b.y===y)||(S&&S.x===x&&S.y===y))continue;

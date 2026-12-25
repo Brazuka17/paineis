@@ -36,12 +36,20 @@ try:
             ok(f'{m}: {q[0]}',f,f'{n+1} tentativas' if q[1] else '')
         l=g.evaluate("GENTE.find(q=>q.lenda)?.id");le=g.evaluate("GENTE.find(q=>q.lenda)?.bicho||GENTE.find(q=>q.lenda)?.b||null")
         if l:
-            ok(f'{m}: lendário aparece depois do chefe',g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)"));g.evaluate("window.__cap=1;0");f=False
+            r=g.evaluate('''async()=>{const L=GENTE.find(q=>q.lenda),A=GENTE.find(q=>q.agiota),q=()=>new Promise(r=>setTimeout(r,120)),o=[],din=S.din,F=S.f;
+ const ve=async()=>{void conversa(A);await q();const t=cx2.hidden?'':cx2.innerText;while(!cx2.hidden){cx2.click();await q()}return t};
+ S.f={...F};delete S.f[L.depois];o.push((await ve()).includes('qualquer monstro'));S.f={...F};o.push((await ve()).includes('de graça'));
+ S.f={...F,[L.id]:1};o.push(!aVista(L));S.din=99;void conversa(A);await q();o.push($('[data-v=s]').disabled&&folha.innerText.includes('Faltam'));$('[data-v=n]').click();await q();o.push(S.din===99&&!!S.f[L.id]&&!ocupado);
+ S.din=100;void conversa(A);await q();$('[data-v=s]').click();await q();o.push(S.din===0&&aVista(L)&&!carrega().f[L.id]&&carrega().din===0);window.__of=o;S.din=din;return o}''');ate(g)
+            ok(f'{m}: Agiota: antes do chefe, de graça, some, sem dinheiro, recusa e paga',all(r) and len(r)==6,r);g.evaluate("q=>{delete S.f[q];delete S.tem[GENTE.find(z=>z.lenda).bicho];S.time=S.time.filter(c=>!BICHOS[c.id].lenda);S.ref=S.ref.filter(c=>!BICHOS[c.id].lenda);0}",l)
+            ok(f'{m}: lendário aparece depois do chefe',g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)"));g.evaluate("window.__cap=1;0");f=False;pagou=None
             for n in range(40):
-                g.evaluate("for(const c of S.time)c.hp=vidaMax(c);S.itens.pix=60;void conversa(GENTE.find(q=>q.lenda))");ate(g)
-                f=not g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)")
+                g.evaluate("for(const c of S.time)c.hp=vidaMax(c);S.itens.pix=60;S.din=500;window.__d0=S.din;void conversa(GENTE.find(q=>S.f[GENTE.find(z=>z.lenda).id]?q.agiota:q.lenda))");ate(g)
+                f=g.evaluate("!!S.tem[GENTE.find(q=>q.lenda).bicho]")
+                if n and pagou is None:pagou=g.evaluate("S.din<=__d0-100+200")
                 if f:break
-            ok(f'{m}: lendário capturado',f,f'{n+1} tentativas');g.evaluate("window.__cap=0;S.time=S.time.slice(0,4);0")
+            ok(f'{m}: lendário capturado',f,f'{n+1} tentativas');ok(f'{m}: lendário some do mapa depois da luta',not g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)"))
+            g.evaluate("void conversa(GENTE.find(q=>q.agiota))");g.wait_for_timeout(200);ok(f'{m}: Agiota não vende o que já é seu','já está com você' in g.evaluate("cx2.innerText"));ate(g);g.evaluate("window.__cap=0;S.time=S.time.slice(0,4);0")
         ok(f'{m}: código de salvamento e recarga',g.evaluate("(()=>{salva();const a=leCodigo(geraCodigo(S)),b=carrega();return a.m===S.m&&b.m===S.m&&a.din===S.din&&Object.keys(a.f).length===Object.keys(S.f).length&&JSON.stringify(a.len)===JSON.stringify(S.len)&&b.time.length===S.time.length})()"))
         if m!=ms[-1]:g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)");g.wait_for_timeout(1300);ate(g)
     for m in ms[:-1][::-1]:g.evaluate("S.x=8;S.y=20;ANDA.t=1;void tenta(0,1)");g.wait_for_timeout(1300);ate(g);ok(f'volta para {m}',g.evaluate("S.m")==m)
