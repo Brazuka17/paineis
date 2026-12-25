@@ -1,6 +1,7 @@
 // Abre uma sala de mentira neste aparelho, pelos servidores de verdade, e mede a ida e volta de cada um
+const EXTRAS=[{n:'Coreflux',u:'wss://iot.coreflux.cloud:443'},{n:'Coreflux2',u:'wss://iot.coreflux.cloud/mqtt'},{n:'Eclipse2',u:'wss://mqtt.eclipseprojects.io:443/mqtt'},{n:'MQTTcool',u:'wss://broker.mqtt.cool'},{n:'Mosq443',u:'wss://test.mosquitto.org/mqtt'},{n:'EMQX443',u:'wss://broker.emqx.io/mqtt'},{n:'HiveMQ443',u:'wss://broker.hivemq.com/mqtt'},{n:'Dashboard',u:'wss://broker.mqttdashboard.com/mqtt'}];
 (async()=>{const l=document.getElementById('l'),p=t=>{const e=document.createElement('li');e.textContent=t;l.append(e)},dorme=ms=>new Promise(r=>setTimeout(r,ms));let bons=0;
-  for(const r of REDES){const cod='T'+aoAcaso(4);let volta=[],t0=0;
+  for(const r of location.hash==='#mais'?EXTRAS:REDES){const cod='T'+aoAcaso(4);let volta=[],t0=0;
     const h=await rede({cod,host:true,lista:[r],ouve:m=>h.manda({eco:m.n})}),c=await rede({cod,host:false,lista:[r],ouve:m=>volta.push(Date.now()-t0)});
     for(let i=0;i<60&&!(h.prontas()&&c.prontas());i++)await dorme(200);
     if(!(h.prontas()&&c.prontas()))p(`${r.n}: não conectou (${h.fios[0].erro})`);

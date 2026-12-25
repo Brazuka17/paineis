@@ -1,0 +1,39 @@
+# campanha sozinho: tutorial do zero, todos os mapas, pessoas, chefes, passagens, lendários e salvamento
+from base import *
+try:
+  with sync_playwright() as p:
+    b=chrome(p);g=b.new_context(viewport={'width':360,'height':640},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(20000);g.on('pageerror',lambda e:(errs.append(str(e)[:200]),print('ERRO',str(e)[:300])))
+    g.goto(U);g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};0");g.click('#nova');g.click('.hist .pula');g.click('[data-i=brasito]');g.click('[data-i=redemunho]');g.click('#vai');g.evaluate("VEL=.01");ok('jogo novo e tutorial',ate(g))
+    g.evaluate("S.vel=1;VEL=.01;0")
+    for i in range(3):g.evaluate("brilhos.length||povoa();void selvagem(brilhos[0])");f=ate(g)
+    ok('lutas selvagens',f);g.evaluate("void menu('guia')");g.wait_for_timeout(150);g.click('[data-v=aula]');ok('repetir o tutorial',ate(g))
+    g.evaluate("for(const k of['aula','historia','ficha','golpes','insp','leve','pix','alvo','combo','defesa'])S.dicas[k]=1;S.time=['boitara3','redemunho3','capibrejo3','jaguareu3'].map(i=>novo(i,55));S.itens.pix=60;S.x=5;S.y=19;explora()")
+    ms=g.evaluate("Object.keys(MAPAS)")
+    for m in ms:
+        ok(f'{m}: chegou',g.evaluate("S.m")==m);chefe=g.evaluate("GENTE.find(q=>q.bicho)?.id")
+        r=g.evaluate("(()=>{const f=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if('.,=f'.includes(cel(x,y))&&!quem(x,y)&&!caminho(x,y))f.push([x,y,cel(x,y)]);for(const q of GENTE)if(!DIRS.some(([a,b])=>caminho(q.x+a,q.y+b)))f.push(q.id);return f})()")
+        ok(f'{m}: tudo alcançável antes do chefe',not [x for x in r if not (isinstance(x,list) and x[1]<=2)],r)
+        for q in g.evaluate("GENTE.filter(q=>!q.lenda).sort((a,b)=>!!a.bicho-!!b.bicho).map(q=>[q.id,!!q.time,!!q.loja])"):
+            f=False
+            for n in range(12):
+                g.evaluate("q=>{for(const c of S.time)c.hp=vidaMax(c);void conversa(GENTE.find(g=>g.id===q))}",q[0])
+                if q[2]:g.wait_for_timeout(200);g.click('[data-v=x]')
+                f=ate(g)
+                if not f or not q[1]:break
+                f=g.evaluate("q=>!!S.f[q]",q[0])
+                if f:break
+            ok(f'{m}: {q[0]}',f,f'{n+1} tentativas' if q[1] else '')
+        l=g.evaluate("GENTE.find(q=>q.lenda)?.id");le=g.evaluate("GENTE.find(q=>q.lenda)?.bicho||GENTE.find(q=>q.lenda)?.b||null")
+        if l:
+            ok(f'{m}: lendário aparece depois do chefe',g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)"));g.evaluate("window.__cap=1;0");f=False
+            for n in range(40):
+                g.evaluate("for(const c of S.time)c.hp=vidaMax(c);S.itens.pix=60;void conversa(GENTE.find(q=>q.lenda))");ate(g)
+                f=not g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)")
+                if f:break
+            ok(f'{m}: lendário capturado',f,f'{n+1} tentativas');g.evaluate("window.__cap=0;S.time=S.time.slice(0,4);0")
+        ok(f'{m}: código de salvamento e recarga',g.evaluate("(()=>{salva();const a=leCodigo(geraCodigo(S)),b=carrega();return a.m===S.m&&b.m===S.m&&a.din===S.din&&Object.keys(a.f).length===Object.keys(S.f).length&&JSON.stringify(a.len)===JSON.stringify(S.len)&&b.time.length===S.time.length})()"))
+        if m!=ms[-1]:g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)");g.wait_for_timeout(1300);ate(g)
+    for m in ms[:-1][::-1]:g.evaluate("S.x=8;S.y=20;ANDA.t=1;void tenta(0,1)");g.wait_for_timeout(1300);ate(g);ok(f'volta para {m}',g.evaluate("S.m")==m)
+    g.evaluate("salva()");g.reload();g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};0");g.click('#cont');g.wait_for_timeout(800);ok('continua depois de fechar',g.evaluate("S.m")==ms[0] and g.evaluate("modo")=='mundo');b.close()
+except Exception as e:ok('teste chegou ao fim',False,str(e)[:400])
+fim()

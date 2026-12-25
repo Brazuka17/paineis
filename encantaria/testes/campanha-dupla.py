@@ -1,0 +1,30 @@
+# a história inteira em dupla, todos os treinadores e chefes, com a ligação caindo a cada 6 segundos
+from base import *
+servidores();CAI=6;random.seed(int(os.environ.get('SEMENTE','5')))
+try:
+  with sync_playwright() as p:
+    b=chrome(p);A=pag(b,'Rafa',9,['boitara3','jaguareu3']);B=pag(b,'Vini',9,['redemunho3'],45000,360,640);conecta(A,B);A.click('#anda');B.click('#anda');pronto(A,B)
+    seq=A.evaluate("Object.keys(MAPAS).map(m=>[m,MAPAS[m].gente.filter(g=>g.time).map(g=>[g.id,!!g.bicho,Math.max(...g.time.map(t=>t[1]))])])")
+    q=[0,0]
+    def quedas(t):
+        if CAI and time.time()-q[0]>CAI:
+            q[0]=time.time();q[1]+=1;g=random.choice([A,B]);g.evaluate("SALA?.R?.fios.forEach(f=>f.derruba?.())")
+    for m,gs in seq:
+        for g in(A,B):g.evaluate("m=>{if(S.m!==m){S.m=m;S.x=5;S.y=19;ANDA.t=1;brilhos=[];explora();MU.mapa=null}}",m)
+        A.wait_for_timeout(1200);pronto(A,B)
+        for id,ch,lv in sorted(gs,key=lambda z:z[1]):
+            for k,g in enumerate((A,B)):g.evaluate("([lv,k])=>{S.time.forEach((c,i)=>{const n=novo(formaNoNivel(BASES[(k*3+i)%BASES.length],lv),lv);Object.assign(c,n)});salva()}",[lv+1,k])
+            for i in range(12):
+                w=[A,B][(i+hash(id))%2];o=B if w is A else A
+                A.wait_for_function("SALA?.C?.vivo");B.wait_for_function("SALA?.C?.vivo");pronto(A,B);chama(w,id)
+                try:w.click('[data-v=s]',timeout=8000)
+                except Exception:roda([A,B],20);continue
+                if not roda([A,B],150,on=quedas):raise Exception('travou em '+id)
+                f=[x.evaluate("id=>!!S.f[id]",id) for x in(A,B)]
+                if f[0]!=f[1]:ok('história igual nos dois',False,id)
+                if all(f):break
+            ok(f'{m}: {id}',all(f),f'nível {lv}, {i+1} tentativas')
+    ok('os dois têm os mesmos avanços',st(A)['f'].split(',').sort()==st(B)['f'].split(',').sort() and st(A)['len']==st(B)['len'],f"{q[1]} quedas")
+    b.close()
+except Exception as e:ok('teste chegou ao fim',False,str(e)[:300])
+fim()

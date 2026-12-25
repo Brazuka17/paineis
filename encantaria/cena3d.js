@@ -184,11 +184,19 @@ function montaMundo(){
   const ga=relevo(tela(8,11,g=>{g.fillStyle=PRETO;g.fillRect(1,0,6,11);g.fillStyle='#f83838';g.fillRect(3,1,2,6);g.fillRect(3,8,2,2)}),1,1/18);
   for(const g of GENTE){let o;if(g.bicho){o=new T3.Group();const b=bicho3d(g.bicho);b.scale.setScalar(1.2);o.add(b);o.position.set(g.x+(g.lenda?.5:1),0,g.y+.4);if(g.lenda)b.scale.setScalar(.8)}else if(g.placa){o=placa3d();o.position.set(g.x+.5,0,g.y+.5)}else{o=gente3d(g.cor);o.position.set(g.x+.5,0,g.y+.5);if(g.time){o.av=new T3.Mesh(ga,MATV);o.add(o.av)}}c.add(o);MU.gente.set(g.id,o)}
 }
-function bichoAnda(o,id){if(o.id!==id){if(o.m)o.g.remove(o.m,o.e);o.m=miniBicho(id,false);o.e=miniBicho(id,true);o.g.add(o.m,o.e);o.id=id}}
+// o: {g grupo} ou o próprio grupo
+function bichoAnda(o,id){if(o.isObject3D){const q=o.userData;q.g=o;if(q.id!==id){bichoAnda(q,id);q.e.visible=false}return}if(o.id!==id){if(o.m)o.g.remove(o.m,o.e);o.m=miniBicho(id,false);o.e=miniBicho(id,true);o.g.add(o.m,o.e);o.id=id}}
 function mundo(t,dt){
   const chm=S.m+(S.f[MP.chefe]?1:0);if(MU?.ch!==chm){if(CENARIOS[chm])MU=CENARIOS[chm];else{montaMundo();CENARIOS[chm]=MU;MU.ch=chm}MU.pronto=false}
   const M=MU,k=ANDA.t,px=S.x-ANDA.fx*(1-k),py=S.y-ANDA.fy*(1-k),pulo=k<1&&!calmo?Math.abs(Math.sin(k*Math.PI))*.05:0;
   if(k>=1&&M.pk<1)M.pe=!M.pe;M.pk=k;M.eu.position.set(px+.5,pulo,py+.5);M.eu.quadro(ANDA.dir,k<1&&k>.2&&k<.8?(M.pe?1:3):0);
+  // parceiro da dupla online, quando está no mesmo mapa
+  const P=typeof SALA!=='undefined'&&SALA?.anda&&SALA.P,ve=P&&P.a&&P.m===S.m&&Date.now()-P.t<20000&&SALA.par;if(ve){let q=M.par;const nm=SALA.par.nome;
+    if(!q||q.nm!==nm){if(q)M.c.remove(q.g,q.b);q=M.par={nm,g:heroi3d(),b:new T3.Group(),x:P.x,y:P.y};q.g.children[0].material.color.set('#b4dcff');
+      const et=new T3.Mesh(new T3.PlaneGeometry(1.5,.336),new T3.MeshBasicMaterial({map:texDe(tela(152,34,g=>{g.fillStyle='#1b1026';g.fillRect(0,0,152,34);g.fillStyle='#0f8f7c';g.fillRect(3,3,146,28);g.fillStyle='#fff';g.font='22px Jogo,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(nm,76,18,138)}))}));et.position.y=1.85;et.rotation.x=-.3;q.g.add(et);M.c.add(q.g,q.b)}
+    const ax=P.x-q.x,ay=P.y-q.y,l=Math.hypot(ax,ay),v=dt/190;if(l>6){q.x=P.x;q.y=P.y}else if(l>.01){const e=Math.min(1,v*Math.max(1,l)/l);q.x+=ax*e;q.y+=ay*e}
+    q.g.position.set(q.x+.5,0,q.y+.5);q.g.quadro(P.d,l>.05?((t/160|0)&1?1:3):0);bichoAnda(q.b,SALA.par.c.id);if(!q.o)q.o=q.b;const[dx,dy]=DIRS[P.d];q.sx=(q.sx??q.x)+((q.x-dx*.95)-(q.sx??q.x))*.15;q.sy=(q.sy??q.y)+((q.y-dy*.95)-(q.sy??q.y))*.15;q.b.position.set(q.sx+.5,0,q.sy+.5)}
+  if(M.par){M.par.g.visible=M.par.b.visible=!!ve}
   // o primeiro do time segue você
   const lid=S.time.find(c=>c.hp>0);if(!M.seg){M.seg={g:new T3.Group()};M.c.add(M.seg.g);M.sx=px;M.sz=py}
   if(lid){bichoAnda(M.seg,lid.id);const[ax,ay]=ANDA.atras||[S.x,S.y+1],[bx,by]=ANDA.atras2||[ax,ay],tx=bx+(ax-bx)*k,ty=by+(ay-by)*k;if(Math.hypot(tx-M.sx,ty-M.sz)>3){M.sx=tx;M.sz=ty}const vx=tx-M.sx;M.sx+=(tx-M.sx)*.35;M.sz+=(ty-M.sz)*.35;if(Math.abs(vx)>.02)M.seg.dir=vx>0;M.seg.m.visible=!M.seg.dir;M.seg.e.visible=!!M.seg.dir;M.seg.g.position.set(M.sx+.5,k<1?Math.abs(Math.sin(k*Math.PI*2))*.12:0,M.sz+.5)}M.seg.g.visible=!!lid;
