@@ -1,7 +1,7 @@
 // Fluxo do jogo: progresso salvo, capa, exploração, menus e o que acontece antes e depois das batalhas.
 const CHAVE='encantaria-v1';
 let S=null,ocupado=false;
-const zero=()=>({v:1,x:5,y:19,time:[],ref:[],f:{},visto:{},tem:{},itens:{pix:5,garapa:3,guarana:1,rapadura:1},din:50,lac:{},dicas:{},len:{},eq:null,vit:0,vel:1,mudo:0,semMus:0,dif:'facil'});
+const zero=()=>({v:1,x:5,y:19,time:[],ref:[],f:{},visto:{},tem:{},itens:{pix:5,garapa:3,guarana:1,rapadura:1},din:50,lac:{},m:'clareira',dicas:{},len:{},eq:null,vit:0,vel:1,mudo:0,semMus:0,dif:'facil'});
 const MOEDA='<svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="#f8c820" stroke="#2a1a2e" stroke-width="2.500"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#a86a08" stroke-width="1.600"/><path d="M12 7.500l4 4.500-4 4.500-4-4.500z" fill="#a86a08"/></svg>';
 const brl=n=>`BRL ${n.toLocaleString('pt-BR')}`;
 function mostraBrl(){const e=$('#brl');if(!S||modo!=='mundo'){e.hidden=true;return}const v=brl(S.din);if(e.dataset.v!==v){if(e.dataset.v){e.classList.remove('pula');void e.offsetWidth;e.classList.add('pula')}e.dataset.v=v;e.innerHTML=MOEDA+v}e.hidden=false}
@@ -15,9 +15,8 @@ function limpa(o){
   z.time=o.time.map(bi).filter(Boolean).slice(0,4);z.ref=(Array.isArray(o.ref)?o.ref:[]).map(bi).filter(Boolean).slice(0,200);if(!z.time.length)return null;
   const us=new Set([...z.time,...z.ref].map(c=>c.u));if(o.lac&&typeof o.lac==='object')for(const k of Object.keys(o.lac))if(/^\d+-\d+$/.test(k)&&k.split('-').every(u=>us.has(+u)))z.lac[k]=num(o.lac[k],0,99,0);
   if(o.dicas&&typeof o.dicas==='object')for(const k of Object.keys(o.dicas))if(/^[a-z]{2,12}$/.test(k))z.dicas[k]=1;
-  z.x=num(o.x,0,MW-1,5);z.y=num(o.y,0,MH-1,19);if(!livre(z.x,z.y)){z.x=5;z.y=19}
-  for(const k in ITENS)z.itens[k]=num(o.itens?.[k],0,99,0);if(o.itens&&o.itens.pix===undefined)z.itens.pix=5;for(const g of GENTE)if(o.f?.[g.id])z.f[g.id]=1;for(const k in BICHOS){if(o.visto?.[k])z.visto[k]=1;if(o.tem?.[k])z.tem[k]=1}
-  z.din=num(o.din,0,99999,0);z.vit=num(o.vit,0,99999,0);z.vel=o.vel===.5?.5:1;z.mudo=o.mudo?1:0;z.semMus=o.semMus?1:0;for(const k in LENDARIOS)if(o.len?.[k])z.len[k]=1;if(z.f.chefe)z.len.maraca=1;z.eq=typeof o.eq==='string'&&z.len[o.eq]?o.eq:null;z.dif=Object.hasOwn(DIFICULDADES,o.dif)?o.dif:'facil';return z}
+    for(const k in ITENS)z.itens[k]=num(o.itens?.[k],0,99,0);if(o.itens&&o.itens.pix===undefined)z.itens.pix=5;for(const g of TODOS)if(o.f?.[g.id])z.f[g.id]=1;z.m=Object.hasOwn(MAPAS,o.m)&&(o.m==='clareira'||z.f.chefe)?o.m:'clareira';z.x=num(o.x,0,MW-1,5);z.y=num(o.y,0,MH-1,19);if(!'.,=f'.includes(MAPAS[z.m].l[z.y][z.x])||MAPAS[z.m].gente.some(g=>g.x===z.x&&g.y===z.y)){z.x=5;z.y=19}for(const k in BICHOS){if(o.visto?.[k])z.visto[k]=1;if(o.tem?.[k])z.tem[k]=1}
+  z.din=num(o.din,0,99999,0);z.vit=num(o.vit,0,99999,0);z.vel=o.vel===.5?.5:1;z.mudo=o.mudo?1:0;z.semMus=o.semMus?1:0;for(const k in LENDARIOS)if(o.len?.[k])z.len[k]=1;for(const g of TODOS)if(g.item&&z.f[g.id])z.len[g.item]=1;z.eq=typeof o.eq==='string'&&z.len[o.eq]?o.eq:null;z.dif=Object.hasOwn(DIFICULDADES,o.dif)?o.dif:'facil';return z}
 const chLaco=(a,b)=>[a.u,b.u].sort((x,y)=>x-y).join('-');
 const laco=(a,b)=>S?.lac?.[chLaco(a,b)]||0;
 // afinidade de dois do seu time, por partes
@@ -26,19 +25,19 @@ const carrega=()=>{try{return limpa(JSON.parse(localStorage.getItem(CHAVE)))}cat
 // Código curto do progresso: listas em vez de nomes, mais 4 dígitos de conferência contra cópia incompleta
 // NUNCA mude a ordem destas listas: códigos já guardados dependem dela. Novidades entram sozinhas no fim.
 const noFim=(l,o)=>[...l,...Object.keys(o).filter(k=>!l.includes(k))];
-const IDS=noFim('brasito boitara botinho botarel curupinho currupai tatuira tatumbo redemunho guaralume capibrejo jaguareu ararajo jacarumbo tamanduque ipezim murucuta mulabrasa tuiuvento mapingor boitara3 botarel3 currupai3 tatumbo3 redemunho2 redemunho3 guaralume2 guaralume3 capibrejo2 capibrejo3 jaguareu2 jaguareu3 ararajo2 ararajo3 jacarumbo2 jacarumbo3 tamanduque2 tamanduque3 ipezim2 ipezim3 murucuta2 murucuta3 mulabrasa2 mulabrasa3 tuiuvento2 tuiuvento3'.split(' '),BICHOS),GOS=noFim('mordida fagulha labareda coivara jato remanso pororoca cipoada cipo seiva pedrada tremor soterrar rajada rodopio vendaval susto visagem pesadelo casca cantiga ginga fogareu tromba sapopema vocoroca furacao breu'.split(' '),GOLPES),NTS=Object.keys(NATUREZAS),DFS=Object.keys(DIFICULDADES),ITS=['pix','garapa','guarana','rapadura'];
+const IDS=noFim('brasito boitara botinho botarel curupinho currupai tatuira tatumbo redemunho guaralume capibrejo jaguareu ararajo jacarumbo tamanduque ipezim murucuta mulabrasa tuiuvento mapingor boitara3 botarel3 currupai3 tatumbo3 redemunho2 redemunho3 guaralume2 guaralume3 capibrejo2 capibrejo3 jaguareu2 jaguareu3 ararajo2 ararajo3 jacarumbo2 jacarumbo3 tamanduque2 tamanduque3 ipezim2 ipezim3 murucuta2 murucuta3 mulabrasa2 mulabrasa3 tuiuvento2 tuiuvento3 piranhim piranhim2 piranhim3 preguim preguim2 preguim3 saporim saporim2 saporim3 oncapintada boiuna'.split(' '),BICHOS),GOS=noFim('mordida fagulha labareda coivara jato remanso pororoca cipoada cipo seiva pedrada tremor soterrar rajada rodopio vendaval susto visagem pesadelo casca cantiga ginga fogareu tromba sapopema vocoroca furacao breu bote abraco'.split(' '),GOLPES),NTS=Object.keys(NATUREZAS),DFS=Object.keys(DIFICULDADES),ITS=['pix','garapa','guarana','rapadura'];
 const soma=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%1679616;return h.toString(36).padStart(4,'0')};
 function geraCodigo(s){
   const todos=[...s.time,...s.ref],bi=c=>[IDS.indexOf(c.id),c.lv,c.xp,c.hp,c.da,c.dd,c.vi,NTS.indexOf(c.nt),c.g.map(k=>GOS.indexOf(k))],lac=[];
   todos.forEach((a,i)=>todos.forEach((b,k)=>{const n=k>i&&s.lac[chLaco(a,b)];if(n)lac.push([i,k,n])}));
-  const b=btoa(JSON.stringify([s.x,s.y,s.time.map(bi),s.ref.map(bi),lac,s.din,s.vit,ITS.map(k=>s.itens[k]),Object.keys(s.f),IDS.map(k=>s.tem[k]?2:s.visto[k]?1:0).join(''),Object.keys(s.dicas),DFS.indexOf(s.dif),Object.keys(s.len),s.eq])).replace(/=+$/,'');
+  const b=btoa(JSON.stringify([s.x,s.y,s.time.map(bi),s.ref.map(bi),lac,s.din,s.vit,ITS.map(k=>s.itens[k]),Object.keys(s.f),IDS.map(k=>s.tem[k]?2:s.visto[k]?1:0).join(''),Object.keys(s.dicas),DFS.indexOf(s.dif),Object.keys(s.len),s.eq,s.m])).replace(/=+$/,'');
   return`ENC1.${b}.${soma(b)}`}
 function leCodigo(txt){
   try{const t=String(txt).replace(/\s+/g,'');if(!t.startsWith('ENC1.'))return limpa(JSON.parse(atob(t)));
-    const[,b,h]=t.split('.');if(soma(b)!==h)return null;const[x,y,tm,rf,lac,din,vit,it,f,al,dc,df,ln=[],eq=null]=JSON.parse(atob(b));let u=1+rola(1e9);
+    const[,b,h]=t.split('.');if(soma(b)!==h)return null;const[x,y,tm,rf,lac,din,vit,it,f,al,dc,df,ln=[],eq=null,mp='clareira']=JSON.parse(atob(b));let u=1+rola(1e9);
     const bi=q=>({id:IDS[q[0]],lv:q[1],xp:q[2],hp:q[3],da:q[4],dd:q[5],vi:q[6],nt:NTS[q[7]],g:q[8].map(k=>GOS[k]),u:u++}),time=tm.map(bi),ref=rf.map(bi),todos=[...time,...ref],L={};for(const[i,k,n]of lac)L[chLaco(todos[i],todos[k])]=n;
     const m=v=>Object.fromEntries(IDS.map((k,i)=>[k,+al[i]>=v]));
-    return limpa({v:1,x,y,time,ref,lac:L,din,vit,itens:Object.fromEntries(ITS.map((k,i)=>[k,it[i]])),f:Object.fromEntries(f.map(k=>[k,1])),visto:m(1),tem:m(2),dicas:Object.fromEntries(dc.map(k=>[k,1])),dif:DFS[df],len:Object.fromEntries(ln.map(k=>[k,1])),eq})
+    return limpa({v:1,x,y,time,ref,lac:L,din,vit,itens:Object.fromEntries(ITS.map((k,i)=>[k,it[i]])),f:Object.fromEntries(f.map(k=>[k,1])),visto:m(1),tem:m(2),dicas:Object.fromEntries(dc.map(k=>[k,1])),dif:DFS[df],len:Object.fromEntries(ln.map(k=>[k,1])),eq,m:mp})
   }catch{return null}}
 async function telaSalvar(){
   salva();const cod=geraCodigo(S);let msg='';const copia=async()=>{try{await navigator.clipboard.writeText(cod);msg='Código copiado! Agora cole no bloco de notas do celular.'}catch{msg='Não consegui copiar sozinho. Toque no código, selecione tudo e copie.'}};await copia();som('bom');
@@ -80,7 +79,7 @@ async function inicio(){
     folha.innerHTML=cabec('Escolha dois companheiros')+`<div class="corpo"><p>Dois elementos juntos formam um combo. Troque os pares e veja qual você prefere.</p><div class="grade" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0">${op.map(i=>`<button data-i="${i}" class="${sel.includes(i)?'on':''}">${img(i)}<b style="font-size:17px">${BICHOS[i].n}</b><br>${tag(BICHOS[i].t)}</button>`).join('')}</div>${cb?`<div style="background:${TIPOS[BICHOS[sel[0]].t].c};color:#fff;border-radius:9px;padding:12px;margin-bottom:12px"><b style="font-size:23px">${cb.n}</b><br>${cb.txt}. Elementos: afinidade ${maisMenos(cb.af)}. Bônus de ${cb.d.join('d')}${cb.alvo?', deixa '+cb.alvo.map(c=>COND[c].n.toLowerCase()).join(' e '):''}${cb.cura?', cura a dupla':''}${cb.eu?', a dupla fica '+COND[cb.eu].n.toLowerCase():''}.</div><button class="bt" id="vai" style="width:100%">Partir com esta dupla</button>`:sel.length?`<p>${BICHOS[sel[0]].x}</p>`:''}</div>`;folha.hidden=false;
     folha.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{som('toque');const i=b.dataset.i;sel=sel.includes(i)?sel.filter(q=>q!==i):[...sel.slice(-1),i];p()});if($('#vai'))$('#vai').onclick=()=>{som('nivel');r()}};p()});
   S.time=sel.map(i=>novo(i,6));for(const i of sel)S.visto[i]=S.tem[i]=1;fecha();salva();explora();ocupado=true;
-  const v=await pergunta(cabec('Quer aprender a jogar?')+`<div class="corpo"><p>Dona Nilá dá uma aula rápida: uma captura e uma batalha em dupla. A criatura da aula fica com você.</p><div class="esc"><button class="bt" data-v="s">Fazer o tutorial</button><button class="bt s" data-v="n">Pular<small>Dá para fazer depois em START, aba Guia</small></button></div></div>`);fecha();
+  const v=await pergunta(cabec('Quer aprender a jogar?')+`<div class="corpo"><p>Dona Nilá dá uma aula rápida: como ler os dados, uma captura e uma batalha em dupla. A criatura da aula fica com você.</p><div class="esc"><button class="bt" data-v="s">Fazer o tutorial</button><button class="bt s" data-v="n">Pular<small>Dá para fazer depois em START, aba Guia</small></button></div></div>`);fecha();
   if(v==='s')await tutorial();else{S.dicas.aula=1;await fala('Dona Nilá: O mato da direita tem criaturas fracas, boas para começar.')}
   ocupado=false}
 
@@ -102,9 +101,31 @@ const dicasVez=(B,l)=>emOrdem(async()=>{const f=B.mira;
   if(B.op.tam===2){await dica('alvo','Batalha em dupla','Contra treinadores são dois contra dois. Toque na ficha de um rival para <b>escolher o alvo</b>.','#hudF');
     if(B.podeCombo(l))await dica('combo','Ataque duplo','O <b>ataque duplo</b> junta os golpes das suas duas criaturas. Dá para usar rodada sim, rodada não. A <b>afinidade</b> entra no dado dourado: alta, sai forte; baixa, pode desandar.','.cb')}});
 const dicasDefesa=(B,o)=>emOrdem(()=>dica('defesa','Defenda-se!','<b>Esquivar</b> é tudo ou nada: zero de dano ou dano inteiro. <b>Bloquear</b> sempre reduz o dano. O seu <b>escudo azul</b> precisa igualar ou passar o ataque.','.dfs'));
+// Aula de dados: a matemática de um golpe, do d20 até a vida que sai, e uma rolagem de treino com as regras de verdade
+async function aulaDados(){
+  const n=c=>`<b class="k${c[0]}">${c.slice(1)}</b>`,conta=(...p)=>`<div class="cta">${p.join('')}</div>`,op=t=>`<i>${t}</i>`,tot=t=>`<b class="ktot">${t}</b>`,pc=v=>Math.round(v*100);
+  const c=S.time[0]||novo('brasito',6),a=lutador(c,0),b=lutador(novo('tatuira',Math.max(3,c.lv)),1),k=c.g.find(q=>GOLPES[q].d)||'mordida',g=GOLPES[k],[qd,fd]=dados(a,g),ba=bAtq(a,g),bb=bBlo(b),fx=danoFixo(a),x=efic(g.t,tipo(b));let treino='';
+  const rolagem=()=>{const r=rola(20),t=r+ba,d=rola(20),u=d+bb,ok=d===20||d!==1&&u>=t;som('dado');
+    if(r===1){som('ruim');return `<h3>1. Acerto</h3>${conta(dAtq(r),op('+'),n('v'+ba),op('='),tot(t))}<p><b>1 natural!</b> ${BICHOS[c.id].n} tropeça: o golpe falha e ele fica exposto. Role de novo.</p>`}
+    const cr=r===20,ds=rolaL(cr?qd*2:qd,fd),sm=somaL(ds)+fx,m=ok?1/3:.75,f=Math.max(1,Math.floor(sm*x*m));som(ok?'ruim':'bom');
+    return `<h3>1. Acerto</h3>${conta(dAtq(r),op('+'),n('v'+ba),op('='),tot(t))}${cr?'<p><b>20 natural, crítico!</b> Os dados de dano dobram.</p>':''}
+    <h3>2. A Tatuíra bloqueia</h3>${conta(dDef(d),op('+'),n('a'+bb),op('='),tot(u))}<p>${d===20?'20 natural: a defesa sempre vence':d===1?'1 natural: a defesa sempre falha':`${u} ${u>=t?'alcança':'não alcança'} ${t}`}. ${ok?'Bloqueou: passa 1/3 do dano.':'O bloqueio falhou: passam 3/4 do dano.'}</p>
+    <h3>3. Dano</h3>${conta(...ds.slice(0,4).map(v=>dDano(v)),op('+'),n('l'+fx),op('='),tot(sm))}${conta(tot(sm),...(x!==1?[op('×'),n('t'+String(x).replace('.',','))]:[]),op('×'),n('a'+(ok?'0,33':'0,75')),op('='),`<b class="kvida">−${f} de vida</b>`)}`};
+  const P=[
+    ['Todo golpe tem 3 passos',`<p>Cada golpe responde a três perguntas, sempre nesta ordem:</p><div class="pas">${dAtq(20)}<p><b>1. Acertou?</b> Dado <b class="kv">vermelho</b>, de quem ataca.</p></div><div class="pas">${dDef(20)}<p><b>2. Defendeu?</b> Escudo <b class="ka">azul</b>, de quem se defende.</p></div><div class="pas">${dDano(8)}<p><b>3. Quanto dói?</b> Dados <b class="kl">laranja</b>, a vida que sai.</p></div><p>"2d8+6" quer dizer: role <b>2</b> dados de <b>8</b> lados e some <b>6</b>.</p>`],
+    ['1. O ataque',`<p>Role um dado de 20 lados (d20) e some o bônus de acerto. É o número do quadrinho vermelho no botão do golpe.</p>${conta(dAtq(13),op('+'),n('v5'),op('='),tot(18))}<p>18 é a força do ataque. É o número que a defesa precisa alcançar.</p><p><b>Tirou 20:</b> crítico, o dobro de dados de dano.<br><b>Tirou 1:</b> tropeça, erra e fica exposto.</p>`],
+    ['2. A defesa',`<p>Quem apanha também rola d20 e soma o bônus. <b>Se empatar ou passar, a defesa vence.</b></p>${conta(dDef(9),op('+'),n('a4'),op('='),tot(13))}<p>13 não alcança 18: o golpe entrou.</p><table class="mat tdef"><tr><td></td><th style="background:#2f9aa6">Esquivar</th><th style="background:#2469c9">Bloquear</th></tr><tr><td>Defendeu</td><td class="f">nenhum dano</td><td class="f">1/3 do dano</td></tr><tr><td>Falhou</td><td class="w">dano inteiro</td><td>3/4 do dano</td></tr></table><p>Esquivar é aposta. Bloquear é seguro.</p><p>Quem treina defesa soma mais um dado (d4, d6 ou d8) nas duas contas.</p>`],
+    ['3. O dano',`<p>Um golpe <b>2d8+6</b>: some os dados e o bônus.</p>${conta(dDano(5),dDano(7),op('+'),n('l6'),op('='),tot(18))}<p>Depois vêm os multiplicadores. Aqui, elemento forte e bloqueio que falhou:</p>${conta(tot(18),op('×'),n('t1,5'),op('×'),n('a0,75'),op('='),'<b class="kvida">−20 de vida</b>')}<p>Deu 20,25: o jogo arredonda para baixo. Elemento forte é ×1,5 e fraco é ×0,5. No modo fácil e no normal ainda entra um ajuste a seu favor.</p>`],
+    ['De onde vem a %',`<p>Ataque de <b>18</b> e seu bônus de defesa é <b>4</b>. Você precisa tirar pelo menos <b>14</b> no dado (18 − 4).</p><div class="faces">${Array.from({length:20},(_,i)=>`<i class="${i>=13?'on':''}">${i+1}</i>`).join('')}</div><p>São 7 números bons em 20: <b>7 ÷ 20 = 35%</b>.</p><p><b>Com vantagem</b> você rola dois dados e fica com o melhor. Só falha se os dois falharem: 65% × 65% = 42%. A chance sobe para <b>58%</b>.</p><p>É por isso que vale guardar Inspiração para a hora difícil.</p>`],
+    ['Agora role você',null]];
+  for(let i=0;i<P.length;){const[t,h]=P[i],u=i===P.length-1;if(u&&!treino)treino=rolagem();
+    const v=await pergunta(cabec(t,'<button data-v="x">Pular</button>')+`<div class="corpo aula">${h||`<p>${BICHOS[c.id].n} usa <b>${g.n}</b> (acerto +${ba}, dano ${qd}d${fd}+${fx}) numa Tatuíra que bloqueia. Veja a conta inteira:</p>${treino}`}</div><div class="pe">${u?'<button class="bt s" data-v="r">Rolar de novo</button>':i?'<button class="bt s" data-v="v">Voltar</button>':'<span></span>'}<button class="bt" data-v="s">${u?'Entendi':'Seguir'}</button></div>`);
+    if(v==='x')break;if(v==='r'){treino=rolagem();continue}i+=v==='v'?-1:1}
+  fecha()}
 async function tutorial(){
   const rep=!!S.dicas.aula;for(const k of['ficha','golpes','insp','leve','pix','alvo','combo','defesa','start','brl','mato'])delete S.dicas[k];
   for(const c of S.time)c.hp=vidaMax(c);const pix=S.itens.pix;S.itens.pix=Math.max(3,pix);
+  await fala('Dona Nilá: Antes de lutar, entenda os dados. É conta de somar, prometo.');await aulaDados();
   await fala('Dona Nilá: Primeira lição: capturar. Enfraqueça a Tatuíra e faça um PIX.');
   await lutar({foes:[novo('tatuira',3)],selvagem:true,esperto:.2,bioma:'mata',aula:1,rep});S.itens.pix=pix;
   for(const c of S.time)c.hp=vidaMax(c);
@@ -116,42 +137,49 @@ async function tutorial(){
   await dica('mato','Agora é com você','Ande com as setas ou tocando no mapa. No <b>mato da direita</b> as criaturas são fracas. Encoste em uma para lutar. Volte à Dona Nilá para se curar.','#cruz')}
 
 /* ---------- exploração ---------- */
-function explora(){$('#capa').hidden=true;fecha();troca('mundo');musica('mundo');if(!brilhos.length)povoa();mostraBrl();const l=$('#lugar');l.textContent='Clareira do Ipê';l.hidden=false;setTimeout(()=>l.hidden=true,1800)}
-const quem=(x,y)=>GENTE.find(g=>!(g.id==='chefe'&&S?.f.chefe)&&(g.x===x&&g.y===y||g.bicho&&g.y===y&&g.x+1===x));
-function livre(x,y){return'.,=f'.includes(cel(x,y))&&!GENTE.some(g=>g.x===x&&g.y===y)&&!(quem(x,y))}
+function explora(){usaMapa(S.m);$('#capa').hidden=true;fecha();troca('mundo');musica('mundo');if(!brilhos.length)povoa();mostraBrl();const l=$('#lugar');l.textContent=MP.nome;l.hidden=false;setTimeout(()=>l.hidden=true,1800)}
+const quem=(x,y)=>GENTE.find(g=>aVista(g)&&(g.x===x&&g.y===y||g.bicho&&g.y===y&&g.x+1===x));
+function livre(x,y){return'.,=f'.includes(cel(x,y))&&!quem(x,y)}
 let seg=null,rota=[];
 const DIRS=[[0,1],[0,-1],[-1,0],[1,0]];
 function tenta(dx,dy){
   if(ANDA.t<1||ocupado||modo!=='mundo')return false;ANDA.dir=DIRS.findIndex(d=>d[0]===dx&&d[1]===dy);
   if(!livre(S.x+dx,S.y+dy))return false;ANDA.atras2=ANDA.atras;ANDA.atras=[S.x,S.y];S.x+=dx;S.y+=dy;ANDA.fx=dx;ANDA.fy=dy;ANDA.t=0;return true}
-function chegou(){if(cel(S.x,S.y)===',')som('passo');const b=brilhos.find(b=>b.x===S.x&&b.y===S.y);if(b){rota=[];selvagem(b)}}
+async function viaja(para){
+  ocupado=true;rota=[];alvoFala=null;seg=null;pintaCruz();som('flauta');const c=$('#clarao');if(!calmo)await c.animate([{opacity:0},{opacity:1}],{duration:260,fill:'forwards'}).finished;
+  S.y=S.y===0?MH-2:1;S.m=para;ANDA.atras=ANDA.atras2=null;ANDA.t=1;MU&&(MU.pronto=false);explora();salva();c.getAnimations().forEach(a=>a.cancel());
+  if(MP.chegada&&!S.dicas[para]){S.dicas[para]=1;await fala(...MP.chegada);salva()}ocupado=false}
+function chegou(){if(MP.l[S.y][S.x]==='G'){const p=S.y?MP.sul:MP.norte;if(p)return viaja(p)}if(cel(S.x,S.y)===',')som('passo');const b=brilhos.find(b=>b.x===S.x&&b.y===S.y);if(b){rota=[];selvagem(b)}}
 function moveBrilhos(t){for(const b of brilhos){b.px+=(b.x-b.px)*.12;b.py+=(b.y-b.py)*.12;if(ocupado||t<(b.prox||0))continue;b.prox=t+1400+Math.random()*2600;const[dx,dy]=sorteia(DIRS),x=b.x+dx,y=b.y+dy;if(cel(x,y)===','&&!brilhos.some(o=>o!==b&&o.x===x&&o.y===y)&&!(S.x===x&&S.y===y))b.x=x,b.y=y}}
 function caminho(tx,ty){const k=(x,y)=>y*MW+x,ant=new Map([[k(S.x,S.y),null]]),f=[[S.x,S.y]];while(f.length){const[x,y]=f.shift();if(x===tx&&y===ty){const r=[];let c=[x,y];while(ant.get(k(...c))){const p=ant.get(k(...c));r.unshift([c[0]-p[0],c[1]-p[1]]);c=p}return r}for(const[a,b]of DIRS){const n=[x+a,y+b];if(!ant.has(k(...n))&&livre(...n)){ant.set(k(...n),[x,y]);f.push(n)}}}return null}
 let alvoFala=null;
 cv.addEventListener('pointerdown',e=>{if(modo!=='mundo'||ocupado)return;const q=tocaChao(e);if(!q)return;const[x,y]=q;
   const g=quem(x,y)||quem(x,y+1);alvoFala=null;if(g){let m=null;for(const[a,b]of DIRS){const c=caminho(g.x+a,g.y+b);if(c&&(!m||c.length<m.length))m=c}if(m){rota=m;alvoFala=g;if(!m.length&&ANDA.t>=1)encara(g)}}else if(livre(x,y))rota=caminho(x,y)||[]});
 function encara(g){alvoFala=null;const dx=Math.sign(g.x-S.x),dy=Math.sign(g.y-S.y);ANDA.dir=DIRS.findIndex(d=>d[0]===(dy?0:dx)&&d[1]===dy);conversa(g)}
-function botaoA(){if(ocupado||modo!=='mundo')return;const[dx,dy]=DIRS[ANDA.dir],g=quem(S.x+dx,S.y+dy)||GENTE.find(g=>!(g.id==='chefe'&&S.f.chefe)&&Math.abs(g.x-S.x)+Math.abs(g.y-S.y)===1);if(g)encara(g)}
+function botaoA(){if(ocupado||modo!=='mundo')return;const[dx,dy]=DIRS[ANDA.dir],g=quem(S.x+dx,S.y+dy)||GENTE.find(g=>aVista(g)&&Math.abs(g.x-S.x)+Math.abs(g.y-S.y)===1);if(g)encara(g)}
 
 async function conversa(g){
   ocupado=true;rota=[];g.olha=[1,0,3,2][ANDA.dir];som('toque');
   try{
-    if(g.id==='nila'){for(const c of S.time)c.hp=vidaMax(c);som('cura');salva();await fala('Dona Nilá: Senta um pouco. Pronto, todos descansados e com a vida cheia.')}
+    if(g.cura){for(const c of S.time)c.hp=vidaMax(c);som('cura');salva();await fala(g.diz||'Dona Nilá: Senta um pouco. Pronto, todos descansados e com a vida cheia.')}
     else if(g.placa)await fala(g.diz);
-    else if(g.id==='ze')await loja();
+    else if(g.loja)await loja(g.n);
+    else if(g.lenda){const lv=Math.min(NIVEL_MAX,Math.max(g.lenda,...S.time.map(c=>c.lv+1)));await fala(g.diz);
+      const v=await pergunta(cabec(`${g.n}, nível ${lv}`)+`<div class="corpo"><div class="fest">${img(g.bicho,'grande')}<p><b>Monstro lendário</b> ${tag(BICHOS[g.bicho].t)}</p></div><p>Só existe uma. Ela rola <b>um dado a mais</b> no ataque e na defesa. O PIX só funciona com <b>menos de 10% da vida</b>. Se você perder ou ela cair, ela volta outro dia.</p><p>Você tem ${S.itens.pix} PIX.</p><div class="esc"><button class="bt" data-v="s">Encarar</button><button class="bt s" data-v="n">Agora não</button></div></div>`);fecha();
+      if(v==='s'){await lutar({foes:[novoLendario(g.bicho,lv)],selvagem:true,esperto:1,bioma:MP.dia,lenda:g});if(S.tem[g.bicho])await fala(`${g.n} vai com você. A mata inteira ficou sabendo.`)}}
     else{
       const rev=!!S.f[g.id],mx=Math.max(...S.time.map(c=>c.lv)),nv=g.bicho?mx+1:rev?mx:mx-1,tm=g.time.map(([i,l])=>{const q=Math.max(l,nv);return[g.bicho?i:formaNoNivel(i,q),q]});
       await fala(g.bicho?g.diz:`${g.n}: ${rev?g.fim:g.diz}`);
       let v;do{if(v==='d')await escolheDupla();
-      v=await pergunta(cabec(g.bicho?`Fullnay, nível ${tm[0][1]}`:`${rev?'Revanche com':'Desafiar'} ${g.n}?`)+`<div class="corpo"><div class="fest">${tm.map(([i,l])=>`<div class="bx" style="border:0">${img(i)}<div><b>${BICHOS[i].n}</b><br>nível ${l} ${tag(BICHOS[i].t)}</div></div>`).join('')}</div>${g.bicho?'<p>Um chefe tem muito mais vida, bate forte e entra em fúria pela metade. <b>Não tem elemento</b>, então ninguém leva vantagem contra ele. É um contra um, mas você pode trocar. Vá com quatro companheiros no nível 13 ou mais.</p>':`<h3>Sua dupla</h3>${cartaoDupla()}`}<div class="esc"><button class="bt" data-v="s">Lutar</button><button class="bt s" data-v="d">Escolher dupla</button><button class="bt s" data-v="n">Agora não</button></div></div>`)}while(v==='d');fecha();
-      if(v==='s')await lutar({tam:g.bicho?1:2,rev,foes:tm.map(([i,l])=>novo(i,l)),nome:g.bicho?null:g.n,g,esperto:1,bioma:g.bicho?'noite':'mata'})}
+      v=await pergunta(cabec(g.bicho?`${g.n}, nível ${tm[0][1]}`:`${rev?'Revanche com':'Desafiar'} ${g.n}?`)+`<div class="corpo"><div class="fest">${tm.map(([i,l])=>`<div class="bx" style="border:0">${img(i)}<div><b>${BICHOS[i].n}</b><br>nível ${l} ${tag(BICHOS[i].t)}</div></div>`).join('')}</div>${g.bicho?'<p>Um chefe tem muito mais vida, bate forte e entra em fúria pela metade. <b>Não tem elemento</b>, então ninguém leva vantagem contra ele. É um contra um, mas você pode trocar. ${g.dica}</p>':`<h3>Sua dupla</h3>${cartaoDupla()}`}<div class="esc"><button class="bt" data-v="s">Lutar</button><button class="bt s" data-v="d">Escolher dupla</button><button class="bt s" data-v="n">Agora não</button></div></div>`)}while(v==='d');fecha();
+      if(v==='s')await lutar({tam:g.bicho?1:2,rev,foes:tm.map(([i,l])=>novo(i,l)),nome:g.bicho?null:g.n,g,esperto:1,bioma:g.bicho?MP.noite:MP.dia})}
   }finally{ocupado=false}}
-async function loja(){for(;;){const v=await pergunta(cabec('Venda do Seu Zé','<button data-v="x">Sair</button>')+`<div class="corpo"><p>${MOEDA} Você tem <b>${brl(S.din)}</b>.</p>${Object.entries(ITENS).map(([k,i])=>`<div class="bx"><div><b>${i.n}</b> (você tem ${S.itens[k]})<br>${i.txt}</div><button class="lk" data-v="${k}" ${S.din<i.p?'disabled':''}>${brl(i.p)}</button></div>`).join('')}</div>`);if(v==='x')return fecha();S.din-=ITENS[v].p;S.itens[v]++;som('moeda');salva()}}
-async function selvagem(b){ocupado=true;try{brilhos=brilhos.filter(o=>o!==b);await lutar({foes:[novo(b.id,b.lv)],selvagem:true,esperto:.6,bioma:'mata'});nasce(b.z)}finally{ocupado=false}}
+async function loja(n){for(;;){const v=await pergunta(cabec(`Venda do ${n}`,'<button data-v="x">Sair</button>')+`<div class="corpo"><p>${MOEDA} Você tem <b>${brl(S.din)}</b>.</p>${Object.entries(ITENS).map(([k,i])=>`<div class="bx"><div><b>${i.n}</b> (você tem ${S.itens[k]})<br>${i.txt}</div><button class="lk" data-v="${k}" ${S.din<i.p?'disabled':''}>${brl(i.p)}</button></div>`).join('')}</div>`);if(v==='x')return fecha();S.din-=ITENS[v].p;S.itens[v]++;som('moeda');salva()}}
+async function selvagem(b){ocupado=true;try{brilhos=brilhos.filter(o=>o!==b);await lutar({foes:[novo(b.id,b.lv)],selvagem:true,esperto:.6,bioma:MP.dia});if(ZONAS.includes(b.z))nasce(b.z)}finally{ocupado=false}}
 
 /* ---------- batalha e recompensas ---------- */
 async function lutar(o){
-  musica(o.g?.bicho?'chefe':'luta');for(const f of o.foes)S.visto[f.id]=1;
+  musica(o.g?.bicho||o.lenda?'chefe':'luta');for(const f of o.foes)S.visto[f.id]=1;
   if(!S.time.some(c=>c.hp>0)){for(const c of S.time)c.hp=vidaMax(c)}
   const caidos=[],r=await batalha({...o,dif:DIFICULDADES[S.dif],lendario:S.eq,laco,time:S.time,mochila:S.itens,ui:Object.assign(Object.create(TELA),{comeca(B){BAT=B;return TELA.comeca(B)},xp:async(B,c)=>{caidos.push(c)}})});BAT=null;
   await premia(o,r,caidos)}
@@ -160,9 +188,9 @@ async function premia(o,r,caidos){
   const pegos=r.pegos;
   let xp=caidos.reduce((s,c)=>s+xpDe(c,!o.selvagem),0),pr=0;for(const c of pegos)xp+=xpDe(c,0);
   if(o.aula&&o.rep){xp=0;pegos.length=0}
-  if(r.fim==='venceu'&&!(o.aula&&o.rep)){S.vit++;pr=o.coop?o.pr:o.g?Math.round(o.g.pr*(o.rev?.5:1)):6+o.foes[0].lv*2;S.din+=pr;if(o.g)S.f[o.g.id]=1;if(o.g?.bicho||o.chefe){o.ganhou=!S.len.maraca;S.len.maraca=1}}
+  if(r.fim==='venceu'&&!(o.aula&&o.rep)){S.vit++;pr=o.coop?o.pr:o.g?Math.round(o.g.pr*(o.rev?.5:1)):6+o.foes[0].lv*2;S.din+=pr;if(o.g)S.f[o.g.id]=1;const it=o.g?.item||o.item;if(it){o.ganhou=!S.len[it]&&it;S.len[it]=1}}
   const antigos=[...S.time],foi=[];
-  for(const c0 of pegos){S.tem[c0.id]=1;const c={...c0};if(S.time.length<4){S.time.push(c);foi.push([c.id,'entrou no seu time'])}else{S.ref.push(c);foi.push([c.id,'foi para o refúgio, porque o time está cheio'])}}
+  for(const c0 of pegos){S.tem[c0.id]=1;const c={...c0};if(c.solto!==undefined){c.vi=c.solto;delete c.solto;c.hp=Math.min(c.hp,vidaMax(c))}if(S.time.length<4){S.time.push(c);foi.push([c.id,'entrou no seu time'])}else{S.ref.push(c);foi.push([c.id,'foi para o refúgio, porque o time está cheio'])}}
   const lacos=[];if(r.fim!=='fugiu')for(const[k,n]of r.B.juntos){const a=nivelLaco(S.lac[k]||0);S.lac[k]=Math.min(99,(S.lac[k]||0)+n);const b=nivelLaco(S.lac[k]),q=k.split('-').map(u=>antigos.find(c=>c.u===+u)).filter(Boolean);if(q.length===2)lacos.push([q.map(c=>BICHOS[c.id].n).join(' e '),a,b])}
   const ganho=new Map();
   for(const c of antigos){const n=Math.round(xp*(o.tam===2?.6:1)*RITMO_XP*(r.B.parts.has(c)?1:XP_RESERVA));if(n&&c.lv<NIVEL_MAX){const de={id:c.id,lv:c.lv,p:c.xp/xpPara(c.lv)};ganho.set(c,{n,de,ev:ganhaXp(c,n)})}}
@@ -171,13 +199,13 @@ async function premia(o,r,caidos){
   salva();
   if(r.fim==='perdeu'||r.fim==='venceu'||pegos.length||ganho.size){
     const tit=pegos.length&&r.fim==='venceu'?'Capturado!':{venceu:'Vitória!',perdeu:'Seu time caiu',fugiu:'Fuga'}[r.fim];som(r.fim==='perdeu'?'ruim':'nivel');
-    const p=pergunta(cabec(tit)+`<div class="corpo">${foi.map(([i,t])=>`<div class="fest">${img(i,'grande')}<p><b>${BICHOS[i].n}</b> ${t}.</p></div>`).join('')}${o.ganhou&&o.coop?`<p><b>Item lendário: ${LENDARIOS.maraca.n}!</b> Equipe em START, aba Time.</p>`:''}${r.fim==='perdeu'&&o.coop?'<p>Não foi desta vez. O XP de quem vocês derrubaram continua valendo.</p>':r.fim==='perdeu'?'<p>Dona Nilá trouxe todo mundo de volta e curou o time. O XP das criaturas que você venceu continua valendo.</p>':''}${pr?`<p>${MOEDA} Você ganhou <b>${brl(pr)}</b>.</p>`:''}${lacos.map(([n,a,b])=>`<p>${n}: ${b>a?`<b>o laço subiu para ${b}!</b> A afinidade da dupla aumentou.`:`laço ${b} de 5, um pouco mais perto do próximo.`}</p>`).join('')}
+    const p=pergunta(cabec(tit)+`<div class="corpo">${foi.map(([i,t])=>`<div class="fest">${img(i,'grande')}<p><b>${BICHOS[i].n}</b> ${t}.</p></div>`).join('')}${o.ganhou&&o.coop?`<p><b>Item lendário: ${LENDARIOS[o.ganhou].n}!</b> Equipe em START, aba Time.</p>`:''}${r.fim==='perdeu'&&o.coop?'<p>Não foi desta vez. O XP de quem vocês derrubaram continua valendo.</p>':r.fim==='perdeu'?'<p>${GENTE.find(g=>g.cura).n} trouxe todo mundo de volta e curou o time. O XP das criaturas que você venceu continua valendo.</p>':''}${pr?`<p>${MOEDA} Você ganhou <b>${brl(pr)}</b>.</p>`:''}${lacos.map(([n,a,b])=>`<p>${n}: ${b>a?`<b>o laço subiu para ${b}!</b> A afinidade da dupla aumentou.`:`laço ${b} de 5, um pouco mais perto do próximo.`}</p>`).join('')}
       ${[...ganho].map(([c,q])=>`<div class="bx">${img(q.de.id)}<div><b>${BICHOS[q.de.id].n}</b> nível ${q.de.lv}${c.lv>q.de.lv?` → <b>${c.lv}</b>`:''}<div class="xp" style="height:10px;margin:5px 0"><i data-p="${c.lv>q.de.lv?100:c.xp/xpPara(c.lv)*100}" style="width:${q.de.p*100}%"></i></div>+${q.n} XP${c.lv<NIVEL_MAX?`, faltam ${xpPara(c.lv)-c.xp} para o próximo nível`:''}</div></div>`).join('')}<div class="esc" style="margin-top:16px"><button class="bt" data-v="k">Continuar</button></div></div>`);
     requestAnimationFrame(()=>requestAnimationFrame(()=>folha.querySelectorAll('[data-p]').forEach(i=>i.style.width=i.dataset.p+'%')));await p;
     for(const[c,q]of ganho)for(const e of q.ev)await evento(c,e);
     salva()}
   if(o.coop)return fecha();
-  explora();if(o.g&&r.fim==='venceu')await fala(...(o.g.bicho?['O gigante boceja, coça a barriga e olha para você de outro jeito.','Fullnay: Me pagaram para fechar a trilha. Disseram que a mata já tinha dono.','Fullnay: Não vi o rosto de ninguém. Só um papel, com um carimbo de Brasília.','Primeira pista! E Fullnay deixa com você um item lendário: o Cachimbo da Paz. Equipe em START, aba Time.','A trilha para a Amazônia está aberta. Continua...']:[`${o.g.n}: ${o.g.fim}`]))}
+  explora();if(o.g&&r.fim==='venceu')await fala(...(o.g.vitoria?o.g.vitoria:[`${o.g.n}: ${o.g.fim}`]))}
 
 async function evento(c,e){const nm=BICHOS[c.id].n;
   if(e.t==='evolui'){som('combo');S.visto[e.para]=S.tem[e.para]=1;const p=pergunta(cabec(`${BICHOS[e.de].n} evoluiu!`)+`<div class="corpo"><div class="fest"><img class="grande" id="ev" src="${sprite(e.de).url}" alt=""><p>Agora é <b>${BICHOS[e.para].n}</b>. ${BICHOS[e.para].x}</p></div>${tabAts({...c,id:e.para},e.de)}<div class="esc"><button class="bt" data-v="k">Continuar</button></div></div>`);
@@ -194,17 +222,17 @@ const tabAts=(c,de)=>`<div class="ats">${NAT.map((n,i)=>`<span>${n}</span><i><u 
 
 /* ---------- arena ---------- */
 async function arena(){
-  const ids=Object.keys(BICHOS).filter(i=>!BICHOS[i].chefe);let sel=[],lv=7,dif='rival';const antes=S;
+  const ids=Object.keys(BICHOS).filter(i=>!BICHOS[i].chefe&&!BICHOS[i].lenda);let sel=[],lv=7,dif='rival';const antes=S;
   for(;;){
-    const ok=await new Promise(r=>{const p=(rol=0)=>{folha.innerHTML=cabec('Arena de treino','<button id="sai">Sair</button>')+`<div class="corpo"><p>Monte um time. Os primeiros da lista começam em campo. Aqui não há XP nem perda: é só para testar.</p><h3>Nível</h3><div class="grade">${[5,7,10,14].map(n=>`<button data-l="${n}" class="${lv===n?'on':''}">${n}</button>`).join('')}</div><h3>Adversário</h3><div class="grade" style="grid-template-columns:repeat(3,1fr)">${[['um','Criatura, 1 x 1'],['rival','Treinador, 2 x 2'],['chefe','Fullnay']].map(([k,n])=>`<button data-f="${k}" class="${dif===k?'on':''}">${n}</button>`).join('')}</div><h3>Seu time (${sel.length}/4)</h3><div class="grade">${ids.map(i=>`<button data-i="${i}" class="${sel.includes(i)?'on':''}">${img(i)}${BICHOS[i].n}<br>${tag(BICHOS[i].t)}</button>`).join('')}</div></div><div style="padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:3px solid var(--tinta)"><button class="bt s" id="sort">Sortear</button><button class="bt" id="ir" ${sel.length?'':'disabled'}>Lutar</button></div>`;folha.hidden=false;folha.querySelector('.corpo').scrollTop=rol;
+    const ok=await new Promise(r=>{const p=(rol=0)=>{folha.innerHTML=cabec('Arena de treino','<button id="sai">Sair</button>')+`<div class="corpo"><p>Monte um time. Os primeiros da lista começam em campo. Aqui não há XP nem perda: é só para testar.</p><h3>Nível</h3><div class="grade">${[5,7,10,14].map(n=>`<button data-l="${n}" class="${lv===n?'on':''}">${n}</button>`).join('')}</div><h3>Adversário</h3><div class="grade" style="grid-template-columns:repeat(3,1fr)">${[['um','Criatura, 1 x 1'],['rival','Treinador, 2 x 2'],['mapingor','Fullnay'],['boiuna','Boiúna']].map(([k,n])=>`<button data-f="${k}" class="${dif===k?'on':''}">${n}</button>`).join('')}</div><h3>Seu time (${sel.length}/4)</h3><div class="grade">${ids.map(i=>`<button data-i="${i}" class="${sel.includes(i)?'on':''}">${img(i)}${BICHOS[i].n}<br>${tag(BICHOS[i].t)}</button>`).join('')}</div></div><div style="padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:3px solid var(--tinta)"><button class="bt s" id="sort">Sortear</button><button class="bt" id="ir" ${sel.length?'':'disabled'}>Lutar</button></div>`;folha.hidden=false;folha.querySelector('.corpo').scrollTop=rol;
       const re=()=>{som('toque');p(folha.querySelector('.corpo').scrollTop)};
       folha.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lv=+b.dataset.l;re()});folha.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{dif=b.dataset.f;re()});
       folha.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=b.dataset.i;if(sel.includes(i))sel=sel.filter(q=>q!==i);else if(sel.length<4)sel.push(i);re()});
       $('#sort').onclick=()=>{sel=[...ids].sort(()=>Math.random()-.5).slice(0,4);re()};$('#ir').onclick=()=>{som('toque');r(true)};$('#sai').onclick=()=>{som('toque');r(false)}};p()});
     fecha();if(!ok){S=antes;return capa()}
-    const foes=dif==='chefe'?[novo('mapingor',Math.max(5,lv))]:[...ids].sort(()=>Math.random()-.5).slice(0,dif==='um'?1:4).map(i=>novo(i,lv));
-    musica(dif==='chefe'?'chefe':'luta');
-    const r=await batalha({time:sel.map(i=>novo(i,lv)),foes,tam:dif==='rival'?2:1,treino:true,dif:DIFICULDADES[antes?.dif||'facil'],bioma:dif==='chefe'?'noite':'mata',esperto:1,mochila:{garapa:2,guarana:1,rapadura:0},ui:Object.assign(Object.create(TELA),{comeca(B){BAT=B;return TELA.comeca(B)}})});BAT=null;
+    const foes=BICHOS[dif]?[novo(dif,Math.max(5,lv))]:[...ids].sort(()=>Math.random()-.5).slice(0,dif==='um'?1:4).map(i=>novo(i,lv));
+    musica(BICHOS[dif]?'chefe':'luta');
+    const r=await batalha({time:sel.map(i=>novo(i,lv)),foes,tam:dif==='rival'?2:1,treino:true,dif:DIFICULDADES[antes?.dif||'facil'],bioma:dif==='boiuna'?'rio':BICHOS[dif]?'noite':'mata',esperto:1,mochila:{garapa:2,guarana:1,rapadura:0},ui:Object.assign(Object.create(TELA),{comeca(B){BAT=B;return TELA.comeca(B)}})});BAT=null;
     const v=await pergunta(cabec(r.fim==='venceu'?'Vitória!':r.fim==='fugiu'?'Treino encerrado':'Derrota')+`<div class="corpo"><p>A luta durou ${r.B.rodada} rodadas.</p><div class="esc"><button class="bt" data-v="s">Lutar de novo</button><button class="bt s" data-v="n">Voltar à capa</button></div></div>`);fecha();musica('mundo');if(v==='n'){S=antes;return capa()}}}
 
 /* ---------- menu ---------- */
@@ -219,7 +247,7 @@ async function menu(aba='time'){
     if(v.startsWith('len:')){const k=v.slice(4);S.eq=S.eq===k?null:k}
     if(v.startsWith('dif:'))S.dif=v.slice(4);
     if(v==='dupla')await escolheDupla();
-    if(v==='historia')await historia();
+    if(v==='historia')await historia();if(v==='dados')await aulaDados();
     if(v==='online'){salva();fecha();ocupado=false;return dupla()}
     if(v==='aula'){fecha();await tutorial();ocupado=false;return}
     if(v==='vel'){S.vel=S.vel===1?.5:1}if(v==='som')S.mudo^=1;if(v==='mus')S.semMus^=1;opcoes();
@@ -258,11 +286,12 @@ const PAG={
     ${ELS.map(k=>`<div class="elc"><b>${tag(k)}</b>Vantagem sobre ${TIPOS[k].forte.map(tag).join(' ')}<br>Desvantagem contra ${apanha(k).map(tag).join(' ')}</div>`).join('')}
     <p style="margin-top:12px">${tag('fera')} é neutro: bate normal em todos.</p><h3>Seu time</h3>${S.time.map(c=>{const t=BICHOS[c.id].t;return `<div class="bx">${img(c.id)}<span><b>${BICHOS[c.id].n}</b> ${tag(t)}<br>Use contra ${TIPOS[t].forte.map(tag).join(' ')}<br>Evite ${apanha(t).map(tag).join(' ')}</span></div>`}).join('')}`},
   time:()=>`<div class="esc" style="margin:0 0 18px"><button class="bt s" data-v="online">Jogar em dupla online<small>Você e um amigo, um monstro cada</small></button></div><h3>Dupla da batalha</h3>${cartaoDupla()}${S.time.length+S.ref.length>1?'<div class="esc" style="margin:0 0 18px"><button class="bt" data-v="dupla">Escolher dupla</button></div>':''}<h3>Time</h3>`+S.time.map((c,i)=>linhaB(c,'t'+i)).join('')+(S.ref.length?`<h3>Refúgio</h3>${S.ref.map((c,i)=>linhaB(c,'r'+i)).join('')}`:'')+`<h3>Itens lendários</h3>${Object.entries(LENDARIOS).map(([k,l])=>S.len[k]?`<button class="len${S.eq===k?' on':''}" data-v="len:${k}"><b>${l.n}</b>${l.txt}<br>${S.eq===k?'Equipado. Toque para guardar.':'Toque para equipar.'}</button>`:`<div class="len"><b>???</b>Um chefe guarda este item.</div>`).join('')}<h3>Mochila</h3><p>${Object.entries(ITENS).map(([k,i])=>`${i.n} ×${S.itens[k]}`).join(', ')}.</p><p>${MOEDA} ${brl(S.din)}</p>`,
-  album:()=>`<p>Capturadas: <b>${Object.keys(S.tem).length}</b> de ${Object.keys(BICHOS).length-1}. ${S.vit} vitórias.</p><div class="grade" style="margin-top:12px">${Object.entries(BICHOS).map(([k,b])=>`<div style="text-align:center;font-size:15px;overflow-wrap:anywhere"><img src="${S.tem[k]?sprite(k).url:sprite(k).durl}" style="opacity:${S.visto[k]||S.tem[k]?1:.25}" alt="">${S.visto[k]||S.tem[k]?b.n:'?'}</div>`).join('')}</div>`,
-  guia:()=>`<div class="esc" style="margin:0 0 16px"><button class="bt" data-v="aula">Jogar o tutorial<small>Aula de captura e de batalha em dupla</small></button><button class="bt s" data-v="historia">Rever a história</button></div><h3>Evolução</h3><p>Toda criatura tem três formas. Com XP ela sobe de nível e evolui nos níveis <b>8</b> e <b>16</b>. Quem luta ganha o XP inteiro; a reserva ganha 75%.</p><h3>Trocar</h3><p>Uma vez por rodada você pode trocar de criatura sem perder a vez: quem entra já age. Use para colocar o elemento certo contra o rival.</p><h3>Dois tipos de luta</h3><p><b>Contra criaturas</b>: um contra um. <b>Contra treinadores</b>: dois contra dois, com combos.</p><p>Cada criatura tem a sua vez, na ordem da iniciativa. A ficha do rival mostra o golpe que ele prepara. Toque num rival para escolher o alvo.</p>
+  album:()=>`<p>Capturadas: <b>${Object.keys(S.tem).length}</b> de ${Object.values(BICHOS).filter(b=>!b.chefe).length}. ${S.vit} vitórias.</p><div class="grade" style="margin-top:12px">${Object.entries(BICHOS).map(([k,b])=>`<div style="text-align:center;font-size:15px;overflow-wrap:anywhere"><img src="${S.tem[k]?sprite(k).url:sprite(k).durl}" style="opacity:${S.visto[k]||S.tem[k]?1:.25}" alt="">${S.visto[k]||S.tem[k]?b.n:'?'}</div>`).join('')}</div>`,
+  guia:()=>`<div class="esc" style="margin:0 0 16px"><button class="bt" data-v="aula">Jogar o tutorial<small>Aula de captura e de batalha em dupla</small></button><button class="bt s" data-v="dados">Entender os dados<small>A conta do ataque, da defesa e do dano, com uma rolagem de treino</small></button><button class="bt s" data-v="historia">Rever a história</button></div><h3>Evolução</h3><p>Toda criatura tem três formas. Com XP ela sobe de nível e evolui nos níveis <b>8</b> e <b>16</b>. Quem luta ganha o XP inteiro; a reserva ganha 75%.</p><h3>Trocar</h3><p>Uma vez por rodada você pode trocar de criatura sem perder a vez: quem entra já age. Use para colocar o elemento certo contra o rival.</p><h3>Dois tipos de luta</h3><p><b>Contra criaturas</b>: um contra um. <b>Contra treinadores</b>: dois contra dois, com combos.</p><p>Cada criatura tem a sua vez, na ordem da iniciativa. A ficha do rival mostra o golpe que ele prepara. Toque num rival para escolher o alvo.</p>
   <h3>Os dados</h3><p><b>Dado vermelho</b>: acerto. É d20 + bônus e só decide se o golpe entra. <b>Dados laranja</b>: dano, quanto de vida o golpe tira, já com o bônus de dano, o elemento e o bloqueio. <b>Escudo azul</b>: defesa, ao lado de quem se defende. Se a defesa empatar ou passar, ela vence.</p><p><b>Esquivar</b> usa Agilidade: passou, dano zero; falhou, dano inteiro.</p><p><b>Bloquear</b> usa Defesa: passou, 1/3 do dano; falhou, 3/4.</p><p>20 natural no ataque dobra os dados. 20 natural na defesa contra-ataca. 1 natural no ataque deixa você exposto.</p>
   <h3>Inspiração</h3><p>Vem de boas defesas, críticos e tropeços. Gaste 1 para rolar dois d20 e ficar com o melhor, no ataque, na defesa ou no dado de sintonia.</p>
   <h3>Captura com PIX</h3><p>Só funciona em criatura selvagem com <b>menos de 20% da vida</b>. Você rola d20 contra uma dificuldade que cai junto com a vida dela; espécies raras são mais difíceis. Cada tentativa gasta um PIX. O <b>golpe leve</b> tira metade do dano e nunca derruba.</p>
+  <h3>Monstros lendários</h3><p>Cada bioma esconde um. Ele só aparece depois da derrota do chefe, rola <b>um dado a mais no ataque e na defesa</b> e não evolui. O PIX só funciona com menos de 10% da vida dele. Se escapar, dá para tentar de novo.</p>
   <h3>Ataque duplo</h3><p>Junta os golpes das suas duas criaturas num só, gastando a vez das duas. Dá para usar <b>rodada sim, rodada não</b>, na vez de quem agir primeiro. O <b>dado de sintonia</b>, dourado, define a qualidade: d20 + afinidade.</p>${QUALIDADE.map((q,i)=>`<p><b>${q.n.replace('!','')}</b> (${['4 ou menos','5 a 10','11 a 17','18 ou mais'][i]}): ${q.txt}.</p>`).join('')}<p>1 natural sempre desanda, 20 natural é sempre perfeito. Com afinidade 3 ou mais, costuma valer a pena. Com 0 ou menos, melhor atacar separado.</p>
   <h3>Afinidade</h3><p>É a soma de três coisas: os <b>elementos</b> (de −3 a +3, na lista de combos), a <b>natureza</b> das duas criaturas e o <b>laço</b> (0 a 5), que cresce lutando em dupla contra treinadores.</p>${Object.values(NATUREZAS).map(n=>`<p><b>${n.n}</b> gosta de ${NATUREZAS[n.gosta].n.toLowerCase()} e evita ${NATUREZAS[n.evita].n.toLowerCase()}.</p>`).join('')}<p>Naturezas iguais também ganham +1.</p>
   <h3>Elementos</h3>${Object.entries(TIPOS).filter(([k])=>k!=='fera').map(([k,t])=>`<p>${tag(k)} forte contra ${t.forte.map(tag).join(' ')}</p>`).join('')}

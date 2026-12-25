@@ -33,6 +33,8 @@ const GOLPES={
   susto:{n:'Susto',t:'assombro',d:[1,6],h:0,c:'exposto'},
   visagem:{n:'Visagem',t:'assombro',d:[2,8],h:-3},
   pesadelo:{n:'Pesadelo',t:'assombro',d:[3,8],h:0,r:1},
+  bote:{n:'Bote',t:'fera',d:[2,8],h:1,cr:19},
+  abraco:{n:'Abraço da Cobra',t:'agua',d:[2,8],h:0,c:'apertado'},
   casca:{n:'Casca Grossa',t:'fera',s:'casca',txt:'+4 nos dados de defesa por 2 rodadas'},
   cantiga:{n:'Cantiga',t:'fera',s:'cura',r:1,txt:'Cura 1d8 + nível, e metade no parceiro'},
   ginga:{n:'Ginga',t:'fera',s:'focado',txt:'Ataca com vantagem por 2 rodadas'}
@@ -61,6 +63,7 @@ const COND={
   dormindo:{n:'Dormindo',c:'#3f4f9a',txt:'perde a próxima vez'},
   queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + 1/3 do nível de vida por rodada'},
   enredado:{n:'Enredado',c:'#358f45',txt:'ataca e esquiva com desvantagem'},
+  apertado:{n:'Apertado',c:'#1f5a5a',txt:'não pode trocar e perde 1d4 + 1/3 do nível por rodada'},
   exposto:{n:'Exposto',c:'#b8860b',txt:'quem o ataca tem vantagem'},
   casca:{n:'Protegido',c:'#8a6a4a',txt:'+4 nos dados de defesa'},
   focado:{n:'Focado',c:'#2f9aa6',txt:'ataca com vantagem'},
@@ -87,6 +90,11 @@ const BICHOS={
   murucuta:{n:'Murucuta',t:'assombro',at:[3,2,3,2,5],cd:4,g:[[1,'susto'],[1,'rajada'],[5,'cantiga'],[8,'pesadelo']],x:'Dizem que o canto dela conta o futuro. Ela só está com fome.'},
   mulabrasa:{n:'Mulabrasa',t:'fogo',at:[5,2,3,4,1],cd:8,g:[[1,'fagulha'],[1,'mordida'],[5,'labareda'],[8,'coivara']],x:'Galopa sem cabeça e, mesmo assim, nunca erra o caminho.'},
   tuiuvento:{n:'Tuiuvento',t:'vento',at:[3,3,3,3,3],cd:3,g:[[1,'rajada'],[1,'mordida'],[5,'casca'],[8,'vendaval']],x:'Fica horas parado numa perna só. Depois decola num segundo.'},
+  piranhim:{n:'Piranhim',t:'agua',at:[3,1,4,2,2],cd:3,g:[[1,'mordida'],[1,'jato'],[5,'ginga'],[8,'pororoca']],x:'Pequena e corajosa. Morde primeiro e pergunta depois.'},
+  preguim:{n:'Preguim',t:'mata',at:[2,3,1,5,3],cd:3,g:[[1,'cipoada'],[1,'cipo'],[5,'cantiga'],[8,'seiva']],x:'Começou a bocejar na semana passada. Ainda não terminou.'},
+  saporim:{n:'Saporim',t:'assombro',at:[3,2,3,2,4],cd:4,g:[[1,'susto'],[1,'remanso'],[5,'cantiga'],[8,'pesadelo']],x:'A pele brilha no escuro. É um aviso, não um convite.'},
+  oncapintada:{n:'Onça-pintada',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
+  boiuna:{n:'Boiúna',t:'nenhum',at:[6,5,3,7,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'remanso'],[1,'abraco'],[1,'pororoca']],x:'A Cobra Grande. De noite, os olhos dela parecem as luzes de um barco.'},
   mapingor:{n:'Fullnay',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
 };
 // Combos: dois monstros do time fundem os elementos. d: dados extras; alvo: condições no inimigo; eu: condição em quem usa; cura: dados de cura para a dupla
@@ -110,6 +118,12 @@ const COMBOS={
 const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 // Evoluções: toda linha tem 3 formas. [origem, id, nome, nível, soma nos atributos, descrição]
 const FORMAS=[
+  ['piranhim','piranhim2','Piranhaço',8,[1,1,1,1,1],'O rio abre caminho quando ela passa.'],
+  ['piranhim2','piranhim3','Piranhura',16,[2,1,1,1,1],'A armadura é feita dos anzóis que não a pegaram.'],
+  ['preguim','preguim2','Preguaçu',8,[1,1,0,1,1],'Leva um dia para dar um tapa. O tapa leva um mês para passar.'],
+  ['preguim2','preguim3','Preguicedro',16,[2,1,1,1,1],'Dormiu tanto que virou floresta. Acordá-lo é por sua conta.'],
+  ['saporim','saporim2','Saporanga',8,[1,1,1,1,1],'O coaxar dela embaralha os pensamentos.'],
+  ['saporim2','saporim3','Saporubá',16,[1,1,1,1,1],'Os cogumelos nas costas cantam quando chove.'],
   ['boitara','boitara3','Boitatarã',16,[1,1,1,1,1],'Um sol inteiro mora na crista dele. A noite pede licença para passar.'],
   ['botarel','botarel3','Botarrei',16,[1,1,1,1,1],'Rei das águas doces. O cajado guarda a primeira lua cheia do rio.'],
   ['currupai','currupai3','Curruperê',16,[1,1,1,1,1],'Os galhos na cabeça são tão velhos quanto a mata.'],
@@ -140,7 +154,7 @@ const FORMAS=[
 for(const[de,id,n,nv,so,x]of FORMAS){const b=BICHOS[de];b.ev=[id,nv];BICHOS[id]={...b,n,x,ev:undefined,at:b.at.map((v,i)=>v+so[i]),cd:b.cd+3}}
 // posição na linha (1, 2 ou 3) e a linha completa de cada espécie
 for(const k in BICHOS)if(!Object.values(BICHOS).some(b=>b.ev?.[0]===k)){const l=[k];while(BICHOS[l.at(-1)].ev)l.push(BICHOS[l.at(-1)].ev[0]);l.forEach((i,n)=>Object.assign(BICHOS[i],{fase:n+1,linha:l,g:[...BICHOS[i].g]}))}
-const BASES=Object.keys(BICHOS).filter(k=>BICHOS[k].fase===1&&!BICHOS[k].chefe);
+const BASES=Object.keys(BICHOS).filter(k=>BICHOS[k].fase===1&&!BICHOS[k].chefe&&!BICHOS[k].lenda);
 const formaNoNivel=(id,lv)=>{while(BICHOS[id].ev&&lv>=BICHOS[id].ev[1])id=BICHOS[id].ev[0];return id};
 for(const k in BICHOS)if(!BICHOS[k].chefe)BICHOS[k].g.push([13,FINAL[BICHOS[k].t]]);
 // Natureza: o jeito de cada criatura. Vale na afinidade da dupla, junto com os elementos (af acima) e o laço.
@@ -166,10 +180,11 @@ const qualidade=(v,af)=>v===1?0:v===20?3:v+af<=4?0:v+af<=10?1:v+af<=17?2:3;
 const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af)]+=5;return c};
 // Itens lendários: cada chefe derruba um. Só um pode ficar equipado.
 const LENDARIOS={
-  maraca:{n:'Cachimbo da Paz',de:'Fullnay',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival fica em paz com o mundo, dorme e perde a próxima vez.'}
+  maraca:{n:'Cachimbo da Paz',de:'Fullnay',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival fica em paz com o mundo, dorme e perde a próxima vez.'},
+  muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'}
 };
 const ITENS={
-  pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida',p:20},
+  pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},
   garapa:{n:'Garapa',txt:'Cura 2d8 + 5 de vida',p:20},
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
   rapadura:{n:'Rapadura',txt:'Reanima com metade da vida',p:50}

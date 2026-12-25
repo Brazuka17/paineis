@@ -11,6 +11,8 @@ const golpesDe=(id,lv)=>BICHOS[id].g.filter(g=>g[0]<=lv).map(g=>g[1]).slice(-4);
 const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id,lv),da:0,dd:0,vi:0,nt:nt[rola(nt.length)-1],u:rola(2e9)};
   if(BICHOS[id].chefe){c.da=3;c.dd=c.vi=1}else for(let n=6;n<=lv;n+=2){const o=['da','dd','vi'].filter(k=>c[k]<TREINOS[k].max);c[o[rola(o.length)-1]]++}
   c.hp=vidaMax(c);return c};
+// lendário solto tem mais fôlego do que depois de capturado
+const novoLendario=(id,lv)=>{const c=novo(id,lv);c.solto=c.vi;c.vi+=16;c.hp=vidaMax(c);return c};
 const dadoDef=c=>[0,4,6,8][c.dd||0];
 const xpDe=(c,treinador)=>Math.round(c.lv*6*(BICHOS[c.id].chefe?3:treinador?1.5:1));
 // Soma XP e devolve o que aconteceu: níveis, golpes aprendidos, treinos ganhos e evolução.
@@ -36,14 +38,16 @@ const sEsq=(l,insp)=>Math.sign((insp?1:0)-(l.cond.enredado?1:0));
 const roll20=s=>{const a=rola(20),b=rola(20);return{a,b,s,v:s>0?Math.max(a,b):s<0?Math.min(a,b):a}};
 // chance de tirar pelo menos n no d20 (1 sempre falha, 20 sempre passa)
 const pMin=(n,s=0)=>{const p=(21-Math.max(2,Math.min(20,n)))/20;return s>0?1-(1-p)**2:s<0?p*p:p};
-const dados=(l,g)=>[g.d[0]+(l.cond.furia?1:0),g.d[1]+2*(l.c.da||0)];
-const mDef=l=>l.c.dd?(dadoDef(l.c)+1)/2:0;
+// lendário: um dado a mais no ataque e 1d6 a mais na defesa
+const lenda=l=>BICHOS[l.c.id].lenda?1:0;
+const dados=(l,g)=>[g.d[0]+(l.cond.furia?1:0)+lenda(l),g.d[1]+2*(l.c.da||0)];
+const mDef=l=>(l.c.dd?(dadoDef(l.c)+1)/2:0)+lenda(l)*3.5;
 const danoMedio=(a,b,g)=>{const[n,f]=dados(a,g);return(n*(f+1)/2+danoFixo(a))*efic(g.t,tipo(b))};
 const passa=(a,b,g)=>{const e=10.5+sAtq(a,b)*3.3+bAtq(a,g);
   const esq=1-pMin(Math.ceil(e-bEsq(b)-mDef(b)),sEsq(b)),blo=BLO_FALHA-(BLO_FALHA-BLO_OK)*pMin(Math.ceil(e-bBlo(b)-mDef(b)));return Math.min(esq,blo)};
-// Captura com PIX: só com menos de 20% da vida; quanto menos vida, menor a dificuldade
-const LIMITE_PIX=.2,fracVida=l=>l.c.hp/vidaMax(l.c),daPix=l=>l.c.hp>0&&fracVida(l)<LIMITE_PIX&&!BICHOS[l.c.id].chefe;
-const cdPix=l=>Math.max(4,5+BICHOS[l.c.id].cd+Math.round(fracVida(l)/LIMITE_PIX*8)-(l.pix||0)-(['queimando','enredado','exposto'].some(k=>l.cond[k])?2:0));
+// Captura com PIX: só com menos de 20% da vida (10% nos lendários); quanto menos vida, menor a dificuldade
+const limPix=l=>lenda(l)?.1:.2,fracVida=l=>l.c.hp/vidaMax(l.c),daPix=l=>l.c.hp>0&&fracVida(l)<limPix(l)&&!BICHOS[l.c.id].chefe;
+const cdPix=l=>Math.max(4,5+BICHOS[l.c.id].cd+Math.round(fracVida(l)/limPix(l)*8)-(l.pix||0)-(['queimando','enredado','exposto'].some(k=>l.cond[k])?2:0));
 // melhor defesa para um ataque de total conhecido
 const melhorDefesa=(b,tot,crit)=>{if(crit)return'blo';const e=1-pMin(Math.ceil(tot-bEsq(b)-mDef(b)),sEsq(b)),q=BLO_FALHA-(BLO_FALHA-BLO_OK)*pMin(Math.ceil(tot-bBlo(b)-mDef(b)));return e<=q?'esq':'blo'};
 
@@ -69,6 +73,7 @@ function consultas(B,op){
   // ataque duplo: rodada sim, rodada não
   B.comboPronto=s=>B.rodada-B.ultCombo[s]>=2;
   B.podeCombo=l=>B.comboPronto(l.lado)&&!!B.par(l)&&!B.par(l).agiu;
+  B.podeTrocar=l=>B.trocou!==B.rodada&&!l?.cond.apertado;
   B.nome=l=>BICHOS[l.c.id].n+(l.lado?op.selvagem?' selvagem':' rival':'');
   return B}
 
@@ -90,6 +95,8 @@ async function batalha(op){
   const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
   const poe=async(l,c,n)=>{l.cond[c]=n;await ui.cond(B,l,c)};
 
+  // item lendário equipado por quem controla a criatura
+  const itemDe=l=>l.lado?null:op.coop?op.lends[l.dono]:op.lendario;
   async function furia(b){
     if(b.c.hp>0&&BICHOS[b.c.id].chefe&&!b.cond.furia&&b.c.hp<vidaMax(b.c)/2){
       b.cond={};b.rec={};await poe(b,'furia',99);await ui.diz(`${nome(b)} entrou em fúria! Bate mais forte, mas abriu a guarda.`,B)}
@@ -113,16 +120,16 @@ async function batalha(op){
       else await poe(a,g.s,g.s==='focado'?3:2);
       return;
     }
-    const r=roll20(sAtq(a,b,insp&&!cb)),m=bAtq(a,g),tot=r.v+m,crit=r.v===20;
+    const r=roll20(sAtq(a,b,insp&&!cb)),m=bAtq(a,g),tot=r.v+m,crit=r.v>=(g.cr||20);
     await ui.rola(B,{papel:'atq',l:a,alvoL:b,r,m,tot,crit,falha:r.v===1});
     if(r.v===1){await ui.erra(B,a,b,g);await ui.diz(`1 natural! ${nome(a)} tropeçou e ficou exposto.`,B);await poe(a,'exposto',2);await inspira(a,'O azar inspira');return ui.limpa(B)}
     const soBloq=crit||!!cb;
     const df=b.lado?{m:melhorDefesa(b,tot,soBloq),insp:B.insp[1]===1&&Math.random()<.25}:await ui.defende(B,{a,b,g,tot,crit,soBloq,cb});
     if(df.insp)await gasta(b,1);
-    const esq=df.m==='esq',q=roll20(esq?sEsq(b,df.insp):df.insp?1:0),dm=esq?bEsq(b):bBlo(b),ex=b.c.dd?rola(dadoDef(b.c)):0,dt=q.v+dm+ex,ok=q.v===20||(q.v!==1&&dt>=tot);
+    const esq=df.m==='esq',q=roll20(esq?sEsq(b,df.insp):df.insp?1:0),dm=esq?bEsq(b):bBlo(b),ex=(b.c.dd?rola(dadoDef(b.c)):0)+(lenda(b)?rola(6):0),dt=q.v+dm+ex,ok=q.v===20||(q.v!==1&&dt>=tot);
     await ui.rola(B,{papel:'def',l:b,r:q,m:dm,ex,exd:dadoDef(b.c),tot:dt,alvo:tot,ok,crit:q.v===20,modo:df.m});
-    let passou=1;
-    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio')}else if(!esq)passou=BLO_FALHA;
+    let passou=1,cuida=false;
+    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=itemDe(b)==='muiraquita'}else if(!esq)passou=BLO_FALHA;
     if(crit)await inspira(a,'Crítico');
     await ui.limpa(B);
     if(!passou)await ui.erra(B,a,b,g);
@@ -139,7 +146,7 @@ async function batalha(op){
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});
       if(g.suga||(cb?.suga&&ql>1))await cura(a,Math.ceil(dn/2));
       await furia(b);
-      if(!a.lado&&(op.coop?op.lends[a.dono]:op.lendario)==='maraca'&&b.c.hp>0&&!b.cond.dormindo){const v=rola(4);await ui.rola(B,{papel:'lend',l:b,v,ok:v===4});await ui.limpa(B);
+      if(!a.lado&&itemDe(a)==='maraca'&&b.c.hp>0&&!b.cond.dormindo){const v=rola(4);await ui.rola(B,{papel:'lend',l:b,v,ok:v===4});await ui.limpa(B);
         if(v===4){await poe(b,'dormindo',1);b.plano=null;await ui.diz(`A fumaça do cachimbo envolve ${nome(b)}, que pega no sono!`,B)}}
     }
     if(cb){if(ql>1){
@@ -150,6 +157,7 @@ async function batalha(op){
       const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a);
       if(t<cd){await poe(b,g.c,g.c==='exposto'?2:3);await ui.diz(`${nome(b)} ficou ${COND[g.c].n.toLowerCase()}: ${COND[g.c].txt}.`,B)}
     }
+    if(cuida&&b.c.hp>0)await cura(b,rola(6)+Math.floor(b.c.lv/4));
     // 20 natural na defesa: contra-ataque imediato
     if(q.v===20&&b.c.hp>0){await ui.diz(`20 natural na defesa! ${nome(b)} contra-ataca.`,B);
       await ui.efeito(B,b,a,{t:tipo(b)});await fere(a,Math.max(1,Math.round((rola(8)+danoFixo(b))*(b.lado?dif.rec:dif.dano))),{x:1,g:{t:tipo(b)}});await furia(a)}
@@ -184,7 +192,7 @@ async function batalha(op){
       await ui.vez(B,a.l);return acao(a.l)}
     if(a.t==='item'){(op.coop?op.bolsas[l.dono]:op.mochila)[a.k]--;
       if(a.k==='garapa')await cura(a.l,rolaN(2,8)+5);
-      if(a.k==='guarana'){for(const c of['queimando','enredado','exposto'])delete a.l.cond[c];await inspira(l,'Guaraná')}
+      if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado'])delete a.l.cond[c];await inspira(l,'Guaraná')}
       if(a.k==='rapadura'){a.l.c.hp=Math.ceil(vidaMax(a.l.c)/2);a.l.cond={};await ui.cura(B,a.l,a.l.c.hp)}}
     if(a.t==='pix'){
       op.mochila.pix--;
@@ -213,6 +221,7 @@ async function batalha(op){
       let fim=await quedas();if(fim)return fimDe(fim);
     }
     for(const l of[...B.vivos(0),...B.vivos(1)]){
+      if(l.cond.apertado&&l.c.hp>0){await fere(l,rola(4)+Math.floor(l.c.lv/3),{x:1,aperto:1});await furia(l)}
       if(l.cond.queimando){await fere(l,rola(4)+Math.floor(l.c.lv/3),{x:1,fogo:1});await furia(l)}
       for(const k in l.rec)if(rola(6)>=5){delete l.rec[k];if(!l.lado&&l.c.hp>0)await ui.diz(`${BICHOS[l.c.id].n}: ${GOLPES[k].n} recarregou!`,B)}
       for(const k in l.cond)if(k!=='dormindo'&&--l.cond[k]<=0)delete l.cond[k];
