@@ -13,6 +13,7 @@ const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id
   c.hp=vidaMax(c);return c};
 // lendário solto tem mais fôlego do que depois de capturado
 const novoLendario=(id,lv)=>{const c=novo(id,lv);c.solto=c.vi;c.vi+=16;c.hp=vidaMax(c);return c};
+const curaGarapa=c=>rolaN(2,8)+5+Math.floor(c.lv/2);
 const dadoDef=c=>[0,4,6,8][c.dd||0];
 const xpDe=(c,treinador)=>Math.round(c.lv*6*(BICHOS[c.id].chefe?3:treinador?1.5:1));
 // Soma XP e devolve o que aconteceu: níveis, golpes aprendidos, treinos ganhos e evolução.
@@ -200,7 +201,7 @@ async function batalha(op){
       for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=a.l;
       await ui.vez(B,a.l);return acao(a.l)}
     if(a.t==='item'){(op.coop?op.bolsas[l.dono]:op.mochila)[a.k]--;
-      if(a.k==='garapa')await cura(a.l,rolaN(2,8)+5);
+      if(a.k==='garapa')await cura(a.l,curaGarapa(a.l.c));
       if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado'])delete a.l.cond[c];await inspira(l,'Guaraná')}
       if(a.k==='rapadura'){a.l.c.hp=Math.ceil(vidaMax(a.l.c)/2);a.l.cond={};await ui.cura(B,a.l,a.l.c.hp)}}
     if(a.t==='pix'){

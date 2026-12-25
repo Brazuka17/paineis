@@ -201,7 +201,7 @@ const LENDARIOS={
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},
-  garapa:{n:'Garapa',txt:'Cura 2d8 + 5 de vida',p:20},
+  garapa:{n:'Garapa',txt:'Cura 2d8 + 5 + metade do nível',p:20},
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
   rapadura:{n:'Rapadura',txt:'Reanima com metade da vida',p:50}
 };
