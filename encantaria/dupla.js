@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // A ligação é direta entre os celulares (PeerJS/WebRTC). O servidor público só apresenta um ao outro.
-const VERSAO=13,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=14,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -75,7 +75,7 @@ function uiDupla(X,op){
 /* ---------- sala ---------- */
 let SALA=null;
 const nomeSalvo=()=>{try{return localStorage.getItem('encantaria-nome')||''}catch{return''}};
-const biomasAbertos=t=>Object.entries(MAPAS).filter(([k])=>t||k==='clareira'||S.f.chefe).reverse();
+const biomasAbertos=t=>Object.entries(MAPAS).filter(([k])=>t||abriu(k,S.f)).reverse();
 const advs=t=>biomasAbertos(t).flatMap(([k,m])=>[{id:'mata:'+k,n:`Monstros: ${m.nome}`,txt:'Dois monstros do nível de vocês'},...m.gente.filter(g=>g.time&&!g.bicho).map(g=>({id:g.id,n:g.n,txt:m.treinador})),...m.gente.filter(g=>g.item).map(g=>({id:g.id,n:g.n,txt:`Chefe: ${m.nome}. Derruba ${LENDARIOS[g.item].n}`}))]);
 function montaLuta(id,a,b){
   const lv=Math.max(4,Math.round((a.lv+b.lv)/2)),g=TODOS.find(q=>q.id===id),m=MAPAS[id.split(':')[1]]||Object.values(MAPAS).find(q=>q.gente.includes(g))||MAPAS.clareira;
@@ -83,7 +83,7 @@ function montaLuta(id,a,b){
   const base=g?.time?g.time.map(t=>t[0]):m.zonas.flatMap(z=>z.b),q=[...base].sort(()=>Math.random()-.5);if(q.length<2)q.push(q[0]);
   return{foes:q.slice(0,2).map(i=>novo(formaNoNivel(i,lv),lv)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
 // são só dois monstros, sem reserva: o chefe vem com menos vida que na campanha
-const CHEFE_DUPLA=lv=>-Math.round(lv*.1);
+const CHEFE_DUPLA=lv=>-Math.max(0,Math.round(lv<23?lv*.1:(28-lv)*.4));
 
 async function dupla(cod0=''){
   if(ocupado&&!cod0)return;ocupado=true;rota=[];if(S.time.length&&!S.dicas.historia)S.dicas.historia=1;
@@ -132,7 +132,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
     else if(['ini','ui','perg','aviso','fim'].includes(m.t))fila=fila.then(()=>X.fim?0:passo(m)).catch(e=>{console.error(e)})}catch(e){console.error(e)}}
   /* convidado: repete na tela o que as regras fizeram no outro celular */
   async function passo(m){
-    if(m.t==='ini'){X.luta=true;fecha();musica(['noite','rio'].includes(m.op.bioma)?'chefe':'luta');for(const q of m.f.t[1])S.visto[q.c.id]=1;
+    if(m.t==='ini'){X.luta=true;fecha();musica(Object.values(MAPAS).some(q=>q.noite===m.op.bioma)?'chefe':'luta');for(const q of m.f.t[1])S.visto[q.c.id]=1;
       const op={...m.op,coop:1,tam:2,mochila:S.itens,nomes:[limpaNome(m.op.nomes?.[0]),limpaNome(m.op.nomes?.[1])],difn:Object.hasOwn(DIFICULDADES,m.op.difn)?m.op.difn:'facil'};B=BAT=espelho(op,m.f);return TELA.comeca(B)}
     if(!B)return;
     if(m.t==='aviso')return conta(m.x);

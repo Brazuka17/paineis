@@ -6,7 +6,7 @@ const prof=lv=>2+Math.floor(lv/4);
 // chefe acompanha quem o desafia: acima do nível 13, atributos e vida crescem mais rápido
 const folga=c=>BICHOS[c.id].chefe?Math.max(0,c.lv-13):0;
 const at=c=>{const a=BICHOS[c.id].at,f=Math.floor(folga(c)/3);return f?a.map(v=>v+Math.min(2,f)):a},tipo=l=>BICHOS[l.c.id].t;
-const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].chefe?2.5+Math.min(1,folga(c)*.16):1));
+const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].chefe?2.5+Math.min(1,folga(c)*.16)+Math.max(0,folga(c)-18)*.035:1));
 const golpesDe=(id,lv)=>BICHOS[id].g.filter(g=>g[0]<=lv).map(g=>g[1]).slice(-4);
 const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id,lv),da:0,dd:0,vi:0,nt:nt[rola(nt.length)-1],u:rola(2e9)};
   if(BICHOS[id].chefe){c.da=3;c.dd=c.vi=1}else for(let n=6;n<=lv;n+=2){const o=['da','dd','vi'].filter(k=>c[k]<TREINOS[k].max);c[o[rola(o.length)-1]]++}
@@ -97,10 +97,13 @@ async function batalha(op){
 
   // item lendário equipado por quem controla a criatura
   const itemDe=l=>l.lado?null:op.coop?op.lends[l.dono]:op.lendario;
+  const iniDe=l=>rola(20)+at(l.c)[2]+(itemDe(l)==='berrante'?30:0);
   async function furia(b){
     if(b.c.hp>0&&BICHOS[b.c.id].chefe&&!b.cond.furia&&b.c.hp<vidaMax(b.c)/2){
       b.cond={};b.rec={};await poe(b,'furia',99);await ui.diz(`${nome(b)} entrou em fúria! Bate mais forte, mas abriu a guarda.`,B)}
   }
+  // depois de emergir, o tremor também machuca quem está na reserva, sem derrubar ninguém
+  async function tremeReserva(a){for(const l of B.reserva(1-a.lado)){const n=Math.min(l.c.hp-1,rola(8)+Math.floor(a.c.lv/5));if(n>0){l.c.hp-=n;await ui.diz(`O chão treme: ${BICHOS[l.c.id].n} perde ${n} de vida na reserva.`,B)}}}
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
   async function usa(a,b,k,{insp,par,leve}={}){
     const cb=par&&comboDe(tipo(a),tipo(par)),g=cb?{n:cb.n,t:tipo(a),d:[1,8],h:2}:GOLPES[k];
@@ -114,6 +117,7 @@ async function batalha(op){
     else await ui.diz(g.d?`${nome(a)} usa ${g.n} em ${nome(b)}!`:`${nome(a)} usa ${g.n}!`,B);
     if(insp&&!cb)await gasta(a,1);
     if(g.r)a.rec[k]=1;
+    if(g.d&&b.cond.submerso){await ui.diz(`${nome(b)} está debaixo da terra. O golpe passa no vazio!`,B);return}
     if(!g.d){
       await ui.efeito(B,a,a,g);
       if(g.s==='cura'){const n=rolaN(1,8)+a.c.lv;await cura(a,n);const p=B.par(a);if(p)await cura(p,Math.ceil(n/2))}
@@ -128,8 +132,8 @@ async function batalha(op){
     if(df.insp)await gasta(b,1);
     const esq=df.m==='esq',q=roll20(esq?sEsq(b,df.insp):df.insp?1:0),dm=esq?bEsq(b):bBlo(b),ex=(b.c.dd?rola(dadoDef(b.c)):0)+(lenda(b)?rola(6):0),dt=q.v+dm+ex,ok=q.v===20||(q.v!==1&&dt>=tot);
     await ui.rola(B,{papel:'def',l:b,r:q,m:dm,ex,exd:dadoDef(b.c),tot:dt,alvo:tot,ok,crit:q.v===20,modo:df.m});
-    let passou=1,cuida=false;
-    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=itemDe(b)==='muiraquita'}else if(!esq)passou=BLO_FALHA;
+    let passou=1,cuida=false,brota=false;
+    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=itemDe(b)==='muiraquita';brota=esq&&!!BICHOS[b.c.id].brota}else if(!esq)passou=BLO_FALHA;
     if(crit)await inspira(a,'Crítico');
     await ui.limpa(B);
     if(!passou)await ui.erra(B,a,b,g);
@@ -157,12 +161,13 @@ async function batalha(op){
       const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a);
       if(t<cd){await poe(b,g.c,g.c==='exposto'?2:3);await ui.diz(`${nome(b)} ficou ${COND[g.c].n.toLowerCase()}: ${COND[g.c].txt}.`,B)}
     }
+    if(brota&&b.c.hp>0)for(const l of[b,B.par(b)])if(l)await cura(l,rola(8)+Math.floor(b.c.lv/10));
     if(cuida&&b.c.hp>0)await cura(b,rola(6)+Math.floor(b.c.lv/4));
     // 20 natural na defesa: contra-ataque imediato
     if(q.v===20&&b.c.hp>0){await ui.diz(`20 natural na defesa! ${nome(b)} contra-ataca.`,B);
       await ui.efeito(B,b,a,{t:tipo(b)});await fere(a,Math.max(1,Math.round((rola(8)+danoFixo(b))*(b.lado?dif.rec:dif.dano))),{x:1,g:{t:tipo(b)}});await furia(a)}
   }
-  async function entra(s,i,l){const v=B.campo[s][i];if(v&&v.c.hp>0&&!v.pego)await ui.sai(B,v);B.campo[s][i]=l;l.cond={};l.agiu=true;l.ini=rola(20)+at(l.c)[2];if(!s)B.parts.add(l.c);await ui.entra(B,l,i)}
+  async function entra(s,i,l){const v=B.campo[s][i];if(v&&v.c.hp>0&&!v.pego)await ui.sai(B,v);B.campo[s][i]=l;l.cond={};l.agiu=true;l.ini=iniDe(l);if(!s)B.parts.add(l.c);await ui.entra(B,l,i)}
   // tira os caídos, chama reservas e diz se acabou
   async function quedas(){
     for(const s of[1,0])for(let i=0;i<2;i++){const l=B.campo[s][i];if(!l||(l.c.hp>0&&!l.pego))continue;
@@ -175,10 +180,14 @@ async function batalha(op){
   }
   B.tam=[Math.min(TAM,meus.length),B.campo[1].length];
   await ui.comeca(B);
-  for(const s of[0,1])for(const l of B.campo[s])l.ini=rola(20)+at(l.c)[2];
+  for(const s of[0,1])for(const l of B.campo[s])l.ini=iniDe(l);
+  if(B.campo[0].some(l=>itemDe(l)==='berrante'))B.insp[0]=Math.max(2,B.insp[0]);
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
   ordena();await ui.inic(B);
-  const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);if(f.cond.dormindo){f.plano=null;continue}f.plano=decide(f,al,Math.max(.1,(op.esperto??1)-dif.burro))}
+  const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);if(f.cond.dormindo){f.plano=null;continue}
+    if(f.cond.submerso){f.plano={k:'erupcao',alvo:al[0]};continue}
+    if(BICHOS[f.c.id].mergulha&&B.rodada%4===3){f.plano={k:'mergulho',alvo:f};continue}
+    f.plano=decide(f,al,Math.max(.1,(op.esperto??1)-dif.burro))}
     // dupla rival com inspiração prepara combo no primeiro a agir
     const f=B.ordem.find(l=>l.lado);if(f&&!f.cond.dormindo&&!B.par(f)?.cond.dormindo&&B.podeCombo(f)&&B.afin(f,B.par(f)).t>=2&&Math.random()<.75){const p=B.par(f);f.plano={combo:p,alvo:f.plano.alvo};p.plano={junto:f,alvo:f.plano.alvo}}};
   const acao=async l=>{
@@ -205,6 +214,8 @@ async function batalha(op){
       await ui.rola(B,{papel:'fuga',l,r,m,tot:r.v+m,alvo:cd,ok});await ui.limpa(B);if(ok)return'fugiu';await ui.diz('Não deu para fugir!',B)}
     return null};
   const vezDele=async f=>{const p=f.plano;f.plano=null;if(!p||p.junto)return;
+    if(p.k==='mergulho')return usa(f,f,'mergulho');
+    if(p.k==='erupcao'){delete f.cond.submerso;await ui.cond(B,f);await ui.diz(`${nome(f)} rompe o chão!`,B);for(const v of B.vivos(0))if(f.c.hp>0)await usa(f,v,'erupcao');return tremeReserva(f)}
     let alvo=p.alvo;const vs=B.vivos(0);if(!vs.includes(alvo))alvo=vs[0];
     if(p.combo){if(B.par(f)===p.combo&&B.podeCombo(f)){p.combo.plano=null;return usa(f,alvo,null,{par:p.combo})}const d=decide(f,vs,1);return usa(f,GOLPES[d.k].d?d.alvo:f,d.k)}
     return usa(f,GOLPES[p.k].d?alvo:f,p.k,{insp:B.insp[1]===3&&!!GOLPES[p.k].d})};

@@ -1,4 +1,4 @@
-// Mapas da campanha, todos de 18x22. G passagem (só abre depois do chefe), T árvore, "," mato alto, = trilha, ~ água, f flor, H casa, V barraca, # cerca, . grama
+// Mapas da campanha, todos de 18x22. G passagem e P ponte (só abrem depois do chefe), T árvore, "," mato alto, = trilha, ~ água, f flor, H casa, V barraca, # cerca, . grama
 const CLAREIRA=`TTTTTTTTGGTTTTTTTT
 TTTTTT......TTTTTT
 TTTTT...==...TTTTT
@@ -21,9 +21,9 @@ T.HHH==.f...==###T
 T....===========.T
 TT..f.......f..TTT
 TTTTTTTTTTTTTTTTTT`.split('\n');
-const AMAZONIA=`TTTTTTTTTTTTTTTTTT
-TTT~~~~~~~~~~~~TTT
-TT~~~~~~~~~~~~~~TT
+const AMAZONIA=`TTTTTTTTGGTTTTTTTT
+TTT~~~~~PP~~~~~TTT
+TT~~~~~~PP~~~~~~TT
 TT~~~......~~~~~TT
 TTT~~..==..~~~~TTT
 TTTTTT.==.TTTTTTTT
@@ -37,6 +37,28 @@ T~~~.==....==.~~~T
 T~~..==.TTT==..~~T
 T.,,.==.TTT==.,,.T
 T,,,.==.TTT==,,,,T
+T....========....T
+T.HHH==.VVV.==ff.T
+T.HHH==.f...==..TT
+T....===========.T
+TT..f...==..f..TTT
+TTTTTTTTGGTTTTTTTT`.split('\n');
+const PANTANAL=`TTTTTTTTTTTTTTTTTT
+TT~~~~~......~~~TT
+T~~~~...==...~~~~T
+T~~~....==....~~~T
+T~~..,,.==.,,..~~T
+T~..,,,.==.,,,,.~T
+T...,,,.==.,,,,..T
+T~~..,..==..,,...T
+T~~~....==...~~~~T
+T~~~~==.==.==~~~~T
+T~~~.======...~~~T
+T..,,.====.===...T
+T.,,,.==....==.,.T
+T,,,..==TTT.==,,,T
+T,,..~==TTT.==,,~T
+T~~..~==TTT.==.~~T
 T....========....T
 T.HHH==.VVV.==ff.T
 T.HHH==.f...==..TT
@@ -68,21 +90,38 @@ const GENTE_AMAZONIA=[
     vitoria:['A Boiúna solta o rio, e os botes voltam a passar.','Boiúna: Encheram meu rio de cerca e disseram que foi o seu povo. Eu acreditei.','Boiúna: Quem pagou veio de paletó, em dois carros pretos. Um fingia que não conhecia o outro.','Segunda pista! E a Boiúna entrega o Muiraquitã, o amuleto do rio. Equipe em START, aba Time.','Alguma coisa pintada se mexe no mato da direita. A mata está olhando para você.']},
   {id:'onca1',x:14,y:8,n:'Onça-pintada',bicho:'oncapintada',lenda:22,depois:'boiuna',diz:'O mato fica quieto. A Onça-pintada sai da sombra e mede você, sem pressa.'}
 ];
+const GENTE_PANTANAL=[
+  {id:'zefa',cura:1,x:4,y:19,n:'Dona Zefa',cor:['#e9d8ad','#2f9aa6','#6a4028'],diz:'Dona Zefa: Puxa um banco e toma um tereré. Pronto, todos com a vida cheia.'},
+  {id:'dito',loja:1,x:9,y:18,n:'Seu Dito',cor:['#a4683a','#f3e3b4','#8a5a3c']},
+  {id:'juvenal',x:12,y:10,n:'Juvenal',cor:['#a4683a','#d8452b','#8a5a3c'],time:[['garrotim',23],['ariranim',23]],pr:180,diz:'Perdi meio pasto para a cerca nova. Boi nenhum passa. Vamos ver se você passa.',fim:'Quem cercou não era daqui. Falava bonito e não sabia o nome de um bicho.'},
+  {id:'rosa',x:4,y:10,n:'Rosa',cor:['#d868b8','#2f8f45','#a8714a'],time:[['quatim',24],['tuiuvento',24],['capibrejo',24]],pr:210,diz:'Os barrancos estão caindo para dentro. Tem alguém cavando embaixo da gente.',fim:'Quando o chão ficar quieto demais, cure o time. É aí que ele volta.'},
+  {id:'teodoro',x:10,y:7,n:'Teodoro',cor:['#2a1a2e','#ffc93a','#6a4028'],time:[['jacarumbo',25],['garrotim',25],['ariranim',25],['quatim',25]],pr:250,diz:'Toco boiada há quarenta anos e nunca vi o chão andar. Agora vejo toda noite.',fim:'Meu berrante? Ele engoliu. Se achar, fique com ele.'},
+  {id:'placa3',x:7,y:18,n:'Placa',placa:1,diz:'Pantanal. Mato alto: nível 21 ou mais, e cresce com o seu time. Ao norte, terra fofa: pise devagar.'},
+  {id:'minhocao',x:8,y:2,n:'Minhocão',bicho:'minhocao',item:'berrante',time:[['minhocao',27]],pr:500,diz:'O chão respira. A terra abre, e uma boca cheia de dentes sobe devagar.',dica:'Quando ele mergulha, nenhum golpe alcança: use essa rodada para curar, trocar ou se proteger. Ao emergir, ele machuca até a reserva. Vá no nível 27 ou mais.',
+    vitoria:['O Minhocão amolece, e os barrancos param de cair.','Minhocão: Me deram terra para comer. Disseram que era terra sem dono. Tinha gosto de roça, de casa, de gente.','Minhocão: Assinaram um papel em cima do meu lombo. Eram dois. Brigavam na frente dos outros e riam juntos quando a porta fechava.','Terceira pista! E de dentro dele sai o Berrante da Boiada. Equipe em START, aba Time.','Entre as flores da água, um par de galhadas aparece e some. Alguém veio agradecer.']},
+  {id:'cervo1',x:13,y:5,n:'Cervo-do-pantanal',bicho:'cervopan',lenda:28,depois:'minhocao',diz:'A água fica parada feito espelho. O Cervo-do-pantanal levanta a cabeça e espera por você.'}
+];
+const ZONAS_PANTANAL=[{x0:3,y0:4,x1:7,y1:8,lv:[21,24],sobe:1,b:['garrotim','quatim','tuiuvento','ararajo'],raro:'jaguareu',n:4},{x0:11,y0:4,x1:16,y1:8,lv:[21,24],sobe:1,b:['ariranim','garrotim','quatim','capibrejo'],raro:'tamanduque',n:4},{x0:1,y0:11,x1:6,y1:15,lv:[20,22],sobe:1,b:['quatim','ariranim','capibrejo','tuiuvento'],raro:'jacarumbo',n:3},{x0:14,y0:12,x1:17,y1:15,lv:[20,22],sobe:1,b:['garrotim','ariranim','quatim'],raro:'piranhim',n:2}];
 const ZONAS_AMAZONIA=[{x0:1,y0:6,x1:7,y1:10,lv:[14,17],sobe:1,b:['piranhim','preguim','saporim','ararajo','ipezim'],raro:'jaguareu',n:4},{x0:10,y0:6,x1:17,y1:10,lv:[13,16],sobe:1,b:['preguim','saporim','tamanduque','murucuta','piranhim'],raro:'jacarumbo',n:4},{x0:1,y0:14,x1:17,y1:16,lv:[13,14],sobe:1,b:['piranhim','preguim','saporim','capibrejo'],raro:'curupinho',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
 const MAPAS={
   clareira:{nome:'Clareira do Ipê',l:CLAREIRA,gente:GENTE_CLAREIRA,zonas:ZONAS_CLAREIRA,chefe:'chefe',norte:'amazonia',dia:'mata',noite:'noite',treinador:'Treinador da Clareira',
     grama:['#a8e858','#78c830','#3c8c20'],trilha:['#e8f8d8','#b8d0b0','#88a088'],agua:['#5868e0','#a8c0ff','#3848b0']},
-  amazonia:{nome:'Amazônia',l:AMAZONIA,gente:GENTE_AMAZONIA,zonas:ZONAS_AMAZONIA,chefe:'boiuna',sul:'clareira',dia:'amazonia',noite:'rio',treinador:'Treinador da Amazônia',
+  amazonia:{nome:'Amazônia',l:AMAZONIA,gente:GENTE_AMAZONIA,zonas:ZONAS_AMAZONIA,chefe:'boiuna',sul:'clareira',norte:'pantanal',dia:'amazonia',noite:'rio',treinador:'Treinador da Amazônia',
     grama:['#6cc85a','#3c9c48','#17603a'],trilha:['#e8c890','#cda066','#8f6a40'],agua:['#2f5f6a','#7fb8b0','#1c3f4c'],
-    chegada:['Amazônia. As árvores tapam o céu, e o rio não faz barulho nenhum.','Araci: Você é o Curumim da Clareira! Fullnay mandou avisar pelo vento.','Araci: Aqui a cerca apareceu dentro da água. Quem pesca não volta com peixe, volta com medo. Descubra o que há no rio, lá no norte.']}
+    chegada:['Amazônia. As árvores tapam o céu, e o rio não faz barulho nenhum.','Araci: Você é o Curumim da Clareira! Fullnay mandou avisar pelo vento.','Araci: Aqui a cerca apareceu dentro da água. Quem pesca não volta com peixe, volta com medo. Descubra o que há no rio, lá no norte.']},
+  pantanal:{nome:'Pantanal',l:PANTANAL,gente:GENTE_PANTANAL,zonas:ZONAS_PANTANAL,chefe:'minhocao',sul:'amazonia',dia:'pantanal',noite:'brejo',treinador:'Treinador do Pantanal',
+    grama:['#d4dc68','#a4bc40','#5c8230'],trilha:['#f4e2b8','#dcc088','#a48858'],agua:['#4a90b8','#b8e4f0','#2c5f84'],
+    chegada:['Pantanal. O céu é tão grande que cabe duas vezes: uma em cima, outra na água.','Dona Zefa: Curumim, a sua fama veio de canoa. Aqui a cerca não anda: ela afunda, e leva o barranco junto.','Dona Zefa: Tem coisa grande debaixo do chão, lá no norte. Escute antes de pisar.']}
 };
 let MP=MAPAS.clareira,GENTE=MP.gente,ZONAS=MP.zonas,LIMA=MP.grama,CLARO=MP.trilha;
+// um mapa abre quando o chefe do anterior cai
+const abriu=(k,f)=>!MAPAS[k].sul||!!f[MAPAS[MAPAS[k].sul].chefe];
 const TODOS=Object.values(MAPAS).flatMap(m=>m.gente);
 function usaMapa(k){const m=MAPAS[k]||MAPAS.clareira;if(m===MP)return;MP=m;GENTE=m.gente;ZONAS=m.zonas;LIMA=m.grama;CLARO=m.trilha;brilhos=[]}
 // a passagem do norte só abre depois do chefe; a do sul está sempre aberta
 const aberta=(m,y)=>y>9?!!m.sul:!!m.norte&&!!S?.f[m.chefe];
-const cel=(x,y)=>{const c=MP.l[y]?.[x]||'T';return c==='G'?aberta(MP,y)?'=':'T':c};
+const cel=(x,y)=>{const c=MP.l[y]?.[x]||'T';return c==='G'?aberta(MP,y)?'=':'T':c==='P'?aberta(MP,0)?'=':'~':c};
 // quem está à vista: chefe some depois de vencido; lendário só aparece depois do chefe e até ser capturado
 const aVista=g=>g.lenda?!!S?.f[g.depois]&&!S.tem[g.bicho]:!(g.bicho&&S?.f[g.id]);
 let brilhos=[],chao=null;

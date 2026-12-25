@@ -35,6 +35,9 @@ const GOLPES={
   pesadelo:{n:'Pesadelo',t:'assombro',d:[3,8],h:0,r:1},
   bote:{n:'Bote',t:'fera',d:[2,8],h:1,cr:19},
   abraco:{n:'Abraço da Cobra',t:'agua',d:[2,8],h:0,c:'apertado'},
+  galhada:{n:'Galhada',t:'fera',d:[2,8],h:2},
+  mergulho:{n:'Mergulho',t:'terra',s:'submerso',txt:'Some no chão e não pode ser atingido até emergir'},
+  erupcao:{n:'Erupção',t:'terra',d:[3,8],h:1},
   casca:{n:'Casca Grossa',t:'fera',s:'casca',txt:'+4 nos dados de defesa por 2 rodadas'},
   cantiga:{n:'Cantiga',t:'fera',s:'cura',r:1,txt:'Cura 1d8 + nível, e metade no parceiro'},
   ginga:{n:'Ginga',t:'fera',s:'focado',txt:'Ataca com vantagem por 2 rodadas'}
@@ -56,13 +59,14 @@ const DIFICULDADES={
   normal:{n:'Normal',txt:'Equilibrado, com alguma recuperação após vencer',rec:.92,dano:1,def:1,pix:1,cura:.15,burro:.1},
   dificil:{n:'Difícil',txt:'Regras iguais para os dois lados',rec:1,dano:1,def:0,pix:0,cura:0,burro:0}
 };
-const NIVEL_MAX=30;
+const NIVEL_MAX=60;
 // quanto maior, mais rápido o time sobe de nível
 const RITMO_XP=2,XP_RESERVA=.75;
 const COND={
   dormindo:{n:'Dormindo',c:'#3f4f9a',txt:'perde a próxima vez'},
   queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + 1/3 do nível de vida por rodada'},
   enredado:{n:'Enredado',c:'#358f45',txt:'ataca e esquiva com desvantagem'},
+  submerso:{n:'Submerso',c:'#6a4a2c',txt:'nenhum golpe alcança até ele emergir'},
   apertado:{n:'Apertado',c:'#1f5a5a',txt:'não pode trocar e perde 1d4 + 1/3 do nível por rodada'},
   exposto:{n:'Exposto',c:'#b8860b',txt:'quem o ataca tem vantagem'},
   casca:{n:'Protegido',c:'#8a6a4a',txt:'+4 nos dados de defesa'},
@@ -93,6 +97,11 @@ const BICHOS={
   piranhim:{n:'Piranhim',t:'agua',at:[3,1,4,2,2],cd:3,g:[[1,'mordida'],[1,'jato'],[5,'ginga'],[8,'pororoca']],x:'Pequena e corajosa. Morde primeiro e pergunta depois.'},
   preguim:{n:'Preguim',t:'mata',at:[2,3,1,5,3],cd:3,g:[[1,'cipoada'],[1,'cipo'],[5,'cantiga'],[8,'seiva']],x:'Começou a bocejar na semana passada. Ainda não terminou.'},
   saporim:{n:'Saporim',t:'assombro',at:[3,2,3,2,4],cd:4,g:[[1,'susto'],[1,'remanso'],[5,'cantiga'],[8,'pesadelo']],x:'A pele brilha no escuro. É um aviso, não um convite.'},
+  ariranim:{n:'Ariranim',t:'agua',at:[3,2,4,3,2],cd:4,g:[[1,'mordida'],[1,'jato'],[5,'remanso'],[8,'pororoca']],x:'Assobia para chamar a família. A família é barulhenta.'},
+  garrotim:{n:'Garrotim',t:'terra',at:[4,3,1,4,2],cd:4,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'O sino avisa que ele chegou. O tremor também.'},
+  quatim:{n:'Quatim',t:'fogo',at:[3,1,5,2,3],cd:3,g:[[1,'fagulha'],[1,'mordida'],[5,'ginga'],[8,'coivara']],x:'A ponta do rabo é uma brasa. Ele usa para ler à noite.'},
+  cervopan:{n:'Cervo-do-pantanal',t:'agua',at:[4,4,6,5,5],cd:12,lenda:1,brota:1,g:[[1,'jato'],[1,'remanso'],[1,'galhada'],[1,'pororoca']],x:'Onde ele pisa, a água fica limpa. Cada esquiva dele cura a dupla.'},
+  minhocao:{n:'Minhocão',t:'nenhum',at:[7,6,2,8,5],cd:99,chefe:1,mergulha:1,g:[[1,'mordida'],[1,'tremor'],[1,'pedrada'],[1,'soterrar']],x:'Passa por baixo dos rios e derruba os barrancos. Ninguém viu onde ele termina.'},
   oncapintada:{n:'Onça-pintada',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
   boiuna:{n:'Boiúna',t:'nenhum',at:[6,5,3,7,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'remanso'],[1,'abraco'],[1,'pororoca']],x:'A Cobra Grande. De noite, os olhos dela parecem as luzes de um barco.'},
   mapingor:{n:'Fullnay',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
@@ -118,6 +127,12 @@ const COMBOS={
 const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 // Evoluções: toda linha tem 3 formas. [origem, id, nome, nível, soma nos atributos, descrição]
 const FORMAS=[
+  ['ariranim','ariranim2','Ariranhaço',8,[1,1,1,1,1],'Nada mais rápido que a notícia.'],
+  ['ariranim2','ariranim3','Ariranhor',16,[2,1,1,1,1],'O tridente era de um pescador que ainda não quis pedir de volta.'],
+  ['garrotim','garrotim2','Marruão',8,[1,1,0,1,1],'Nenhuma cerca durou mais de um dia perto dele.'],
+  ['garrotim2','garrotim3','Tourovão',16,[1,1,1,2,1],'Quando ele raspa o chão, chove no município vizinho.'],
+  ['quatim','quatim2','Quatição',8,[1,1,1,1,1],'O rabo acende sozinho. Os vizinhos já se acostumaram.'],
+  ['quatim2','quatim3','Quatifúria',16,[2,1,1,1,1],'Três rabos, três tochas e nenhum medo.'],
   ['piranhim','piranhim2','Piranhaço',8,[1,1,1,1,1],'O rio abre caminho quando ela passa.'],
   ['piranhim2','piranhim3','Piranhura',16,[2,1,1,1,1],'A armadura é feita dos anzóis que não a pegaram.'],
   ['preguim','preguim2','Preguaçu',8,[1,1,0,1,1],'Leva um dia para dar um tapa. O tapa leva um mês para passar.'],
@@ -181,7 +196,8 @@ const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af
 // Itens lendários: cada chefe derruba um. Só um pode ficar equipado.
 const LENDARIOS={
   maraca:{n:'Cachimbo da Paz',de:'Fullnay',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival fica em paz com o mundo, dorme e perde a próxima vez.'},
-  muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'}
+  muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'},
+  berrante:{n:'Berrante da Boiada',de:'Minhocão',txt:'Seu time age primeiro na rodada e começa toda luta com 2 de Inspiração.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},
