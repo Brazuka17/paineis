@@ -8,6 +8,13 @@ try:
     for i in range(3):g.evaluate("brilhos.length||povoa();void selvagem(brilhos[0])");f=ate(g)
     ok('lutas selvagens',f);g.evaluate("void menu('guia')");g.wait_for_timeout(150);g.click('[data-v=aula]');ok('repetir o tutorial',ate(g))
     g.evaluate("for(const k of['aula','historia','ficha','golpes','insp','leve','pix','alvo','combo','defesa'])S.dicas[k]=1;S.time=['boitara3','redemunho3','capibrejo3','jaguareu3'].map(i=>novo(i,55));S.itens.pix=60;S.x=5;S.y=19;explora()")
+    # trocar golpes pela ficha e usar um golpe verdadeiro com o Cachimbo equipado
+    g.evaluate("()=>{S.len.maraca=1;S.eq='maraca';void menu('time')}");g.wait_for_timeout(200);g.click('[data-v=t0]');g.wait_for_timeout(200);g.click('[data-v=golpes]');g.wait_for_timeout(200)
+    for i in range(2):g.evaluate("[...folha.querySelectorAll('.gsel.on')].at(-1).click()")
+    g.evaluate("()=>{for(const k of['Sete Brasas','Sol a Pino'])[...folha.querySelectorAll('.gsel:not(.on)')].find(b=>b.innerText.includes(k)).click()}");g.click('#ok');g.wait_for_timeout(200);ok('trocar golpes',g.evaluate("S.time[0].g.includes('solapino')&&S.time[0].g.includes('setebrasas')&&S.time[0].g.length===4"));g.click('[data-v=x]');g.wait_for_timeout(200);g.click('[data-v=x]');g.wait_for_timeout(200)
+    g.evaluate("()=>{VEL=.01;window.__v=window.__l=0;const v=TELA.verdadeiro,r=TELA.rolaExtra;TELA.verdadeiro=function(...a){window.__v++;return v.apply(this,a)};TELA.rolaExtra=function(b,o){if(o.papel==='lend')window.__l++;return r.call(this,b,o)}}")
+    for i in range(3):g.evaluate("for(const c of S.time)c.hp=vidaMax(c);void lutar({foes:[novo('tatumbo3',58)],selvagem:true,bioma:'dia'})");f=ate(g)
+    ok('golpe verdadeiro e Cachimbo na tela',f and g.evaluate('__v>0&&__l>0'),g.evaluate('[__v,__l]'));g.evaluate("S.eq=null;S.x=5;S.y=19;0")
     ms=g.evaluate("Object.keys(MAPAS)")
     for m in ms:
         ok(f'{m}: chegou',g.evaluate("S.m")==m);chefe=g.evaluate("GENTE.find(q=>q.bicho)?.id")

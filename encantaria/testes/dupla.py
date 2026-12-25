@@ -27,6 +27,9 @@ try:
     for g in(A,B):g.evaluate("void document.querySelector('[data-v=s]').click()")
     ok('os dois chamam ao mesmo tempo',roda([A,B]) and A.evaluate("!!S.f.caio")==B.evaluate("!!S.f.caio"))
     pronto(A,B);n=B.evaluate("window.__at||0");B.evaluate("brilhos.length||povoa();void selvagem(brilhos[0])");B.wait_for_function("modo==='luta'");chama(A,'caio');sim(A);ok('convite espera a luta solo do parceiro acabar',roda([A,B]) and B.evaluate("window.__at||0")==n+1)
+    # item equipado no meio da caminhada vale na luta seguinte, para os dois, e o d4 aparece nas duas telas
+    for g in(A,B):g.evaluate("()=>{window.__lend=0;const r=TELA.rolaExtra;TELA.rolaExtra=function(b,o){if(o.papel==='lend')window.__lend++;return r.call(this,b,o)}}")
+    pronto(A,B);B.evaluate("S.len.maraca=1;S.eq='maraca';0");B.evaluate("SALA.mandaEu()");chama(A,'caio');sim(A);ok('Cachimbo do convidado rola na luta em dupla',roda([A,B]) and A.evaluate('__lend')>0 and A.evaluate('__lend')==B.evaluate('__lend'),A.evaluate('__lend'));B.evaluate("()=>{S.eq=null;S.len={};salva()}")
     ok('chefe em dupla',vence(B,'chefe'));ok('item lendário para os dois',st(A)['len']==st(B)['len']=='maraca')
     for g in(A,B):g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)")
     A.wait_for_timeout(1500);ok('a passagem abre para os dois',roda([A,B],30) and st(A)['m']==st(B)['m']=='amazonia')

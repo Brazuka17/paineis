@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=20,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=21,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -16,7 +16,7 @@ function revela(B,f){
   f.t.forEach((s,i)=>s.forEach((q,k)=>{const l=B.times[i][k];if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.ini=q.ini;l.agiu=q.agiu;l.gx=Array.isArray(q.gx)?q.gx.filter(g=>Object.hasOwn(GOLPES,g)):null;l.plano=decod(q.plano,B)}));
   B.campo=f.campo.map((s,i)=>s.map(k=>k<0?null:B.times[i][k]));B.ordem=decod(f.ordem,B);B.insp=f.insp;B.rodada=f.rodada;B.ultCombo=f.ult;B.tam=f.tam||[2,2]}
 const espelho=(op,f)=>{const B={op,eu:1,times:f.t.map((s,i)=>s.map((q,k)=>({c:{...q.c},lado:i,cond:{},rec:{},dono:i?undefined:k}))),campo:[[],[]],ordem:[],insp:[0,0],rodada:0,ultCombo:[-9,-9],tam:[2,2],leve:false};consultas(B,op);revela(B,f);return B};
-const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza'];
+const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza'];
 // o parceiro pede o ataque duplo, que gasta a vez dos dois: precisa do seu sim
 const aceita=(B,l,alvo,quem)=>new Promise(r=>{const p=B.par(l),cb=comboDe(tipo(l),tipo(p)),ch=chancesCombo(B.afin(l,p).t);som('combo');navigator.vibrate?.(60);
   cmd.innerHTML=`<div class="tit"><b>${quem} chama um ataque duplo!</b></div><p style="font-size:18px;color:#fff">${cb.n} em ${BICHOS[alvo.c.id].n}. Gasta a vez de vocês dois. Desanda ${ch[0]}%, perfeito ${ch[3]}%.</p><div class="op"><button data-v="s" style="background:#0f8f7c"><b>Bora!</b></button><button data-v="n"><b>Agora não</b></button></div>`;
@@ -34,7 +34,7 @@ function uiDupla(X,op){
   const C=X.C,ui=Object.create(TELA);let B=null,qid=0;
   const eco=(k,a)=>C.manda({t:'ui',k,a:cod(a,B),f:foto(B)});
   for(const k of MOSTRA)ui[k]=(...a)=>{eco(k,a);return TELA[k](...a)};
-  ui.comeca=b=>{B=b;B.eu=0;BAT=B;C.manda({t:'ini',op:{tam:2,coop:1,nomes:op.nomes,bioma:op.bioma,nome:op.nome,difn:op.difn},f:foto(B)});return TELA.comeca(B)};
+  ui.comeca=b=>{B=b;B.eu=0;BAT=B;C.manda({t:'ini',op:{tam:2,coop:1,nomes:op.nomes,bioma:op.bioma,nome:op.nome,difn:op.difn,lends:op.lends},f:foto(B)});return TELA.comeca(B)};
   ui.xp=async(b,c)=>{X.caidos.push({id:c.id,lv:c.lv})};
   const aviso=t=>C.manda({t:'aviso',x:t});
   // pergunta ao convidado e espera; se ele cair por muito tempo, segue sem ele
@@ -162,20 +162,20 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
     for(;;){const f=falta();if(f)return avisa(f);
       const v=await pergunta(cabec(g.n)+`<div class="corpo"><p>A vitória conta na história dos dois.</p>${parDaLuta()}<div class="esc"><button class="bt" data-v="s">Chamar ${X.par.nome}</button><button class="bt s" data-v="m">Trocar meu monstro</button><button class="bt s" data-v="n">Voltar</button></div></div>`);
       if(v==='n')return fecha();if(v==='m'){await meuMonstro();continue}break}
-    const f=falta();if(f)return avisa(f);const q=aoAcaso(4);X.C.manda({t:'chama',q,id:g.id});
+    const f=falta();if(f)return avisa(f);const q=aoAcaso(4);mandaEu();X.C.manda({t:'chama',q,id:g.id});
     const res=await new Promise(ok=>{const fim=v=>{clearTimeout(t);X.espera=null;ok(v)},t=setTimeout(()=>{X.C?.manda({t:'deixa',q});fim('demorou')},75000);X.espera={q,res:fim};
       pergunta(cabec(`Chamando ${X.par.nome}...`)+`<div class="corpo"><p>O convite apareceu na tela dele. Se ele estiver no meio de uma luta, aparece quando ela acabar.</p><div class="esc"><button class="bt s" data-v="n">Cancelar</button></div></div>`).then(()=>{if(X.espera?.q===q){X.C?.manda({t:'deixa',q});fim('n')}})});
     fecha();if(X.fim||res==='n')return;if(res==='nao'||res==='demorou')return avisa(res==='nao'?`${X.par?.nome||'O parceiro'} preferiu não lutar agora.`:'O parceiro não respondeu a tempo.');
     await comeca(g.id)};
   async function atende(m){const g=TODOS.find(q=>q.id===m.id&&q.time);if(!g||!X.C)return;
     // os dois chamaram ao mesmo tempo: vale o convite do anfitrião
-    if(X.espera){if(host)return;X.C.manda({t:'topa',q:m.q,ok:1});return X.espera.res('s')}
+    if(X.espera){if(host)return;mandaEu();X.C.manda({t:'topa',q:m.q,ok:1});return X.espera.res('s')}
     const t0=Date.now(),fora=()=>X.fim||desistiu.has(m.q)||Date.now()-t0>75000;
     while(ocupado||modo!=='mundo'||!X.anda){if(fora())return;await new Promise(r=>setTimeout(r,250))}
     ocupado=true;rota=[];seg=null;som('combo');navigator.vibrate?.([60,40,60]);
     try{let v;X.convite=m.q;const fechou=new Promise(r=>X.fechaConvite=()=>r('fechou'));
       do{if(v==='m')await meuMonstro();v=desistiu.has(m.q)?'fechou':await Promise.race([fechou,pergunta(cabec(`${X.par.nome} chamou você!`)+`<div class="corpo"><p>Adversário: <b>${g.n}</b>${g.bicho?', o chefe daqui':''}. A vitória conta na história dos dois.</p>${parDaLuta()}<div class="esc"><button class="bt" data-v="s">Bora!</button><button class="bt s" data-v="m">Trocar meu monstro</button><button class="bt s" data-v="n">Agora não</button></div></div>`)])}while(v==='m');
-      X.convite=null;fecha();if(v==='fechou'||X.fim)return;X.C.manda({t:'topa',q:m.q,ok:v==='s'?1:0});if(v==='s')await comeca(g.id)
+      X.convite=null;fecha();if(v==='fechou'||X.fim)return;mandaEu();X.C.manda({t:'topa',q:m.q,ok:v==='s'?1:0});if(v==='s')await comeca(g.id)
     }finally{X.convite=null;ocupado=false}}
   /* anfitrião: roda a batalha de verdade */
   async function luta(hist){
@@ -192,7 +192,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
     if(passeando){if(m){const l=$('#lugar');l.textContent=m;l.hidden=modo!=='mundo';setTimeout(()=>l.hidden=true,4000)}return sair('andando')}
     BAT=null;$('#dica').hidden=true;LU.foco=LU.alvo=null;fecha();limpaAtores();
     if(!m)return sair();pergunta(cabec('Dupla online')+`<div class="corpo"><p>${m}</p><div class="esc"><button class="bt" data-v="k">Voltar ao jogo</button></div></div>`).then(sair)}
-  X.acaba=acaba;X.sai=()=>{X.saindo=true;X.C?.manda({t:'tchau'});acaba()};
+  X.mandaEu=mandaEu;X.acaba=acaba;X.sai=()=>{X.saindo=true;X.C?.manda({t:'tchau'});acaba()};
   const cartao=(t,q)=>`<div>${q?.c?`${img(q.c.id)}${BICHOS[q.c.id].n}<small>nv ${q.c.lv} ${tag(BICHOS[q.c.id].t)}</small>`:'<div style="height:104px;display:grid;place-items:center;font-size:44px">?</div>'}<small><b>${t}</b></small></div>`;
   function desenha(){
     if(X.fim||X.luta||X.anda)return;const on=!!X.C?.vivo,rol=folha.querySelector('.corpo')?.scrollTop||0;

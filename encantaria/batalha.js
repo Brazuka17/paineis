@@ -20,7 +20,7 @@ const xpDe=(c,treinador)=>Math.round(c.lv*6*(BICHOS[c.id].chefe?3:treinador?1.5:
 function ganhaXp(c,n){const ev=[];if(c.lv>=NIVEL_MAX)return ev;c.xp+=n;
   while(c.lv<NIVEL_MAX&&c.xp>=xpPara(c.lv)){c.xp-=xpPara(c.lv);const v=vidaMax(c);c.lv++;c.hp+=c.hp>0?vidaMax(c)-v:0;ev.push({t:'nivel',lv:c.lv});
     for(let e;(e=BICHOS[c.id].ev)&&c.lv>=e[1];){const v2=vidaMax(c),de=c.id;c.id=e[0];if(c.hp>0)c.hp+=vidaMax(c)-v2;ev.push({t:'evolui',de,para:c.id})}
-    for(const[l,g]of BICHOS[c.id].g)if(l<=c.lv&&l>c.lv-1&&!c.g.includes(g))ev.push({t:'golpe',g});
+    for(const[l,g]of[...BICHOS[c.id].g,...verdadeirosDe(c.id)])if(l<=c.lv&&l>c.lv-1&&!c.g.includes(g))ev.push({t:'golpe',g});
     if(c.lv%2===0)ev.push({t:'treino'})}
   if(c.lv>=NIVEL_MAX)c.xp=0;return ev}
 const xpPara=lv=>14+lv*lv;
@@ -43,11 +43,16 @@ const pMin=(n,s=0)=>{const p=(21-Math.max(2,Math.min(20,n)))/20;return s>0?1-(1-
 const lenda=l=>BICHOS[l.c.id].lenda?1:0;
 const dados=(l,g)=>[g.d[0]+(l.cond.furia?1:0)+lenda(l),g.d[1]+2*(l.c.da||0)];
 // golpes disponíveis agora: o feitiço da Cuca troca os do dono por outros
-const golpesDaVez=l=>l.cond.enfeiticado&&l.gx?l.gx:l.c.g;
+// com tudo recarregando, sobra a mordida
+const golpesDaVez=l=>{const g=l.cond.enfeiticado&&l.gx?l.gx:l.c.g;return g.every(k=>l.rec[k])?[...g,'mordida']:g};
 const BAGUNCA=['espirro','tropeco','mordida','susto','fagulha','jato','rajada','pedrada','cipoada','cantiga','casca','rodopio'];
 const mDef=l=>(l.c.dd?(dadoDef(l.c)+1)/2:0)+lenda(l)*3.5;
-const danoMedio=(a,b,g)=>{const[n,f]=dados(a,g);return(n*(f+1)/2+danoFixo(a))*efic(g.t,tipo(b))};
-const passa=(a,b,g)=>{const e=10.5+sAtq(a,b)*3.3+bAtq(a,g);
+const danoMedio=(a,b,g)=>{const[n,f]=dados(a,g);return(n*(f+1)/2+fixoDe(a,g))*(g.v?1:efic(g.t,tipo(b)))};
+// golpe verdadeiro: só os dados e 1/3 do nível, sem contas de defesa
+const fixoDe=(l,g)=>g.v?Math.floor(l.c.lv/3):danoFixo(l);
+// chefe é duro na queda: segura parte até do dano verdadeiro
+const DURO=.7,duroDe=l=>BICHOS[l.c.id].chefe?DURO:1;
+const passa=(a,b,g)=>{if(g.v)return duroDe(b);const e=10.5+sAtq(a,b)*3.3+bAtq(a,g);
   const esq=1-pMin(Math.ceil(e-bEsq(b)-mDef(b)),sEsq(b)),blo=BLO_FALHA-(BLO_FALHA-BLO_OK)*pMin(Math.ceil(e-bBlo(b)-mDef(b)));return Math.min(esq,blo)};
 // Captura com PIX: só com menos de 20% da vida (10% nos lendários); quanto menos vida, menor a dificuldade
 const limPix=l=>lenda(l)?.1:.2,fracVida=l=>l.c.hp/vidaMax(l.c),daPix=l=>l.c.hp>0&&fracVida(l)<limPix(l)&&!BICHOS[l.c.id].chefe;
@@ -111,10 +116,26 @@ async function batalha(op){
   }
   // depois de emergir, o tremor também machuca quem está na reserva, sem derrubar ninguém
   async function tremeReserva(a){for(const l of B.reserva(1-a.lado)){const n=Math.min(l.c.hp-1,rola(8)+Math.floor(a.c.lv/5));if(n>0){l.c.hp-=n;await ui.diz(`O chão treme: ${BICHOS[l.c.id].n} perde ${n} de vida na reserva.`,B)}}}
+  // Cachimbo da Paz: 1d4 a cada acerto
+  async function cachimbo(a,b){if(a.lado||itemDe(a)!=='maraca'||b.c.hp<=0||b.cond.dormindo)return;
+    const v=rola(4);await ui.rola(B,{papel:'lend',l:b,de:a,v,ok:v===4});await ui.limpa(B);
+    if(v===4){await poe(b,'dormindo',1);b.plano=null;await ui.diz(`A fumaça do cachimbo envolve ${nome(b)}, que pega no sono!`,B)}}
+  // Efeito do golpe: o alvo ainda pode resistir com d20
+  async function aflige(a,b,c){if(!c||b.c.hp<=0||b.cond[c]||c==='dormindo'&&b.acordou>=B.rodada-1)return;
+    const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a)+(itemDe(a)==='caldeirao'?3:0);
+    if(t<cd){await poe(b,c,(c==='exposto'?2:3)+(itemDe(a)==='caldeirao'?1:0));if(c==='dormindo')b.plano=null;await ui.diz(`${nome(b)} ficou ${COND[c].n.toLowerCase()}: ${COND[c].txt}.`,B)}}
+  async function verdadeiro(a,b,g,leve){
+    const[n,f]=dados(a,g),ds=rolaL(n,f),fx=fixoDe(a,g),dm=a.lado?dif.rec:dif.dano;let dn=Math.max(1,Math.floor((somaL(ds)+fx)*dm*duroDe(b)));
+    if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1);
+    await ui.verdadeiro?.(B,a,b,g);
+    await ui.rola(B,{papel:'dano',verd:1,l:b,ds,fx,faces:`${n}d${f}`,x:1,passou:1,duro:duroDe(b),leve:leve&&!a.lado,dm,tot:dn});await ui.limpa(B);
+    await ui.efeito(B,a,b,g,true);await fere(b,dn,{x:1,g,verd:g.v,txt:`${n}d${f}+${fx}`});
+    if(g.suga)await cura(a,Math.ceil(dn/2));
+    await furia(b);await cachimbo(a,b);await aflige(a,b,g.c)}
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
   async function usa(a,b,k,{insp,par,leve}={}){
     // Macaquice: repete o último golpe do outro lado
-    const pedido=k;if(k==='copia'){const u=B.ultGolpe[1-a.lado];k=u&&GOLPES[u].d?u:'cipoada'}else if(k&&!par)B.ultGolpe[a.lado]=k;
+    const pedido=k;if(k==='copia'){const u=B.ultGolpe[1-a.lado];k=u&&GOLPES[u].d&&!GOLPES[u].v?u:'cipoada'}else if(k&&!par)B.ultGolpe[a.lado]=k;
     const cb=par&&comboDe(tipo(a),tipo(par)),g=cb?{n:cb.n,t:tipo(a),d:[1,8],h:2}:GOLPES[k];
     let ql=2;
     if(cb){B.ultCombo[a.lado]=B.rodada;par.agiu=true;if(insp)await gasta(a,1);await ui.combo(B,a,par,cb);
@@ -133,6 +154,7 @@ async function batalha(op){
       else await poe(a,g.s,g.s==='focado'?3:2);
       return;
     }
+    if(g.v)return verdadeiro(a,b,g,leve);
     const r=roll20(sAtq(a,b,insp&&!cb)),m=bAtq(a,g),tot=r.v+m,crit=r.v>=(g.cr||20);
     await ui.rola(B,{papel:'atq',l:a,alvoL:b,r,m,tot,crit,falha:r.v===1});
     if(r.v===1){await ui.erra(B,a,b,g);await ui.diz(`1 natural! ${nome(a)} tropeçou e ficou exposto.`,B);await poe(a,'exposto',2);await inspira(a,'O azar inspira');return ui.limpa(B)}
@@ -159,17 +181,13 @@ async function batalha(op){
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});
       if(g.suga||(cb?.suga&&ql>1))await cura(a,Math.ceil(dn/2));
       await furia(b);
-      if(!a.lado&&itemDe(a)==='maraca'&&b.c.hp>0&&!b.cond.dormindo){const v=rola(4);await ui.rola(B,{papel:'lend',l:b,v,ok:v===4});await ui.limpa(B);
-        if(v===4){await poe(b,'dormindo',1);b.plano=null;await ui.diz(`A fumaça do cachimbo envolve ${nome(b)}, que pega no sono!`,B)}}
+      await cachimbo(a,b);
     }
     if(cb){if(ql>1){
       if(b.c.hp>0)for(const c of cb.alvo||[])await poe(b,c,(c==='exposto'?2:3)+(itemDe(a)==='caldeirao'?1:0));
       if(cb.eu)for(const l of[a,par])await poe(l,cb.eu,cb.eu==='focado'?3:2);
       if(cb.cura)for(const l of[a,par])await cura(l,rolaN(...cb.cura)+l.c.lv);
-    }}else if(g.c&&passou&&!ok&&b.c.hp>0&&!b.cond[g.c]&&!(g.c==='dormindo'&&b.acordou>=B.rodada-1)){
-      const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a)+(itemDe(a)==='caldeirao'?3:0);
-      if(t<cd){await poe(b,g.c,(g.c==='exposto'?2:3)+(itemDe(a)==='caldeirao'?1:0));if(g.c==='dormindo')b.plano=null;await ui.diz(`${nome(b)} ficou ${COND[g.c].n.toLowerCase()}: ${COND[g.c].txt}.`,B)}
-    }
+    }}else if(passou&&!ok)await aflige(a,b,g.c);
     if(danca&&b.c.hp>0)await poe(b,'focado',2);
     if(brota&&b.c.hp>0)for(const l of[b,B.par(b)])if(l)await cura(l,rola(8)+Math.floor(b.c.lv/10));
     if(cuida&&b.c.hp>0)await cura(b,rola(6)+Math.floor(b.c.lv/4));

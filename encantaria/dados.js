@@ -237,3 +237,41 @@ const ITENS={
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
   rapadura:{n:'Rapadura',txt:'Reanima com metade da vida',p:50}
 };
+
+/* ---------- golpes verdadeiros ---------- */
+// v: força de 1 a 4. Não rola acerto nem defesa: o dano dos dados entra inteiro, sem elemento e sem bloqueio. Sempre recarregam.
+Object.assign(GOLPES,{
+  labaviva:{n:'Língua de Fogo',t:'fogo',d:[2,8],h:0,r:1,v:1,c:'queimando'},
+  setebrasas:{n:'Sete Brasas',t:'fogo',d:[3,8],h:0,r:1,v:2,c:'queimando'},
+  coracaobrasa:{n:'Coração de Brasa',t:'fogo',d:[4,8],h:0,r:1,v:3,suga:1},
+  solapino:{n:'Sol a Pino',t:'fogo',d:[5,8],h:0,r:1,v:4,c:'queimando'},
+  aguaviva:{n:'Água-Viva',t:'agua',d:[2,8],h:0,r:1,v:1,c:'enredado'},
+  trombario:{n:'Tromba do Rio',t:'agua',d:[3,8],h:0,r:1,v:2,c:'exposto'},
+  encontroaguas:{n:'Encontro das Águas',t:'agua',d:[4,8],h:0,r:1,v:3,suga:1},
+  diluvio:{n:'Dilúvio',t:'agua',d:[5,8],h:0,r:1,v:4,c:'enredado'},
+  espinhofundo:{n:'Espinho Fundo',t:'mata',d:[2,8],h:0,r:1,v:1,c:'exposto'},
+  raizantiga:{n:'Raiz Antiga',t:'mata',d:[3,8],h:0,r:1,v:2,suga:1},
+  matafechada:{n:'Mata Fechada',t:'mata',d:[4,8],h:0,r:1,v:3,c:'enredado'},
+  furiafloresta:{n:'Fúria da Floresta',t:'mata',d:[5,8],h:0,r:1,v:4,c:'enredado'},
+  lascapedra:{n:'Lasca de Pedra',t:'terra',d:[2,8],h:0,r:1,v:1,c:'exposto'},
+  rachachao:{n:'Racha-Chão',t:'terra',d:[3,8],h:0,r:1,v:2,c:'enredado'},
+  barranco:{n:'Barranco Vivo',t:'terra',d:[4,8],h:0,r:1,v:3,c:'exposto'},
+  terraengole:{n:'Terra Que Engole',t:'terra',d:[5,8],h:0,r:1,v:4,c:'enredado'},
+  corteseco:{n:'Corte Seco',t:'vento',d:[2,8],h:0,r:1,v:1,c:'exposto'},
+  assobiosaci:{n:'Assobio do Saci',t:'vento',d:[3,8],h:0,r:1,v:2,c:'enredado'},
+  olhofuracao:{n:'Olho do Furacão',t:'vento',d:[4,8],h:0,r:1,v:3,c:'exposto'},
+  milventos:{n:'Mil Ventos',t:'vento',d:[5,8],h:0,r:1,v:4,c:'exposto'},
+  arrepio:{n:'Arrepio',t:'assombro',d:[2,8],h:0,r:1,v:1,c:'exposto'},
+  sugasombra:{n:'Suga-Sombra',t:'assombro',d:[3,8],h:0,r:1,v:2,suga:1},
+  sonopesado:{n:'Sono Pesado',t:'assombro',d:[4,8],h:0,r:1,v:3,c:'dormindo'},
+  eclipse:{n:'Eclipse',t:'assombro',d:[5,8],h:0,r:1,v:4,c:'dormindo'}
+});
+const VERDADEIROS={fogo:['labaviva','setebrasas','coracaobrasa','solapino'],
+  agua:['aguaviva','trombario','encontroaguas','diluvio'],
+  mata:['espinhofundo','raizantiga','matafechada','furiafloresta'],
+  terra:['lascapedra','rachachao','barranco','terraengole'],
+  vento:['corteseco','assobiosaci','olhofuracao','milventos'],
+  assombro:['arrepio','sugasombra','sonopesado','eclipse']},NIVEL_VERD=[16,28,40,52];
+const verdadeirosDe=id=>(VERDADEIROS[BICHOS[id].t]||[]).map((k,i)=>[NIVEL_VERD[i],k]);
+// tudo que a criatura já pode usar no nível em que está, incluindo o que esqueceu
+const sabe=c=>[...new Set([...(BICHOS[c.id].linha||[c.id]).slice(0,BICHOS[c.id].fase||1).flatMap(i=>BICHOS[i].g),...BICHOS[c.id].g,...verdadeirosDe(c.id)].filter(g=>g[0]<=c.lv).map(g=>g[1]))];
