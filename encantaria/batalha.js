@@ -59,25 +59,32 @@ function decide(a,alvos,esperto=1){
   return l.sort((x,y)=>y.v-x.v)[0];
 }
 
-// op.tam: 1 contra criaturas (duelo), 2 contra treinadores (duplas). O resto do time fica na reserva. Cada criatura tem a sua vez, na ordem da iniciativa.
-// op: {time, foes, tam, laco(a,b), selvagem, mochila, esperto, ui}. Devolve {fim:'venceu'|'perdeu'|'fugiu', pegos:[criaturas]}
-async function batalha(op){
-  const{time,foes,ui}=op,meus=time.map(c=>lutador(c,0)),deles=foes.map(c=>lutador(c,1)),dif=op.dif||DIFICULDADES.dificil;
-  for(const l of meus)l.aj=dif.def;for(const l of deles)l.pix=dif.pix;
-  const TAM=op.tam||1,B={op,juntos:new Map(),times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,TAM),deles.slice(0,TAM)],insp:[op.insp||1,op.selvagem?0:1],leve:!!op.aula,rodada:0,parts:new Set(),pegos:[],ordem:[]};
-  for(const l of B.campo[0])B.parts.add(l.c);
+// Consultas sobre a batalha. Servem para quem roda as regras e para o celular que só acompanha (dupla online).
+function consultas(B,op){
   B.vivos=s=>B.campo[s].filter(l=>l&&l.c.hp>0&&!l.pego);
   B.reserva=s=>B.times[s].filter(l=>l.c.hp>0&&!l.pego&&!B.campo[s].includes(l));
   B.par=l=>B.vivos(l.lado).find(p=>p!==l);
   // afinidade = elementos + natureza + laço (rivais treinam juntos: laço 2)
   B.afin=(a,b)=>{const e=comboDe(tipo(a),tipo(b)).af,n=afNatureza(a.c.nt,b.c.nt),l=a.lado?2:nivelLaco(op.laco?.(a.c,b.c)||0);return{e,n,l,t:e+n+l}};
-  const junta=(a,b,n)=>{if(a.lado)return;const k=[a.c.u,b.c.u].sort((x,y)=>x-y).join('-');B.juntos.set(k,(B.juntos.get(k)||0)+n)};
   // ataque duplo: rodada sim, rodada não
-  B.ultCombo=[-9,-9];B.comboPronto=s=>B.rodada-B.ultCombo[s]>=2;
+  B.comboPronto=s=>B.rodada-B.ultCombo[s]>=2;
   B.podeCombo=l=>B.comboPronto(l.lado)&&!!B.par(l)&&!B.par(l).agiu;
+  B.nome=l=>BICHOS[l.c.id].n+(l.lado?op.selvagem?' selvagem':' rival':'');
+  return B}
+
+// op.coop: dupla online. O 1º do time é do anfitrião (dono 0), o 2º do convidado (dono 1); op.bolsas e op.lends têm a mochila e o item lendário de cada um.
+// op.tam: 1 contra criaturas (duelo), 2 contra treinadores (duplas). O resto do time fica na reserva. Cada criatura tem a sua vez, na ordem da iniciativa.
+// op: {time, foes, tam, laco(a,b), selvagem, mochila, esperto, ui}. Devolve {fim:'venceu'|'perdeu'|'fugiu', pegos:[criaturas]}
+async function batalha(op){
+  const{time,foes,ui}=op,meus=time.map(c=>lutador(c,0)),deles=foes.map(c=>lutador(c,1)),dif=op.dif||DIFICULDADES.dificil;
+  for(const l of meus)l.aj=dif.def;for(const l of deles)l.pix=dif.pix;
+  if(op.coop)meus.forEach((l,i)=>l.dono=i);
+  const TAM=op.tam||1,B={op,juntos:new Map(),times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,TAM),deles.slice(0,TAM)],insp:[op.insp||1,op.selvagem?0:1],leve:!!op.aula,rodada:0,parts:new Set(),pegos:[],ordem:[]};
+  for(const l of B.campo[0])B.parts.add(l.c);
+  B.ultCombo=[-9,-9];consultas(B,op);const nome=B.nome;
+  const junta=(a,b,n)=>{if(a.lado||op.coop)return;const k=[a.c.u,b.c.u].sort((x,y)=>x-y).join('-');B.juntos.set(k,(B.juntos.get(k)||0)+n)};
   const inspira=async(l,m)=>{if(l.lado&&op.selvagem)return;if(B.insp[l.lado]<MAX_INSP){B.insp[l.lado]++;await ui.insp(B,l.lado,m)}};
   const gasta=async(l,n)=>{B.insp[l.lado]-=n;await ui.insp(B,l.lado)};
-  const nome=B.nome=l=>BICHOS[l.c.id].n+(l.lado?op.selvagem?' selvagem':' rival':'');
   // com o golpe leve ligado, nada seu derruba a criatura selvagem: nem fogo, nem contra-ataque
   const fere=async(l,n,o)=>{if(op.selvagem&&l.lado&&B.leve)n=Math.min(n,l.c.hp-1);if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
   const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
@@ -132,8 +139,8 @@ async function batalha(op){
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});
       if(g.suga||(cb?.suga&&ql>1))await cura(a,Math.ceil(dn/2));
       await furia(b);
-      if(!a.lado&&op.lendario==='maraca'&&b.c.hp>0&&!b.cond.dormindo){const v=rola(4);await ui.rola(B,{papel:'lend',l:b,v,ok:v===4});await ui.limpa(B);
-        if(v===4){await poe(b,'dormindo',1);b.plano=null;await ui.diz(`O maracá embala ${nome(b)}, que pega no sono!`,B)}}
+      if(!a.lado&&(op.coop?op.lends[a.dono]:op.lendario)==='maraca'&&b.c.hp>0&&!b.cond.dormindo){const v=rola(4);await ui.rola(B,{papel:'lend',l:b,v,ok:v===4});await ui.limpa(B);
+        if(v===4){await poe(b,'dormindo',1);b.plano=null;await ui.diz(`A fumaça do cachimbo envolve ${nome(b)}, que pega no sono!`,B)}}
     }
     if(cb){if(ql>1){
       if(b.c.hp>0)for(const c of cb.alvo||[])await poe(b,c,c==='exposto'?2:3);
@@ -175,7 +182,7 @@ async function batalha(op){
       // troca rápida: uma por rodada, e quem entra já age
       for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=a.l;
       await ui.vez(B,a.l);return acao(a.l)}
-    if(a.t==='item'){op.mochila[a.k]--;
+    if(a.t==='item'){(op.coop?op.bolsas[l.dono]:op.mochila)[a.k]--;
       if(a.k==='garapa')await cura(a.l,rolaN(2,8)+5);
       if(a.k==='guarana'){for(const c of['queimando','enredado','exposto'])delete a.l.cond[c];await inspira(l,'Guaraná')}
       if(a.k==='rapadura'){a.l.c.hp=Math.ceil(vidaMax(a.l.c)/2);a.l.cond={};await ui.cura(B,a.l,a.l.c.hp)}}
@@ -185,6 +192,7 @@ async function batalha(op){
       const f=a.alvo;await ui.encanta(B,l,f);const r=roll20(a.insp?1:0),cd=cdPix(f),m=prof(l.c.lv),ok=!!op.aula||r.v===20||(r.v!==1&&r.v+m>=cd); // na aula o PIX sempre passa
       await ui.rola(B,{papel:'pix',l,r,m,tot:r.v+m,alvo:cd,ok,crit:r.v===20});await ui.limpa(B);
       if(ok){f.pego=true;B.pegos.push(f.c);await ui.encantou(B,f)}else await ui.diz(`PIX recusado! ${nome(f)} ainda não confia em você.`,B)}
+    if(a.t==='fuga'&&op.coop)return'fugiu';
     if(a.t==='fuga'){const r=roll20(0),m=at(l.c)[2],cd=9+Math.max(...B.vivos(1).map(f=>at(f.c)[2])),ok=r.v+m>=cd;
       await ui.rola(B,{papel:'fuga',l,r,m,tot:r.v+m,alvo:cd,ok});await ui.limpa(B);if(ok)return'fugiu';await ui.diz('Não deu para fugir!',B)}
     return null};

@@ -31,7 +31,7 @@ const GENTE=[
   {id:'bento',x:7,y:11,n:'Bento',cor:['#2c7fd1','#2a1a2e','#c08d62'],time:[['capibrejo',9],['redemunho',9],['tatuira',9]],pr:60,diz:'Eu bloqueio tudo. Nunca precisei esquivar na vida.',fim:'Tá. Talvez esquivar sirva para alguma coisa.'},
   {id:'caio',x:10,y:5,n:'Caiçara',cor:['#2a1a2e','#d8452b','#a8714a'],time:[['jaguareu',11],['jacarumbo',11],['guaralume',11],['murucuta',11]],pr:90,diz:'Lá em cima dorme um gigante. Primeiro, passe por mim.',fim:'Pode subir. Leve garapa. Muita garapa.'},
   {id:'placa',x:7,y:18,n:'Placa',placa:1,diz:'Clareira do Ipê. Mato da direita: nível 2 a 4. Mato da esquerda: nível 6 ou mais, e cresce com o seu time. Ao norte: não acorde o gigante.'},
-  {id:'chefe',x:8,y:2,n:'Mapingor',bicho:'mapingor',time:[['mapingor',14]],pr:200,diz:'O chão treme. Um olho enorme se abre e encara você.'}
+  {id:'chefe',x:8,y:2,n:'Fullnay',bicho:'mapingor',time:[['mapingor',14]],pr:200,diz:'O chão treme. Um olho enorme se abre e encara você.'}
 ];
 // criaturas soltas no mato: dá para ver quem é e escolher a luta
 const ZONAS=[{x0:12,y0:11,x1:17,y1:17,lv:[2,4],b:['tatuira','capibrejo','ararajo','ipezim','tuiuvento','tamanduque'],raro:'jacarumbo',n:4},{x0:1,y0:5,x1:7,y1:9,lv:[6,9],sobe:1,b:['redemunho','murucuta','guaralume','ipezim','ararajo','tamanduque'],raro:'jaguareu',muito:'mulabrasa',n:5}];
