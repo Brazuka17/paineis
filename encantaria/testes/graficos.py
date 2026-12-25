@@ -18,10 +18,11 @@ try:
         ok(f'{n}: cada item muda o Curumim',len(vs)==6);g.evaluate("S.eq=null;0");g.wait_for_timeout(150);ok(f'{n}: guardar o item tira do Curumim',vis()==nada)
         g.evaluate("GL.render=()=>{};0")
         ok(f'{n}: toda criatura tem imagem e modelo',g.evaluate("Object.keys(BICHOS).every(i=>sprite(i).url.startsWith('data:image')&&sprite(i).durl&&bicho3d(i,true)&&bicho3d(i,false)&&miniBicho(i,true))"))
+        if novo:r=g.evaluate('FOFO_TODAS()');ok('todas as criaturas desenhadas, de frente e de costas',not r,r)
         for t in['time','mochila','album','ajustes']:g.evaluate("t=>void menu(t)",t);g.wait_for_timeout(200);g.click('[data-v=x]');g.wait_for_timeout(100)
         for aceita in(1,0):
             g.evaluate("a=>{VEL=.05;const c=novo('jaguareu',18);c.hp=1;BICHOS.jaguareu.cd=a?-99:99;window.__m=0;for(const k of['encanta','encantou','recusou']){const o=TELA['_'+k]||(TELA['_'+k]=TELA[k]);TELA[k]=function(...q){window.__m+={encanta:1,encantou:10,recusou:100}[k];return o.apply(this,q)}}void lutar({foes:[c],selvagem:true,bioma:'dia'})}",aceita);t=time.time()
-            while time.time()-t<30 and not g.query_selector('.pixon'):g.evaluate(BOT) if not g.query_selector('.gp button') else None;g.wait_for_timeout(40)
+            while time.time()-t<30 and not g.query_selector('.pixon'):g.evaluate('()=>document.querySelector(".gp button")?0:('+BOT+')()');g.wait_for_timeout(40)
             f=False
             for i in range(6):
                 g.click('[data-a=enc]');g.click('.op button');t=time.time()
@@ -31,11 +32,12 @@ try:
                     g.wait_for_timeout(40)
                 f=(m//10%10 if aceita else m//100)>0
                 if f:break
-                g.wait_for_selector('.pixon',timeout=20000)
+                t=time.time()
+                while time.time()-t<30 and not g.query_selector('.pixon'):g.evaluate('()=>document.querySelector(".gp button")?0:('+BOT+')()');g.wait_for_timeout(40)
             g.wait_for_timeout(700);ok(f"{n}: PIX {'aceito' if aceita else 'recusado'}",f and g.evaluate("!cenaLuta(LU.b).c.children.some(o=>o.mats)&&LU.foco===null"),m)
             if not aceita:ok(f'{n}: criatura volta inteira',g.evaluate("[...LU.atores.values()].every(a=>Math.abs(a.esc-1)<.01&&Math.abs(a.dy)<.5)"))
             ate(g)
         ok(f'{n}: garapa cura 80%',g.evaluate("(()=>{const c=novo('boitara3',30);return curaGarapa(c)===Math.ceil(vidaMax(c)*.8)})()"));g.close()
     b.close()
-except Exception as e:ok('teste chegou ao fim',False,str(e)[:400])
+except Exception as e:ok('teste chegou ao fim',False,str(e)[:400]);import traceback;print(traceback.format_exc()[-500:]);print(g.evaluate("[modo,folha.innerText.slice(0,150),cmd.innerText.slice(0,300)]"))
 fim()

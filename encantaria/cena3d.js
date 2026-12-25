@@ -107,7 +107,7 @@ const casaNila=(t=TELHA)=>casa3d(3,1.8,1.35,t,g=>{porta(g,19,21);janela(g,5,5);j
 function barraca3d(){const g=new T3.Group(),ad=(ge,m,x,y,z,rx=0)=>{const o=new T3.Mesh(ge,m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=o.receiveShadow=true;g.add(o)},mad=mapa(tela(48,12,q=>{q.fillStyle='#d8a050';q.fillRect(0,0,48,12);q.fillStyle='#885020';for(let x=0;x<48;x+=8)q.fillRect(x,0,1,12);q.fillStyle=PRETO;q.fillRect(0,0,48,1);q.fillRect(0,11,48,1);[['#f85870',4],['#f8e040',12],['#58b028',20],['#f89030',28],['#f85870',36]].forEach(([c,x])=>{q.fillStyle=PRETO;q.fillRect(x-1,2,8,6);q.fillStyle=c;q.fillRect(x,3,6,4);q.fillStyle='#fff';q.fillRect(x+1,3,1,1)})}));
   ad(new T3.BoxGeometry(2.7,.68,.6),mad,0,.34,.05);for(const x of[-1.3,1.3])ad(new T3.BoxGeometry(.1,1.6,.1),new T3.MeshLambertMaterial({color:'#885020'}),x,.8,.3);
   ad(new T3.BoxGeometry(3,1.05,.07),mapa(tela(48,17,q=>{for(let x=0;x<48;x++){q.fillStyle=(x>>2)&1?'#f8f8e8':'#e04838';q.fillRect(x,0,1,17)}q.fillStyle=PRETO;q.fillRect(0,0,48,1);q.fillRect(0,16,48,1);for(let x=0;x<48;x+=4)q.fillRect(x,14,1,2)})),0,1.6,.12,-1.02);return g}
-const placa3d=()=>{const m=new T3.Mesh(relevo(tela(16,16,g=>{g.fillStyle=PRETO;g.fillRect(6,9,4,7);g.fillStyle='#885020';g.fillRect(7,10,2,6);g.fillStyle=PRETO;g.fillRect(0,0,16,11);g.fillStyle='#fff4d0';g.fillRect(1,1,14,9);g.fillStyle='#a86838';g.fillRect(3,3,9,1);g.fillRect(3,5,10,1);g.fillRect(3,7,7,1)}),2),MATV);m.castShadow=true;return m};
+function placa3d(){const m=new T3.Mesh(relevo(tela(16,16,g=>{g.fillStyle=PRETO;g.fillRect(6,9,4,7);g.fillStyle='#885020';g.fillRect(7,10,2,6);g.fillStyle=PRETO;g.fillRect(0,0,16,11);g.fillStyle='#fff4d0';g.fillRect(1,1,14,9);g.fillStyle='#a86838';g.fillRect(3,3,9,1);g.fillRect(3,5,10,1);g.fillRect(3,7,7,1)}),2),MATV);m.castShadow=true;return m}
 
 const vento={value:0};
 const matTufo=(()=>{const m=matV();m.onBeforeCompile=s=>{s.uniforms.uT=vento;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x+=sin(uT*1.7+instanceMatrix[3].x*1.3+instanceMatrix[3].z)*position.y*.1;\n#endif')};return m})();
@@ -197,6 +197,7 @@ function andaP(m,dt){const k=dt/16.7;let n=0;for(let i=pts.length-1;i>=0;i--){co
   m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
 
 /* ---------- mundo ---------- */
+function geoSinal(){return relevo(tela(8,11,g=>{g.fillStyle=PRETO;g.fillRect(1,0,6,11);g.fillStyle='#f83838';g.fillRect(3,1,2,6);g.fillRect(3,8,2,2)}),1,1/18)}
 let MU=null;const CENARIOS={}; // um cenário por mapa e situação da passagem
 const altura=(x,y)=>cel(x,y)==='~'?-.3:0;
 function montaMundo(){
@@ -221,7 +222,7 @@ function montaMundo(){
   if(ald)for(const[x,z,e,r]of[[-1.6,15.2,1.05,.35],[-2.1,18.4,.9,.5],[19.4,15.4,1.05,-.35],[20,18.6,.9,-.5]]){const o=oca3d();o.position.set(x,-.02,z);o.scale.setScalar(e);o.rotation.y=r;c.add(o)}
   const mats=[];casa.traverse(o=>{if(o.material)mats.push(...[].concat(o.material))});
   MU={c,am,pt:pt||at_,ipe,lz,ta,ma,casa,mats,cam:new T3.PerspectiveCamera(46,1,.5,90),gente:new Map(),bri:new Map(),eu:heroi3d(),alvo:new T3.Vector3(),p:nuvemP(c),seg:null,sx:0,sz:0};c.add(MU.eu);
-  const ga=relevo(tela(8,11,g=>{g.fillStyle=PRETO;g.fillRect(1,0,6,11);g.fillStyle='#f83838';g.fillRect(3,1,2,6);g.fillRect(3,8,2,2)}),1,1/18);
+  const ga=geoSinal();
   for(const g of GENTE){let o;if(g.bicho){o=new T3.Group();const b=bicho3d(g.bicho);b.scale.setScalar(1.2);o.add(b);o.position.set(g.x+(g.lenda?.5:1),0,g.y+.4);if(g.lenda)b.scale.setScalar(.8)}else if(g.placa){o=placa3d();o.position.set(g.x+.5,0,g.y+.5)}else{o=gente3d(g.cor);o.position.set(g.x+.5,0,g.y+.5);if(g.time){o.av=new T3.Mesh(ga,MATV);o.add(o.av)}}c.add(o);MU.gente.set(g.id,o)}
 }
 // o: {g grupo} ou o próprio grupo

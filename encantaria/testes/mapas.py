@@ -2,7 +2,7 @@
 from base import *
 try:
   with sync_playwright() as p:
-    b=chrome(p);g=b.new_context(viewport={'width':360,'height':640},has_touch=True,is_mobile=True).new_page();g.set_default_timeout(20000);g.on('pageerror',lambda e:(errs.append(str(e)[:200]),print('ERRO',str(e)[:300])))
+    b=chrome(p);c=b.new_context(viewport={'width':360,'height':640},has_touch=True,is_mobile=True);c.add_init_script("localStorage.setItem('encantaria-fofo','0')");g=c.new_page();g.set_default_timeout(20000);g.on('pageerror',lambda e:(errs.append(str(e)[:200]),print('ERRO',str(e)[:300])))
     g.goto(U);g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};0");g.click('#nova');g.click('.hist .pula');g.click('[data-i=brasito]');g.click('[data-i=redemunho]');g.click('#vai');g.evaluate("VEL=.01");ok('jogo novo e tutorial',ate(g))
     g.evaluate("S.vel=1;VEL=.01;0")
     for i in range(3):g.evaluate("brilhos.length||povoa();void selvagem(brilhos[0])");f=ate(g)
