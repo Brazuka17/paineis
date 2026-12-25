@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=19,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=20,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -87,9 +87,11 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
   let R=null,tk=codigoSala()+codigoSala(),tent=null,desde=Date.now(),parTk=null,fila=Promise.resolve(),B=null,cancel=null,atual=0,con=null,pedido=null;const canceladas=new Set();
   const novaCon=id=>{const c={id,send:m=>R.manda({k:'d',id,m}),close:()=>R.manda({k:'fim',id})};return c};
   const junta=c=>{con=c;if(!X.C){X.C=canal(ouve,estado);X.C.liga(c);mandaEu()}else X.C.liga(c)};
+  const saiu=()=>{if(X.fim||!X.C)return;X.tchau=true;if(host){X.par=null;parTk=null;con=null;X.C.fecha();X.C=null;desde=Date.now();X.msg='O parceiro saiu. A sala continua aberta.';if(!X.luta)muda()}else acaba(`${X.par?.nome||'O anfitrião'} fechou a sala.`)};
   // tudo que chega do outro lado da sala
   const recado=m=>{if(X.fim)return;
     if(m.k==='pos'){if(con?.id===m.id&&m.p){const p=m.p,a=X.P,n={a:!!p.a,m:Object.hasOwn(MAPAS,p.m)?p.m:'clareira',x:num(p.x,0,MW-1,0),y:num(p.y,0,MH-1,0),d:num(p.d,0,3,0),oc:!!p.oc,t:Date.now()};X.P=n;if(!a||a.a!==n.a||a.m!==n.m)muda()}return}
+    if(m.k==='sai'){if(m.tk&&m.tk===(host?parTk:tk))saiu();return}
     if(m.k==='fim'){if(con?.id===m.id){con=null;if(X.C){X.C.con=null;X.C.cai();if(X.C.vivo===false&&!X.luta)muda()}}return}
     if(host){
       if(m.k==='ola'){if(m.v!==VERSAO)return R.manda({k:'nao',id:m.id,e:'versao'});
@@ -123,7 +125,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
   function estado(on){if(X.fim)return;if(!X.luta)muda();else if(!host)conta(on?'Ligação de volta!':'A ligação caiu. Tentando voltar...');if(on)som('bom');else if(!host)setTimeout(bate,300)}
   function ouve(m){try{
     if(m.t==='eu'){const c=limpaBicho(m.c);if(!c)return;X.par={nome:limpaNome(m.nome),c,it:{garapa:num(m.it?.garapa,0,99,0),guarana:num(m.it?.guarana,0,99,0),rapadura:num(m.it?.rapadura,0,99,0)},len:typeof m.len==='string'&&Object.hasOwn(LENDARIOS,m.len)?m.len:null};if(!X.luta)muda()}
-    else if(m.t==='tchau'){X.tchau=true;if(host){X.par=null;parTk=null;con=null;X.C.fecha();X.C=null;desde=Date.now();X.msg='O parceiro saiu. A sala continua aberta.';if(!X.luta)muda()}else acaba(`${X.par?.nome||'O anfitrião'} fechou a sala.`)}
+    else if(m.t==='tchau')saiu()
     else if(m.t==='chama')atende(m);
     else if(m.t==='deixa'){desistiu.add(m.q);if(X.convite===m.q)X.fechaConvite?.()}
     else if(m.t==='topa'){if(X.espera?.q===m.q)X.espera.res(m.ok?'s':'nao')}
@@ -184,11 +186,13 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
     X.C?.manda({t:'fim',fim:r.fim,caidos:X.caidos,hp:b.hp,pr:M.pr,item:M.item,hist});a.hp=Math.max(1,a.hp);
     await premia({coop:1,tam:2,foes:M.foes,pr:premio(hist,M.pr),item:M.item},{fim:r.fim,pegos:[],B:{juntos:new Map(),parts:new Set([a])}},X.caidos);
     a.hp=vidaMax(a);await desfecho(hist,r.fim)}
-  function acaba(m){if(X.fim)return;X.fim=true;clearInterval(X.gps);chip.remove();const passeando=X.anda&&!X.luta;X.espera?.res('n');X.fechaConvite?.();clearInterval(tent);document.removeEventListener('visibilitychange',volta);removeEventListener('online',volta);trava?.release?.().catch(()=>{});setTimeout(()=>{X.C?.fecha();R?.fecha()},400);SALA=null;
+  function acaba(m){if(X.fim)return;X.fim=true;clearInterval(X.gps);chip.remove();const passeando=X.anda&&!X.luta;X.espera?.res('n');X.fechaConvite?.();clearInterval(tent);document.removeEventListener('visibilitychange',volta);removeEventListener('online',volta);trava?.release?.().catch(()=>{});
+    // o aviso de saída vai repetido por alguns segundos, porque a rede pode estar ruim justo agora
+    const r=R,c=X.C,av=X.saindo&&(host?parTk:tk);if(av&&r){[0,500,1200,2500,4500,7500,11000].forEach(t=>setTimeout(()=>r.manda({k:'sai',tk:av}),t));setTimeout(()=>r.fecha(),11500)}else setTimeout(()=>r?.fecha(),400);setTimeout(()=>c?.fecha(),400);SALA=null;
     if(passeando){if(m){const l=$('#lugar');l.textContent=m;l.hidden=modo!=='mundo';setTimeout(()=>l.hidden=true,4000)}return sair('andando')}
     BAT=null;$('#dica').hidden=true;LU.foco=LU.alvo=null;fecha();limpaAtores();
     if(!m)return sair();pergunta(cabec('Dupla online')+`<div class="corpo"><p>${m}</p><div class="esc"><button class="bt" data-v="k">Voltar ao jogo</button></div></div>`).then(sair)}
-  X.acaba=acaba;X.sai=()=>{X.C?.manda({t:'tchau'});acaba()};
+  X.acaba=acaba;X.sai=()=>{X.saindo=true;X.C?.manda({t:'tchau'});acaba()};
   const cartao=(t,q)=>`<div>${q?.c?`${img(q.c.id)}${BICHOS[q.c.id].n}<small>nv ${q.c.lv} ${tag(BICHOS[q.c.id].t)}</small>`:'<div style="height:104px;display:grid;place-items:center;font-size:44px">?</div>'}<small><b>${t}</b></small></div>`;
   function desenha(){
     if(X.fim||X.luta||X.anda)return;const on=!!X.C?.vivo,rol=folha.querySelector('.corpo')?.scrollTop||0;

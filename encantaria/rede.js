@@ -2,7 +2,8 @@
 // que repassam. Funciona em qualquer Wi-Fi ou operadora. Usa vários servidores ao mesmo tempo: basta um em comum estar no ar.
 // Tudo vai cifrado com uma chave tirada do código da sala.
 // os dois primeiros usam a porta comum da web (443), aberta em qualquer rede; os outros são reforço
-const REDES=[{n:'Shiftr',u:'wss://public.cloud.shiftr.io',us:'public',pw:'public'},{n:'Eclipse',u:'wss://mqtt.eclipseprojects.io/mqtt'},{n:'EMQX',u:'wss://broker.emqx.io:8084/mqtt'},{n:'HiveMQ',u:'wss://broker.hivemq.com:8884/mqtt'},{n:'Mosquitto',u:'wss://test.mosquitto.org:8081/mqtt'}];
+const REDES=[{n:'Shiftr',u:'wss://public.cloud.shiftr.io',us:'public',pw:'public'},{n:'Coreflux',u:'wss://iot.coreflux.cloud/mqtt'},
+  {n:'Eclipse',u:'wss://mqtt.eclipseprojects.io/mqtt'},{n:'EMQX',u:'wss://broker.emqx.io:8084/mqtt'},{n:'HiveMQ',u:'wss://broker.hivemq.com:8884/mqtt'},{n:'Mosquitto',u:'wss://test.mosquitto.org:8081/mqtt'}];
 const RT=new TextEncoder(),RD=new TextDecoder(),aoAcaso=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 // cliente MQTT 3.1.1 mínimo: conecta, assina um tópico, publica e religa sozinho
 function mqtt({n,u,us,pw},topico,leu,mudou){

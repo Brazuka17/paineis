@@ -13,7 +13,7 @@ try:
     def q(t):
         if t-nq[1]>2:nq[1]=t;nq[0]+=1;random.choice([A,B]).evaluate(random.choice(["SALA?.C?.cai()","SALA?.R?.fios.forEach(f=>f.derruba())"]))
     for i in range(3):lig(A);nq[1]=0;A.click('#ir');ok(f'luta {i+1} com quedas forçadas',joga(A,B,on=q),f'{nq[0]} quedas')
-    B.click('#sai');A.wait_for_function("folha.innerText.includes('parceiro saiu')");ok('anfitrião vê que o parceiro saiu',True)
+    B.evaluate("SALA.R.fios.forEach(f=>f.derruba())");B.click('#sai');A.wait_for_function("folha.innerText.includes('parceiro saiu')");ok('anfitrião vê que o parceiro saiu',True)
     A.evaluate("SALA.R.fios.forEach(f=>f.congela())");B.evaluate("capa()");B.click('#dupla');B.fill('#cd',cod);B.click('#entra');B.wait_for_timeout(5000);A.evaluate("SALA.R.fios.forEach(f=>f.descongela())");A.evaluate("void document.dispatchEvent(new Event('visibilitychange'))");lig(B);ok('entra depois que o anfitrião volta do WhatsApp',True)
     C=pag(b,'Intruso',10,['murucuta']);C.click('#dupla');C.fill('#cd',cod);C.click('#entra');C.wait_for_function("folha.innerText.includes('dois jogadores')");ok('terceiro jogador barrado',True)
     B.click('#sai');A.wait_for_function("folha.innerText.includes('parceiro saiu')");C.click('#sai');C.wait_for_timeout(800);C.evaluate("capa()");C.click('#dupla');C.fill('#cd',cod);C.click('#entra');lig(C);ok('outro parceiro entra na mesma sala',True);A.click('#ir')
