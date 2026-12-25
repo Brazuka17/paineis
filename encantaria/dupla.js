@@ -57,16 +57,19 @@ let SALA=null;
 const nomeSalvo=()=>{try{return localStorage.getItem('encantaria-nome')||''}catch{return''}};
 const biomasAbertos=t=>Object.entries(MAPAS).filter(([k])=>t||abriu(k,S.f)).reverse();
 const advs=t=>biomasAbertos(t).flatMap(([k,m])=>[{id:'mata:'+k,n:`Monstros: ${m.nome}`,txt:'Dois monstros do nível de vocês'},...m.gente.filter(g=>g.time&&!g.bicho).map(g=>({id:g.id,n:g.n,txt:m.treinador})),...m.gente.filter(g=>g.item).map(g=>({id:g.id,n:g.n,txt:`Chefe: ${m.nome}. Derruba ${LENDARIOS[g.item].n}`}))]);
-// hist: luta da história, que nunca fica abaixo do nível original do adversário
+// hist: luta da história. Parte do nível original do adversário e sobe só metade do que a dupla treinou além dele
 function montaLuta(id,a,b,hist){
-  const g=TODOS.find(q=>q.id===id),lv=Math.max(4,Math.round((a.lv+b.lv)/2),hist?Math.max(...g.time.map(t=>t[1])):0),m=MAPAS[id.split(':')[1]]||Object.values(MAPAS).find(q=>q.gente.includes(g))||MAPAS.clareira;
-  if(g?.item){const c=novo(g.bicho,lv);c.da=2;c.vi=BICHOS[g.bicho].duo?Math.round(lv*BICHOS[g.bicho].duo):CHEFE_DUPLA(lv);c.hp=vidaMax(c);return{foes:[c],bioma:m.noite,item:g.item,pr:Math.round(g.pr*.6),nome:null}}
+  const g=TODOS.find(q=>q.id===id),md=(a.lv+b.lv)/2,bs=hist?Math.max(...g.time.map(t=>t[1])):0,lv=Math.max(4,Math.round(hist?bs+Math.max(0,md-bs)/2:md)),m=MAPAS[id.split(':')[1]]||Object.values(MAPAS).find(q=>q.gente.includes(g))||MAPAS.clareira;
+  if(g?.item){const c=novo(g.bicho,lv);c.da=2;c.vi=(BICHOS[g.bicho].duo?Math.round(lv*BICHOS[g.bicho].duo):CHEFE_DUPLA(lv))-Math.round(lv*(ALIVIO[g.bicho]||.1));c.hp=vidaMax(c);return{foes:[c],bioma:m.noite,item:g.item,pr:Math.round(g.pr*.6),nome:null}}
   // treinador: sem reservas do seu lado, ele vem um pouco abaixo do nível da dupla
   const lt=g?Math.max(4,Math.round(lv*.82)):lv;
   const base=g?.time?g.time.map(t=>t[0]):m.zonas.flatMap(z=>z.b),q=[...base].sort(()=>Math.random()-.5);if(q.length<2)q.push(q[0]);
   return{foes:q.slice(0,2).map(i=>novo(formaNoNivel(i,lt),lt)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
 // são só dois monstros, sem reserva: o chefe vem com menos vida que na campanha
 const CHEFE_DUPLA=lv=>-Math.max(0,Math.round(lv<23?lv*.1:(28-lv)*.4));
+
+// vida a menos de cada chefe em dupla, medida em simulação para dar perto de 70% de vitória a quem joga com atenção
+const ALIVIO={mapingor:0.05,boiuna:0.13,minhocao:0.2,barao:0.06,cuca:0.13};
 
 async function dupla(cod0=''){
   if(ocupado&&!cod0)return;ocupado=true;rota=[];if(S.time.length&&!S.dicas.historia)S.dicas.historia=1;
