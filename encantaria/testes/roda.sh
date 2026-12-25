@@ -7,6 +7,7 @@ t python3 arquivos.py
 t node regras.js
 t python3 tela.py ${SEG:-60}
 t python3 mapas.py
+t python3 graficos.py
 t python3 conexao.py
 t python3 dupla.py
 t python3 campanha-dupla.py

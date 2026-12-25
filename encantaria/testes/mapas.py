@@ -16,6 +16,10 @@ try:
     for i in range(3):g.evaluate("for(const c of S.time)c.hp=vidaMax(c);void lutar({foes:[novo('tatumbo3',58)],selvagem:true,bioma:'dia'})");f=ate(g)
     ok('golpe verdadeiro e Cachimbo na tela',f and g.evaluate('__v>0&&__l>0'),g.evaluate('[__v,__l]'));g.evaluate("S.eq=null;S.x=5;S.y=19;0")
     ms=g.evaluate("Object.keys(MAPAS)")
+    # item equipado aparece no Curumim, e quem cura serve café
+    for k in g.evaluate("Object.keys(LENDARIOS)"):
+        g.evaluate("k=>{S.len[k]=1;S.eq=k}",k);g.wait_for_timeout(150);ok('item no Curumim: '+k,g.evaluate("k=>MU.eu.children[0].material.map.image===texHeroi(k).image&&texHeroi(k).image!==texHeroi('').image&&texHeroi('')===TEXH['']",k))
+    g.evaluate("()=>{S.eq=null;window.__cf=new Set();window.__ci=setInterval(()=>__cf.add(ANDA.cafe||0),5);VEL=.3;S.time[0].hp=1;void conversa(GENTE.find(q=>q.cura))}");g.wait_for_timeout(1200);ok('café antes de curar',ate(g) and g.evaluate("clearInterval(__ci),[1,2,3].every(q=>__cf.has(q))&&!ANDA.cafe&&S.time[0].hp===vidaMax(S.time[0])"));g.evaluate("VEL=.01;0")
     for m in ms:
         ok(f'{m}: chegou',g.evaluate("S.m")==m);chefe=g.evaluate("GENTE.find(q=>q.bicho)?.id")
         r=g.evaluate("(()=>{const f=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if('.,=f'.includes(cel(x,y))&&!quem(x,y)&&!caminho(x,y))f.push([x,y,cel(x,y)]);for(const q of GENTE)if(!DIRS.some(([a,b])=>caminho(q.x+a,q.y+b)))f.push(q.id);return f})()")

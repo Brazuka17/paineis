@@ -136,8 +136,22 @@ const TELA={
   async cai(B,l){const A=ator(l);som('cai2');await anima(520,k=>{A.dy=-.6*k;A.esc=1-k*.95});tiraAtor(chv(l));if(B.mira===l)B.mira=null;await this.diz(`${B.nome(l)} não consegue mais lutar.`)},
   async combo(B,a,p,cb){som('combo');fichas(B);conta(`${BICHOS[a.c.id].n} e ${BICHOS[p.c.id].n}: ${cb.n}!`);const f=$('#faixa');f.innerHTML=`<b>${cb.n}</b>${TIPOS[tipo(a)].n} + ${TIPOS[tipo(p)].n}. ${cb.txt}`;f.hidden=false;
     explode(chv(a),tipo(a),60,1.1);explode(chv(p),tipo(p),60,1.1);const A=ator(a),R=ator(p);anima(500,k=>{A.dy=R.dy=.5*Math.sin(k*Math.PI)});await pausa(1050);f.hidden=true},
-  async encanta(B,l,f){conta(`Você faz um PIX para ${BICHOS[f.c.id].n}...`);const A=ator(f);for(let i=0;i<3;i++){som('pix');projetil(chv(l),chv(f),'moeda',false);await anima(270,k=>{A.dx=.15*Math.sin(k*Math.PI*2)})}},
-  async encantou(B,f){som('nivel');explode(chv(f),'vento',80,1.4);const A=ator(f);await anima(650,k=>{A.esc=1-k*.95;A.dz=4*k;A.dy=1.5*Math.sin(k*Math.PI)});tiraAtor(chv(f));if(B.mira===f)B.mira=null;await this.diz(`PIX aceito! ${BICHOS[f.c.id].n} foi capturado.`)},
+  // a moeda voa girando, suga a criatura, cai no chão e balança enquanto o dado decide
+  async encanta(B,l,f){conta(`Você joga um PIX em ${BICHOS[f.c.id].n}!`);const A=ator(f),D=ator(l),M=this.moeda=moeda3d(),q=calmo?.4:1,a={x:D.x,y:1.1,z:D.z},t={x:A.x+A.dx,y:Math.min(2.3,A.alt+.35),z:A.z+A.dz+.25};
+    som('flauta');LU.alvo=null;LU.foco={x:A.x,z:A.z,k:0};const F=LU.foco;
+    await anima(680*q,k=>{M.position.set(a.x+(t.x-a.x)*k,a.y+(t.y-a.y)*k+1.6*Math.sin(k*Math.PI),a.z+(t.z-a.z)*k);M.rotation.set(0,k*Math.PI*6,0);M.scale.setScalar(.7+.3*k);F.k=k*.75;if(Math.random()<.5)pts.push({x:M.position.x,y:M.position.y,z:M.position.z,vx:0,vy:0,vz:0,g:.0008,s:.09,c:sorteia(CORES.moeda),v:0,m:26})});
+    som('pix');navigator.vibrate?.(40);if(!calmo)$('#clarao').animate([{opacity:.75},{opacity:0}],{duration:360});ondaDe(chv(f),'#fff3b8');A.flash=1;carrega3d(chv(f),'moeda',90);
+    await anima(620*q,k=>{const e=k*k;A.esc=1-e*.97;A.dy=(t.y-.25)*e;M.rotation.y=k*Math.PI*8;M.scale.setScalar(1+.35*Math.sin(k*Math.PI))});A.flash=0;A.esc=.01;A.dy=-6;
+    som('golpe');await anima(520*q,k=>{const b=k<.55?1-(k/.55)**2:.28*Math.sin((k-.55)/.45*Math.PI);M.position.y=.5+(t.y-.5)*Math.max(0,b);M.rotation.y=(1-k)*Math.PI*2;F.k=.75*(1-k)});LU.foco=null;
+    // três balanços: seguem por baixo da rolagem do dado
+    this.treme=(async()=>{for(let i=0;i<3&&this.moeda===M;i++){som('pix');await anima(430*q,k=>{M.rotation.z=.42*Math.sin(k*Math.PI*2)*(1-k*.3);M.position.x=t.x+.12*Math.sin(k*Math.PI*2)});await espera(150*q)}M.rotation.z=0})();await espera(520*q)},
+  _tiraMoeda(){const M=this.moeda;this.moeda=null;if(M){M.parent?.remove(M);M.mats.forEach(m=>m.dispose())}LU.foco=null},
+  // recusado: a moeda estoura e a criatura volta
+  async recusou(B,f){await this.treme;const A=ator(f),M=this.moeda;som('estouro');explode(chv(f),'moeda',70,1.5);for(let i=0;i<40&&M;i++)pts.push({x:M.position.x,y:.5,z:M.position.z,vx:(Math.random()-.5)*.14,vy:.03+Math.random()*.08,vz:(Math.random()-.5)*.14,g:.004,s:.12,c:sorteia(CORES.moeda),v:0,m:36});this._tiraMoeda();A.flash=1;
+    await anima(360,k=>{A.dy=.6*Math.sin(k*Math.PI);A.esc=.05+.95*Math.min(1,k*1.3)});A.flash=0;A.dy=0;A.esc=1;fichas(B)},
+  async encantou(B,f){await this.treme;const M=this.moeda;som('bom');if(M){for(const m of M.mats)m.emissive.set('#fff0a0');ondaDe(chv(f),'#ffe15c');for(let i=0;i<5;i++)for(let j=0;j<9;j++){const a=i/5*6.28+1.57;pts.push({x:M.position.x,y:.55,z:M.position.z+.2,vx:Math.cos(a)*(.05+j*.004),vy:Math.sin(a)*(.05+j*.004)+.01,vz:.01,g:.0006,s:.13,c:j%2?'#fff8c0':'#f8c820',v:-j*.6,m:40})}
+      await anima(300,k=>{for(const m of M.mats)m.emissiveIntensity=.8*(1-k);M.scale.setScalar(1+.25*Math.sin(k*Math.PI))});await espera(250);som('nivel');const x=M.position.x,z=M.position.z;await anima(720,k=>{M.position.set(x*(1-k),.5+1.7*k,z+(3.2-z)*k*k);M.rotation.y=k*Math.PI*4;M.scale.setScalar(k>.8?1-(k-.8)*4.9:1+.5*k)})}
+    this._tiraMoeda();tiraAtor(chv(f));if(B.mira===f)B.mira=null;await this.diz(`PIX aceito! ${BICHOS[f.c.id].n} foi capturado.`)},
   async atualiza(B){fichas(B)},
   async escolhe(B,l){
     let ins=false,leve=!!B.leve;const T=this,fs=()=>B.vivos(1);if(!fs().includes(B.mira))B.mira=fs()[0];

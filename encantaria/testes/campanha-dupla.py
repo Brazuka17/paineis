@@ -15,6 +15,8 @@ try:
         for id,ch,lv in sorted(gs,key=lambda z:z[1]):
             for k,g in enumerate((A,B)):g.evaluate("([lv,k])=>{S.time.forEach((c,i)=>{const n=novo(formaNoNivel(BASES[(k*3+i)%BASES.length],lv),lv);Object.assign(c,n)});salva()}",[lv+1,k])
             for i in range(12):
+                if i and i%3==0:
+                    for g in(A,B):g.evaluate("()=>{S.time.forEach(c=>{c.lv=Math.min(NIVEL_MAX,c.lv+2);c.hp=vidaMax(c)});salva()}") # perdeu três vezes: treina um pouco
                 w=[A,B][(i+hash(id))%2];o=B if w is A else A
                 A.wait_for_function("SALA?.C?.vivo");B.wait_for_function("SALA?.C?.vivo");pronto(A,B);chama(w,id)
                 try:w.click('[data-v=s]',timeout=8000)

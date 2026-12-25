@@ -14,7 +14,7 @@ const SONS={
   carga:t=>{nota(90,t,.55,'sawtooth',.07,760);ruido(t,.5,.07,2600)},
   estouro:t=>{ruido(t,.6,.4,320);nota(160,t,.55,'sawtooth',.14,28);nota(1200,t,.12,'square',.07,300);[784,988,1319].forEach((f,i)=>nota(f,t+.12+i*.06,.25,'square',.05))},
   cura:t=>[523,659,880].forEach((f,i)=>nota(f,t+i*.08,.18,'triangle',.09)),combo:t=>{[262,330,392,523,659,784].forEach((f,i)=>nota(f,t+i*.045,.2,'sawtooth',.045));ruido(t+.25,.4,.15,1200)},
-  nivel:t=>[523,523,659,784,1047].forEach((f,i)=>nota(f,t+[0,.1,.2,.3,.42][i],.2,'square',.055)),flauta:t=>[587,740,880,740,988].forEach((f,i)=>nota(f,t+i*.13,.17,'sine',.12)),cai2:t=>nota(400,t,.5,'square',.06,60),passo:t=>ruido(t,.03,.018,900)
+  nivel:t=>[523,523,659,784,1047].forEach((f,i)=>nota(f,t+[0,.1,.2,.3,.42][i],.2,'square',.055)),flauta:t=>[587,740,880,740,988].forEach((f,i)=>nota(f,t+i*.13,.17,'sine',.12)),cai2:t=>nota(400,t,.5,'square',.06,60),passo:t=>ruido(t,.03,.018,900),gole:t=>[0,.17].forEach(d=>nota(210,t+d,.1,'sine',.2,120))
 };
 const som=n=>{if(mudo||!AC)return;SONS[n](AC.currentTime+.005)};
 const MUS={

@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=21,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=22,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -90,7 +90,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
   const saiu=()=>{if(X.fim||!X.C)return;X.tchau=true;if(host){X.par=null;parTk=null;con=null;X.C.fecha();X.C=null;desde=Date.now();X.msg='O parceiro saiu. A sala continua aberta.';if(!X.luta)muda()}else acaba(`${X.par?.nome||'O anfitrião'} fechou a sala.`)};
   // tudo que chega do outro lado da sala
   const recado=m=>{if(X.fim)return;
-    if(m.k==='pos'){if(con?.id===m.id&&m.p){const p=m.p,a=X.P,n={a:!!p.a,m:Object.hasOwn(MAPAS,p.m)?p.m:'clareira',x:num(p.x,0,MW-1,0),y:num(p.y,0,MH-1,0),d:num(p.d,0,3,0),oc:!!p.oc,t:Date.now()};X.P=n;if(!a||a.a!==n.a||a.m!==n.m)muda()}return}
+    if(m.k==='pos'){if(con?.id===m.id&&m.p){const p=m.p,a=X.P,n={a:!!p.a,m:Object.hasOwn(MAPAS,p.m)?p.m:'clareira',x:num(p.x,0,MW-1,0),y:num(p.y,0,MH-1,0),d:num(p.d,0,3,0),oc:!!p.oc,cf:num(p.cf,0,3,0),t:Date.now()};X.P=n;if(!a||a.a!==n.a||a.m!==n.m)muda()}return}
     if(m.k==='sai'){if(m.tk&&m.tk===(host?parTk:tk))saiu();return}
     if(m.k==='fim'){if(con?.id===m.id){con=null;if(X.C){X.C.con=null;X.C.cai();if(X.C.vivo===false&&!X.luta)muda()}}return}
     if(host){
@@ -120,7 +120,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
   X.abreSala=()=>{ocupado=true;rota=[];seg=null;X.anda=false;chip.hidden=true;som('toque');desenha()};
   const passeia=()=>{X.anda=true;X.escolhendo=false;fecha();ocupado=false;explora();etiqueta()};
   // onde estou: vai solto, sem confirmação, porque o próximo passo corrige o anterior
-  let ultPos='',tPos=0;X.gps=setInterval(()=>{if(X.fim)return clearInterval(X.gps);etiqueta();if(!con||!X.C?.vivo)return;const p={a:!!X.anda,m:S.m,x:S.x,y:S.y,d:ANDA.dir,oc:X.anda&&(ocupado||modo!=='mundo')},k=JSON.stringify(p);if(k===ultPos&&Date.now()-tPos<3000)return;ultPos=k;tPos=Date.now();R.manda({k:'pos',id:con.id,p})},280);
+  let ultPos='',tPos=0;X.gps=setInterval(()=>{if(X.fim)return clearInterval(X.gps);etiqueta();if(!con||!X.C?.vivo)return;const p={a:!!X.anda,m:S.m,x:S.x,y:S.y,d:ANDA.dir,oc:X.anda&&(ocupado||modo!=='mundo'),cf:ANDA.cafe||0},k=JSON.stringify(p);if(k===ultPos&&Date.now()-tPos<3000)return;ultPos=k;tPos=Date.now();R.manda({k:'pos',id:con.id,p})},280);
   const mandaEu=()=>X.C?.manda({t:'eu',nome:X.eu.nome,c:X.eu.c,it:S.itens,len:S.eq});
   function estado(on){if(X.fim)return;if(!X.luta)muda();else if(!host)conta(on?'Ligação de volta!':'A ligação caiu. Tentando voltar...');if(on)som('bom');else if(!host)setTimeout(bate,300)}
   function ouve(m){try{

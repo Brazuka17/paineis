@@ -33,7 +33,7 @@ try:
     ok('chefe em dupla',vence(B,'chefe'));ok('item lendário para os dois',st(A)['len']==st(B)['len']=='maraca')
     for g in(A,B):g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)")
     A.wait_for_timeout(1500);ok('a passagem abre para os dois',roda([A,B],30) and st(A)['m']==st(B)['m']=='amazonia')
-    mapa(B,'clareira');A.wait_for_function("SALA.P.m==='clareira'");chama(A,'caua');ok('mapas diferentes: diz onde o parceiro está','Clareira' in aviso(A) and 'Clareira' in A.inner_text('#parc'));mapa(B,'amazonia');pronto(A,B)
+    mapa(B,'clareira');A.wait_for_function("SALA.P.m==='clareira'");chama(A,'caua');ok('mapas diferentes: diz onde o parceiro está','Aldeia' in aviso(A) and 'Aldeia' in A.inner_text('#parc'));mapa(B,'amazonia');pronto(A,B)
     # a ligação cai com o convite na tela
     A.wait_for_function("SALA.P.m==='amazonia'");chama(A,'caua');sim(A);B.wait_for_function("/chamou/.test(folha.innerText)")
     for g in(A,B):g.evaluate("SALA.R.fios.forEach(f=>f.derruba())")

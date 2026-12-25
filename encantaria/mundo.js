@@ -117,14 +117,14 @@ const GENTE_CLAREIRA=[
   {id:'jurema',x:11,y:11,n:'Jurema',cor:['#358f45','#ffc93a','#7a4c2c'],time:[['tatuira',6],['ararajo',6]],pr:40,diz:'Dupla que se dá bem bate mais forte. Dupla que briga só atrapalha. Quer ver?',fim:'Lute sempre com a mesma dupla: o laço cresce e o combo desanda menos.'},
   {id:'bento',x:7,y:11,n:'Bento',cor:['#2c7fd1','#2a1a2e','#c08d62'],time:[['capibrejo',9],['redemunho',9],['tatuira',9]],pr:60,diz:'Eu bloqueio tudo. Nunca precisei esquivar na vida.',fim:'Tá. Talvez esquivar sirva para alguma coisa.'},
   {id:'caio',x:10,y:5,n:'Caiçara',cor:['#2a1a2e','#d8452b','#a8714a'],time:[['jaguareu',11],['jacarumbo',11],['guaralume',11],['murucuta',11]],pr:90,diz:'Lá em cima dorme um gigante. Primeiro, passe por mim.',fim:'Pode subir. Leve garapa. Muita garapa.'},
-  {id:'placa',x:7,y:18,n:'Placa',placa:1,diz:'Clareira do Ipê. Mato da direita: nível 2 a 4. Mato da esquerda: nível 6 ou mais, e cresce com o seu time. Ao norte: não acorde o gigante.'},
+  {id:'placa',x:7,y:18,n:'Placa',placa:1,diz:'Aldeia do Curumim. Mato da direita: nível 2 a 4. Mato da esquerda: nível 6 ou mais, e cresce com o seu time. Ao norte: não acorde o gigante.'},
   {id:'chefe',x:8,y:2,n:'Fullnay',bicho:'mapingor',item:'maraca',time:[['mapingor',14]],pr:200,diz:'O chão treme. Um olho enorme se abre e encara você.',dica:'Vá com quatro companheiros no nível 13 ou mais.',
     vitoria:['O gigante boceja, coça a barriga e olha para você de outro jeito.','Fullnay: Me pagaram para fechar a trilha. Disseram que a mata já tinha dono.','Fullnay: Não vi o rosto de ninguém. Só um papel, com um carimbo de Brasília.','Primeira pista! E Fullnay deixa com você um item lendário: o Cachimbo da Paz. Equipe em START, aba Mochila.','A trilha para a Amazônia está aberta.']}
 ];
 // criaturas soltas no mato: dá para ver quem é e escolher a luta
 const ZONAS_CLAREIRA=[{x0:12,y0:11,x1:17,y1:17,lv:[2,4],b:['tatuira','capibrejo','ararajo','ipezim','tuiuvento','tamanduque'],raro:'jacarumbo',n:4},{x0:1,y0:5,x1:7,y1:9,lv:[6,9],sobe:1,b:['redemunho','murucuta','guaralume','ipezim','ararajo','tamanduque'],raro:'jaguareu',muito:'mulabrasa',n:5}];
 const GENTE_AMAZONIA=[
-  {id:'araci',cura:1,x:4,y:19,n:'Araci',cor:['#7650b5','#e9d8ad','#7a4c2c'],diz:'Araci: Descanse na sombra da samaúma. Pronto, todos com a vida cheia.'},
+  {id:'araci',cura:1,x:4,y:19,n:'Araci',cor:['#7650b5','#e9d8ad','#7a4c2c'],diz:'Araci: Passei um café agora. Beba na sombra da samaúma. Pronto, todos com a vida cheia.'},
   {id:'tonho',loja:1,x:9,y:18,n:'Seu Tonho',cor:['#2c7fd1','#f3e3b4','#5a3a2a']},
   {id:'caua',x:11,y:10,n:'Cauã',cor:['#d8452b','#358f45','#8a5a3c'],time:[['piranhim',16],['saporim',16]],pr:110,diz:'De noite a cerca anda. Eu vi. Mostre que você sabe se defender.',fim:'A cerca anda porque alguém empurra. Pergunte ao rio.'},
   {id:'moema',x:4,y:10,n:'Moema',cor:['#ffc93a','#7650b5','#a8714a'],time:[['preguim',18],['botinho',18],['tuiuvento',18]],pr:130,diz:'Os botes não chegam mais na aldeia. Alguma coisa vira todos eles.',fim:'Não troque na hora errada: quando a Cobra aperta, ninguém sai.'},
@@ -135,7 +135,7 @@ const GENTE_AMAZONIA=[
   {id:'onca1',x:14,y:8,n:'Onça-pintada',bicho:'oncapintada',lenda:22,depois:'boiuna',diz:'O mato fica quieto. A Onça-pintada sai da sombra e mede você, sem pressa.'}
 ];
 const GENTE_PANTANAL=[
-  {id:'zefa',cura:1,x:4,y:19,n:'Dona Zefa',cor:['#e9d8ad','#2f9aa6','#6a4028'],diz:'Dona Zefa: Puxa um banco e toma um tereré. Pronto, todos com a vida cheia.'},
+  {id:'zefa',cura:1,x:4,y:19,n:'Dona Zefa',cor:['#e9d8ad','#2f9aa6','#6a4028'],diz:'Dona Zefa: Puxa um banco e toma esse café, que está forte. Pronto, todos com a vida cheia.'},
   {id:'dito',loja:1,x:9,y:18,n:'Seu Dito',cor:['#a4683a','#f3e3b4','#8a5a3c']},
   {id:'juvenal',x:12,y:10,n:'Juvenal',cor:['#a4683a','#d8452b','#8a5a3c'],time:[['garrotim',23],['ariranim',23]],pr:180,diz:'Perdi meio pasto para a cerca nova. Boi nenhum passa. Vamos ver se você passa.',fim:'Quem cercou não era daqui. Falava bonito e não sabia o nome de um bicho.'},
   {id:'rosa',x:4,y:10,n:'Rosa',cor:['#d868b8','#2f8f45','#a8714a'],time:[['quatim',24],['tuiuvento',24],['capibrejo',24]],pr:210,diz:'Os barrancos estão caindo para dentro. Tem alguém cavando embaixo da gente.',fim:'Quando o chão ficar quieto demais, cure o time. É aí que ele volta.'},
@@ -147,7 +147,7 @@ const GENTE_PANTANAL=[
 ];
 const ZONAS_PANTANAL=[{x0:3,y0:4,x1:7,y1:8,lv:[21,24],sobe:1,b:['garrotim','quatim','tuiuvento','ararajo'],raro:'jaguareu',n:4},{x0:11,y0:4,x1:16,y1:8,lv:[21,24],sobe:1,b:['ariranim','garrotim','quatim','capibrejo'],raro:'tamanduque',n:4},{x0:1,y0:11,x1:6,y1:15,lv:[20,22],sobe:1,b:['quatim','ariranim','capibrejo','tuiuvento'],raro:'jacarumbo',n:3},{x0:14,y0:12,x1:17,y1:15,lv:[20,22],sobe:1,b:['garrotim','ariranim','quatim'],raro:'piranhim',n:2}];
 const GENTE_CERRADO=[
-  {id:'cora',cura:1,x:4,y:19,n:'Dona Cora',cor:['#ffc93a','#d8452b','#7a4c2c'],diz:'Dona Cora: Come um pequi, mas só rói, não morde! Pronto, todos com a vida cheia.'},
+  {id:'cora',cura:1,x:4,y:19,n:'Dona Cora',cor:['#ffc93a','#d8452b','#7a4c2c'],diz:'Dona Cora: Café coado no pano, do jeito que é bom. Pronto, todos com a vida cheia.'},
   {id:'zeca',loja:1,x:9,y:18,n:'Zeca Pequi',cor:['#358f45','#ffc93a','#8a5a3c']},
   {id:'dora',x:12,y:9,n:'Dora',cor:['#2f9aa6','#ffc93a','#8a5a3c'],time:[['seriemim',30],['pequinho',30]],pr:280,diz:'Aqui tinha sombra. Cadê? Só ouço motor. Se você aguenta o tranco, me mostre.',fim:'Contra o fogo, leve quem é de Fogo. Ele não sente o campo queimar.'},
   {id:'tiao',x:4,y:8,n:'Tião',cor:['#a4683a','#358f45','#6a4028'],time:[['cupinzim',31],['tamanduque',31],['guaralume',31]],pr:320,diz:'Os cupinzeiros acendem de noite para avisar os bichos: lá vem a serra.',fim:'Trinta metros de raiz para baixo. Por isso o Cerrado sempre volta.'},
@@ -159,7 +159,7 @@ const GENTE_CERRADO=[
 ];
 const ZONAS_CERRADO=[{x0:1,y0:3,x1:6,y1:7,lv:[28,31],sobe:1,b:['seriemim','cupinzim','guaralume','pequinho'],raro:'mulabrasa',n:4},{x0:11,y0:2,x1:16,y1:7,lv:[28,31],sobe:1,b:['pequinho','seriemim','cupinzim','tatuira'],raro:'quatim',n:4},{x0:1,y0:9,x1:5,y1:16,lv:[27,29],sobe:1,b:['cupinzim','tamanduque','seriemim'],raro:'jaguareu',n:3},{x0:14,y0:12,x1:17,y1:16,lv:[27,29],sobe:1,b:['pequinho','cupinzim','ararajo'],raro:'garrotim',n:2}];
 const GENTE_ATLANTICA=[
-  {id:'nair',cura:1,x:4,y:19,n:'Vó Nair',cor:['#d890e0','#358f45','#c08d62'],diz:'Vó Nair: Chá de erva-cidreira, mas só um golinho: aqui não é bom dormir. Pronto, vida cheia.'},
+  {id:'nair',cura:1,x:4,y:19,n:'Vó Nair',cor:['#d890e0','#358f45','#c08d62'],diz:'Vó Nair: Toma o café todo, que nesta serra não é bom dormir. Pronto, vida cheia.'},
   {id:'chico',loja:1,x:9,y:18,n:'Chico Banana',cor:['#ffc93a','#358f45','#8a5a3c']},
   {id:'lia',x:4,y:9,n:'Lia',cor:['#2f9aa6','#d868b8','#a8714a'],time:[['guaiamim',36],['beijim',36]],pr:430,diz:'O mangue encolheu tanto que os caranguejos fazem fila. Lute comigo, quero saber se ainda dá para confiar em alguém.',fim:'Sobrou um pedacinho de mata em cada dez. É esse pedacinho que ela guarda dormindo.'},
   {id:'rui',x:12,y:9,n:'Rui',cor:['#c8402e','#2a1a2e','#8a5a3c'],time:[['bugim',37],['ipezim',37],['redemunho',37]],pr:480,diz:'Meu irmão deitou na rede faz três dias e não acorda. Só ouço uma cantiga lá de cima.',fim:'Se os seus golpes virarem outra coisa, não se assuste. Use o que der e espere passar.'},
@@ -173,11 +173,11 @@ const ZONAS_ATLANTICA=[{x0:1,y0:2,x1:5,y1:6,lv:[34,37],sobe:1,b:['bugim','beijim
 const ZONAS_AMAZONIA=[{x0:1,y0:6,x1:7,y1:10,lv:[14,17],sobe:1,b:['piranhim','preguim','saporim','ararajo','ipezim'],raro:'jaguareu',n:4},{x0:10,y0:6,x1:17,y1:10,lv:[13,16],sobe:1,b:['preguim','saporim','tamanduque','murucuta','piranhim'],raro:'jacarumbo',n:4},{x0:1,y0:14,x1:17,y1:16,lv:[13,14],sobe:1,b:['piranhim','preguim','saporim','capibrejo'],raro:'curupinho',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
 const MAPAS={
-  clareira:{nome:'Clareira do Ipê',l:CLAREIRA,gente:GENTE_CLAREIRA,zonas:ZONAS_CLAREIRA,chefe:'chefe',norte:'amazonia',dia:'mata',noite:'noite',treinador:'Treinador da Clareira',
+  clareira:{nome:'Aldeia do Curumim',l:CLAREIRA,gente:GENTE_CLAREIRA,zonas:ZONAS_CLAREIRA,chefe:'chefe',norte:'amazonia',dia:'mata',noite:'noite',treinador:'Treinador da aldeia',
     grama:['#a8e858','#78c830','#3c8c20'],trilha:['#e8f8d8','#b8d0b0','#88a088'],agua:['#5868e0','#a8c0ff','#3848b0']},
   amazonia:{nome:'Amazônia',l:AMAZONIA,gente:GENTE_AMAZONIA,zonas:ZONAS_AMAZONIA,chefe:'boiuna',sul:'clareira',norte:'pantanal',dia:'amazonia',noite:'rio',treinador:'Treinador da Amazônia',
     grama:['#6cc85a','#3c9c48','#17603a'],trilha:['#e8c890','#cda066','#8f6a40'],agua:['#2f5f6a','#7fb8b0','#1c3f4c'],
-    chegada:['Amazônia. As árvores tapam o céu, e o rio não faz barulho nenhum.','Araci: Você é o Curumim da Clareira! Fullnay mandou avisar pelo vento.','Araci: Aqui a cerca apareceu dentro da água. Quem pesca não volta com peixe, volta com medo. Descubra o que há no rio, lá no norte.']},
+    chegada:['Amazônia. As árvores tapam o céu, e o rio não faz barulho nenhum.','Araci: Você é o Curumim, da aldeia do sul! Fullnay mandou avisar pelo vento.','Araci: Aqui a cerca apareceu dentro da água. Quem pesca não volta com peixe, volta com medo. Descubra o que há no rio, lá no norte.']},
   pantanal:{nome:'Pantanal',l:PANTANAL,gente:GENTE_PANTANAL,zonas:ZONAS_PANTANAL,chefe:'minhocao',sul:'amazonia',norte:'cerrado',dia:'pantanal',noite:'brejo',treinador:'Treinador do Pantanal',
     grama:['#d4dc68','#a4bc40','#5c8230'],trilha:['#f4e2b8','#dcc088','#a48858'],agua:['#4a90b8','#b8e4f0','#2c5f84'],
     chegada:['Pantanal. O céu é tão grande que cabe duas vezes: uma em cima, outra na água.','Dona Zefa: Curumim, a sua fama veio de canoa. Aqui a cerca não anda: ela afunda, e leva o barranco junto.','Dona Zefa: Tem coisa grande debaixo do chão, lá no norte. Escute antes de pisar.']},

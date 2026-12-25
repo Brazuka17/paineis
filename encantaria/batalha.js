@@ -13,7 +13,7 @@ const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id
   c.hp=vidaMax(c);return c};
 // lendário solto tem mais fôlego do que depois de capturado
 const novoLendario=(id,lv)=>{const c=novo(id,lv);c.solto=c.vi;c.vi+=16;c.hp=vidaMax(c);return c};
-const curaGarapa=c=>rolaN(2,8)+5+Math.floor(c.lv/2);
+const curaGarapa=c=>Math.ceil(vidaMax(c)*.8); // 80% da vida cheia
 const dadoDef=c=>[0,4,6,8][c.dd||0];
 const xpDe=(c,treinador)=>Math.round(c.lv*6*(BICHOS[c.id].chefe?3:treinador?1.5:1));
 // Soma XP e devolve o que aconteceu: níveis, golpes aprendidos, treinos ganhos e evolução.
@@ -237,7 +237,7 @@ async function batalha(op){
       if(a.insp)await gasta(l,1);
       const f=a.alvo;await ui.encanta(B,l,f);const r=roll20(a.insp?1:0),cd=cdPix(f),m=prof(l.c.lv),ok=!!op.aula||r.v===20||(r.v!==1&&r.v+m>=cd); // na aula o PIX sempre passa
       await ui.rola(B,{papel:'pix',l,r,m,tot:r.v+m,alvo:cd,ok,crit:r.v===20});await ui.limpa(B);
-      if(ok){f.pego=true;B.pegos.push(f.c);await ui.encantou(B,f)}else await ui.diz(`PIX recusado! ${nome(f)} ainda não confia em você.`,B)}
+      if(ok){f.pego=true;B.pegos.push(f.c);await ui.encantou(B,f)}else{await ui.recusou?.(B,f);await ui.diz(`PIX recusado! ${nome(f)} escapou da moeda.`,B)}}
     if(a.t==='fuga'&&op.coop)return'fugiu';
     if(a.t==='fuga'){const r=roll20(0),m=at(l.c)[2],cd=9+Math.max(...B.vivos(1).map(f=>at(f.c)[2])),ok=r.v+m>=cd;
       await ui.rola(B,{papel:'fuga',l,r,m,tot:r.v+m,alvo:cd,ok});await ui.limpa(B);if(ok)return'fugiu';await ui.diz('Não deu para fugir!',B)}
