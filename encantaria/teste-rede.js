@@ -7,5 +7,11 @@
     else{for(let i=0;i<10;i++){t0=Date.now();const n=volta.length;c.manda({n:i,x:'x'.repeat(2500)});for(let k=0;k<100&&volta.length===n;k++)await dorme(20)}
       const m=[...volta].sort((a,b)=>a-b)[volta.length>>1];p(`${r.n}: conectou em ${c.fios[0].ms} ms, ${volta.length} de 10 respostas, ida e volta em ${m} ms`);if(volta.length>7)bons++}
     h.fecha();c.fecha()}
-  if(window.RTCPeerConnection){const pc=new RTCPeerConnection({iceServers:[{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],iceTransportPolicy:'relay'});let n=0;pc.onicecandidate=e=>{if(e.candidate)n++};pc.createDataChannel('x');await pc.setLocalDescription(await pc.createOffer());await dorme(8000);p(`Retransmissor antigo: ${n?'responde':'não responde'} (${n})`);pc.close()}
+  // a sala inteira, com todos os servidores juntos: porta, confirmação e 60 jogadas do tamanho das de uma luta
+  {const cod='T'+aoAcaso(4);let Ch=null,Cc=null,R1,R2,n=0,t0=Date.now(),lig=0;const con=(R,id)=>({id,send:m=>R.manda({k:'d',id,m}),close(){}});
+    R1=await rede({cod,host:true,ouve:m=>{if(m.k==='ola'&&!Ch){Ch=canal(q=>Ch.manda({eco:q.j}),()=>{});Ch.con0=con(R1,m.id);R1.manda({k:'sim',id:m.id});Ch.liga(Ch.con0)}if(m.k==='d')Ch?.chega(Ch.con0,m.m)}});
+    R2=await rede({cod,host:false,ouve:m=>{if(!Cc&&m.id==='z'){Cc=canal(()=>n++,on=>{if(on&&!lig)lig=Date.now()-t0});Cc.con0=con(R2,'z');Cc.liga(Cc.con0)}if(m.k==='d')Cc?.chega(Cc.con0,m.m)}});
+    for(let i=0;i<60&&!lig;i++){if(!Cc)R2.manda({k:'ola',id:'z'});await dorme(500)}
+    if(!lig)p('Sala completa: não ligou');else{const t1=Date.now();for(let i=0;i<60;i++){Cc.manda({j:i,x:'x'.repeat(2500)});await dorme(60)}for(let i=0;i<150&&n<60;i++)await dorme(100);p(`Sala completa: ligou em ${(lig/1000).toFixed(1)} s, ${n} de 60 jogadas entregues em ${((Date.now()-t1)/1000).toFixed(1)} s, ${R2.prontas()} servidores no ar`)}
+    Ch?.fecha();Cc?.fecha();R1.fecha();R2.fecha()}
   document.getElementById('r').textContent=`Pronto: ${bons} de ${REDES.length} servidores funcionando.`})();

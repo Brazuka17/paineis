@@ -2,4 +2,3 @@ Fontes: Jersey 15 e Pixelify Sans, sob a SIL Open Font License 1.1 (https://open
 3D: three.js r159, licença MIT (https://github.com/mrdoob/three.js/blob/dev/LICENSE).
 Arte, sons, textos e código do jogo: próprios.
 
-Conexão da dupla online: PeerJS 1.5.5, licença MIT (https://github.com/peers/peerjs/blob/master/LICENSE).
