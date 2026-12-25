@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // A ligação é direta entre os celulares (PeerJS/WebRTC). O servidor público só apresenta um ao outro.
-const VERSAO=15,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=16,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -79,7 +79,7 @@ const biomasAbertos=t=>Object.entries(MAPAS).filter(([k])=>t||abriu(k,S.f)).reve
 const advs=t=>biomasAbertos(t).flatMap(([k,m])=>[{id:'mata:'+k,n:`Monstros: ${m.nome}`,txt:'Dois monstros do nível de vocês'},...m.gente.filter(g=>g.time&&!g.bicho).map(g=>({id:g.id,n:g.n,txt:m.treinador})),...m.gente.filter(g=>g.item).map(g=>({id:g.id,n:g.n,txt:`Chefe: ${m.nome}. Derruba ${LENDARIOS[g.item].n}`}))]);
 function montaLuta(id,a,b){
   const lv=Math.max(4,Math.round((a.lv+b.lv)/2)),g=TODOS.find(q=>q.id===id),m=MAPAS[id.split(':')[1]]||Object.values(MAPAS).find(q=>q.gente.includes(g))||MAPAS.clareira;
-  if(g?.item){const c=novo(g.bicho,lv);c.da=2;c.vi=CHEFE_DUPLA(lv);c.hp=vidaMax(c);return{foes:[c],bioma:m.noite,item:g.item,pr:Math.round(g.pr*.6),nome:null}}
+  if(g?.item){const c=novo(g.bicho,lv);c.da=2;c.vi=BICHOS[g.bicho].duo?Math.round(lv*BICHOS[g.bicho].duo):CHEFE_DUPLA(lv);c.hp=vidaMax(c);return{foes:[c],bioma:m.noite,item:g.item,pr:Math.round(g.pr*.6),nome:null}}
   const base=g?.time?g.time.map(t=>t[0]):m.zonas.flatMap(z=>z.b),q=[...base].sort(()=>Math.random()-.5);if(q.length<2)q.push(q[0]);
   return{foes:q.slice(0,2).map(i=>novo(formaNoNivel(i,lv),lv)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
 // são só dois monstros, sem reserva: o chefe vem com menos vida que na campanha

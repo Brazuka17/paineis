@@ -35,6 +35,8 @@ const GOLPES={
   pesadelo:{n:'Pesadelo',t:'assombro',d:[3,8],h:0,r:1},
   bote:{n:'Bote',t:'fera',d:[2,8],h:1,cr:19},
   abraco:{n:'Abraço da Cobra',t:'agua',d:[2,8],h:0,c:'apertado'},
+  motosserra:{n:'Motosserra',t:'fera',d:[2,10],h:0,cr:19},
+  queimada:{n:'Queimada',t:'fogo',d:[2,8],h:0,c:'queimando'},
   galhada:{n:'Galhada',t:'fera',d:[2,8],h:2},
   mergulho:{n:'Mergulho',t:'terra',s:'submerso',txt:'Some no chão e não pode ser atingido até emergir'},
   erupcao:{n:'Erupção',t:'terra',d:[3,8],h:1},
@@ -100,6 +102,11 @@ const BICHOS={
   ariranim:{n:'Ariranim',t:'agua',at:[3,2,4,3,2],cd:4,g:[[1,'mordida'],[1,'jato'],[5,'remanso'],[8,'pororoca']],x:'Assobia para chamar a família. A família é barulhenta.'},
   garrotim:{n:'Garrotim',t:'terra',at:[4,3,1,4,2],cd:4,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'O sino avisa que ele chegou. O tremor também.'},
   quatim:{n:'Quatim',t:'fogo',at:[3,1,5,2,3],cd:3,g:[[1,'fagulha'],[1,'mordida'],[5,'ginga'],[8,'coivara']],x:'A ponta do rabo é uma brasa. Ele usa para ler à noite.'},
+  seriemim:{n:'Seriemim',t:'vento',at:[3,2,5,2,2],cd:4,g:[[1,'rajada'],[1,'mordida'],[5,'rodopio'],[8,'vendaval']],x:'Canta tão alto que o eco pede para ela parar.'},
+  cupinzim:{n:'Cupinzim',t:'assombro',at:[2,5,1,4,3],cd:4,g:[[1,'susto'],[1,'casca'],[5,'visagem'],[8,'pesadelo']],x:'Um cupinzeiro que acende de noite. Mil luzinhas, uma vontade só.'},
+  pequinho:{n:'Pequinho',t:'mata',at:[3,4,2,3,3],cd:3,g:[[1,'cipoada'],[1,'cipo'],[5,'casca'],[8,'seiva']],x:'Cheiroso por fora, espinhoso por dentro. Não morda.'},
+  emaceleste:{n:'Ema Celeste',t:'fogo',at:[5,3,7,5,4],cd:12,lenda:1,danca:1,g:[[1,'fagulha'],[1,'ginga'],[1,'galhada'],[1,'coivara']],x:'Quando ela corre no céu, os antigos sabem que a seca chegou. Cada esquiva dela prepara o próximo golpe.'},
+  barao:{n:'Barão da Serra Elétrica',cur:'Barão da Serra',duo:-.15,t:'nenhum',at:[6,6,3,7,5],cd:99,chefe:1,campo:1,g:[[1,'mordida'],[1,'queimada'],[1,'motosserra'],[1,'tremor']],x:'Metade homem, metade máquina, todo ganância. Onde ele passa, só sobra toco.'},
   cervopan:{n:'Cervo-do-pantanal',t:'agua',at:[4,4,6,5,5],cd:12,lenda:1,brota:1,g:[[1,'jato'],[1,'remanso'],[1,'galhada'],[1,'pororoca']],x:'Onde ele pisa, a água fica limpa. Cada esquiva dele cura a dupla.'},
   minhocao:{n:'Minhocão',t:'nenhum',at:[7,6,2,8,5],cd:99,chefe:1,mergulha:1,g:[[1,'mordida'],[1,'tremor'],[1,'pedrada'],[1,'soterrar']],x:'Passa por baixo dos rios e derruba os barrancos. Ninguém viu onde ele termina.'},
   oncapintada:{n:'Onça-pintada',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
@@ -127,6 +134,12 @@ const COMBOS={
 const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 // Evoluções: toda linha tem 3 formas. [origem, id, nome, nível, soma nos atributos, descrição]
 const FORMAS=[
+  ['seriemim','seriemim2','Seriemor',8,[1,1,1,1,1],'Corre mais que a própria sombra.'],
+  ['seriemim2','seriemim3','Seriemaga',16,[1,1,1,1,2],'O canto dela acorda o vento em três estados.'],
+  ['cupinzim','cupinzim2','Cupinzal',8,[1,1,0,1,1],'Já tem prefeito, padaria e fila.'],
+  ['cupinzim2','cupinzim3','Cupinzeus',16,[2,1,1,1,1],'Uma cidade inteira que resolveu andar.'],
+  ['pequinho','pequinho2','Pequizão',8,[1,1,0,1,1],'O espinho agora fica do lado de fora.'],
+  ['pequinho2','pequinho3','Pequirei',16,[1,2,1,1,1],'O Cerrado inteiro sente o perfume e abre caminho.'],
   ['ariranim','ariranim2','Ariranhaço',8,[1,1,1,1,1],'Nada mais rápido que a notícia.'],
   ['ariranim2','ariranim3','Ariranhor',16,[2,1,1,1,1],'O tridente era de um pescador que ainda não quis pedir de volta.'],
   ['garrotim','garrotim2','Marruão',8,[1,1,0,1,1],'Nenhuma cerca durou mais de um dia perto dele.'],
@@ -197,7 +210,8 @@ const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af
 const LENDARIOS={
   maraca:{n:'Cachimbo da Paz',de:'Fullnay',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival fica em paz com o mundo, dorme e perde a próxima vez.'},
   muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'},
-  berrante:{n:'Berrante da Boiada',de:'Minhocão',txt:'Seu time age primeiro na rodada e começa toda luta com 2 de Inspiração.'}
+  berrante:{n:'Berrante da Boiada',de:'Minhocão',txt:'Seu time age primeiro na rodada e começa toda luta com 2 de Inspiração.'},
+  pequi:{n:'Semente de Pequi',de:'Barão da Serra Elétrica',txt:'Uma vez por luta, quem levaria o golpe fatal fica com 1 de vida.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},

@@ -6,7 +6,7 @@ const prof=lv=>2+Math.floor(lv/4);
 // chefe acompanha quem o desafia: acima do nível 13, atributos e vida crescem mais rápido
 const folga=c=>BICHOS[c.id].chefe?Math.max(0,c.lv-13):0;
 const at=c=>{const a=BICHOS[c.id].at,f=Math.floor(folga(c)/3);return f?a.map(v=>v+Math.min(2,f)):a},tipo=l=>BICHOS[l.c.id].t;
-const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].chefe?2.5+Math.min(1,folga(c)*.16)+Math.max(0,folga(c)-18)*.035:1));
+const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].chefe?2.5+Math.min(1,folga(c)*.16)+Math.max(0,folga(c)-18)*.018:1));
 const golpesDe=(id,lv)=>BICHOS[id].g.filter(g=>g[0]<=lv).map(g=>g[1]).slice(-4);
 const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id,lv),da:0,dd:0,vi:0,nt:nt[rola(nt.length)-1],u:rola(2e9)};
   if(BICHOS[id].chefe){c.da=3;c.dd=c.vi=1}else for(let n=6;n<=lv;n+=2){const o=['da','dd','vi'].filter(k=>c[k]<TREINOS[k].max);c[o[rola(o.length)-1]]++}
@@ -85,14 +85,17 @@ async function batalha(op){
   const{time,foes,ui}=op,meus=time.map(c=>lutador(c,0)),deles=foes.map(c=>lutador(c,1)),dif=op.dif||DIFICULDADES.dificil;
   for(const l of meus)l.aj=dif.def;for(const l of deles)l.pix=dif.pix;
   if(op.coop)meus.forEach((l,i)=>l.dono=i);
-  const TAM=op.tam||1,B={op,juntos:new Map(),times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,TAM),deles.slice(0,TAM)],insp:[op.insp||1,op.selvagem?0:1],leve:!!op.aula,rodada:0,parts:new Set(),pegos:[],ordem:[]};
+  const TAM=op.tam||1,B={op,juntos:new Map(),times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,TAM),deles.slice(0,TAM)],insp:[op.insp||1,op.selvagem?0:1],leve:!!op.aula,pequi:[0,0],rodada:0,parts:new Set(),pegos:[],ordem:[]};
   for(const l of B.campo[0])B.parts.add(l.c);
   B.ultCombo=[-9,-9];consultas(B,op);const nome=B.nome;
   const junta=(a,b,n)=>{if(a.lado||op.coop)return;const k=[a.c.u,b.c.u].sort((x,y)=>x-y).join('-');B.juntos.set(k,(B.juntos.get(k)||0)+n)};
   const inspira=async(l,m)=>{if(l.lado&&op.selvagem)return;if(B.insp[l.lado]<MAX_INSP){B.insp[l.lado]++;await ui.insp(B,l.lado,m)}};
   const gasta=async(l,n)=>{B.insp[l.lado]-=n;await ui.insp(B,l.lado)};
   // com o golpe leve ligado, nada seu derruba a criatura selvagem: nem fogo, nem contra-ataque
-  const fere=async(l,n,o)=>{if(op.selvagem&&l.lado&&B.leve)n=Math.min(n,l.c.hp-1);if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
+  const fere=async(l,n,o)=>{if(op.selvagem&&l.lado&&B.leve)n=Math.min(n,l.c.hp-1);
+    // Semente de Pequi: segura o primeiro golpe fatal da luta
+    if(n>=l.c.hp&&itemDe(l)==='pequi'&&!B.pequi[l.dono||0]){B.pequi[l.dono||0]=1;n=l.c.hp-1;await ui.diz(`A Semente de Pequi segura ${nome(l)} de pé!`,B);if(n<=0)return}
+    if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
   const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
   const poe=async(l,c,n)=>{l.cond[c]=n;await ui.cond(B,l,c)};
 
@@ -133,8 +136,8 @@ async function batalha(op){
     if(df.insp)await gasta(b,1);
     const esq=df.m==='esq',q=roll20(esq?sEsq(b,df.insp):df.insp?1:0),dm=esq?bEsq(b):bBlo(b),ex=(b.c.dd?rola(dadoDef(b.c)):0)+(lenda(b)?rola(6):0),dt=q.v+dm+ex,ok=q.v===20||(q.v!==1&&dt>=tot);
     await ui.rola(B,{papel:'def',l:b,r:q,m:dm,ex,exd:dadoDef(b.c),tot:dt,alvo:tot,ok,crit:q.v===20,modo:df.m});
-    let passou=1,cuida=false,brota=false;
-    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=itemDe(b)==='muiraquita';brota=esq&&!!BICHOS[b.c.id].brota}else if(!esq)passou=BLO_FALHA;
+    let passou=1,cuida=false,brota=false,danca=false;
+    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=itemDe(b)==='muiraquita';brota=esq&&!!BICHOS[b.c.id].brota;danca=esq&&!!BICHOS[b.c.id].danca}else if(!esq)passou=BLO_FALHA;
     if(crit)await inspira(a,'Crítico');
     await ui.limpa(B);
     if(!passou)await ui.erra(B,a,b,g);
@@ -162,6 +165,7 @@ async function batalha(op){
       const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a);
       if(t<cd){await poe(b,g.c,g.c==='exposto'?2:3);await ui.diz(`${nome(b)} ficou ${COND[g.c].n.toLowerCase()}: ${COND[g.c].txt}.`,B)}
     }
+    if(danca&&b.c.hp>0)await poe(b,'focado',2);
     if(brota&&b.c.hp>0)for(const l of[b,B.par(b)])if(l)await cura(l,rola(8)+Math.floor(b.c.lv/10));
     if(cuida&&b.c.hp>0)await cura(b,rola(6)+Math.floor(b.c.lv/4));
     // 20 natural na defesa: contra-ataque imediato
@@ -238,6 +242,8 @@ async function batalha(op){
       for(const k in l.rec)if(rola(6)>=5){delete l.rec[k];if(!l.lado&&l.c.hp>0)await ui.diz(`${BICHOS[l.c.id].n}: ${GOLPES[k].n} recarregou!`,B)}
       for(const k in l.cond)if(k!=='dormindo'&&--l.cond[k]<=0)delete l.cond[k];
     }
+    // o Barão mantém o campo em chamas: só quem é de Fogo não sente
+    if(B.vivos(1).some(f=>BICHOS[f.c.id].campo))for(const l of B.vivos(0))if(tipo(l)!=='fogo')await fere(l,rola(4)+Math.floor(l.c.lv/9),{x:1,campo:1});
     const fim=await quedas();if(fim)return fimDe(fim);
     await ui.atualiza(B);
   }

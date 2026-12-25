@@ -43,7 +43,7 @@ T.HHH==.f...==..TT
 T....===========.T
 TT..f...==..f..TTT
 TTTTTTTTGGTTTTTTTT`.split('\n');
-const PANTANAL=`TTTTTTTTTTTTTTTTTT
+const PANTANAL=`TTTTTTTTGGTTTTTTTT
 TT~~~~~......~~~TT
 T~~~~...==...~~~~T
 T~~~....==....~~~T
@@ -59,6 +59,28 @@ T.,,,.==....==.,.T
 T,,,..==TTT.==,,,T
 T,,..~==TTT.==,,~T
 T~~..~==TTT.==.~~T
+T....========....T
+T.HHH==.VVV.==ff.T
+T.HHH==.f...==..TT
+T....===========.T
+TT..f...==..f..TTT
+TTTTTTTTGGTTTTTTTT`.split('\n');
+const CERRADO=`TTTTTTTTTTTTTTTTTT
+TTT..........TTTTT
+TT.....==.....,TTT
+T,,....==....,,,TT
+T,,,,..==...,,,,.T
+T,,,,..==..,,,,,.T
+TT,,...==...,,,.TT
+TTT....==......TTT
+TT.....===.....~~T
+T.,,...====....~~T
+T.,,,.======..~~~T
+T..,,.====.===...T
+T.....==....==.,.T
+T,,,..==TTT.==,,,T
+T,,,..==TTT.==,,,T
+T.,,..==TTT.==.,.T
 T....========....T
 T.HHH==.VVV.==ff.T
 T.HHH==.f...==..TT
@@ -102,6 +124,18 @@ const GENTE_PANTANAL=[
   {id:'cervo1',x:13,y:5,n:'Cervo-do-pantanal',bicho:'cervopan',lenda:28,depois:'minhocao',diz:'A água fica parada feito espelho. O Cervo-do-pantanal levanta a cabeça e espera por você.'}
 ];
 const ZONAS_PANTANAL=[{x0:3,y0:4,x1:7,y1:8,lv:[21,24],sobe:1,b:['garrotim','quatim','tuiuvento','ararajo'],raro:'jaguareu',n:4},{x0:11,y0:4,x1:16,y1:8,lv:[21,24],sobe:1,b:['ariranim','garrotim','quatim','capibrejo'],raro:'tamanduque',n:4},{x0:1,y0:11,x1:6,y1:15,lv:[20,22],sobe:1,b:['quatim','ariranim','capibrejo','tuiuvento'],raro:'jacarumbo',n:3},{x0:14,y0:12,x1:17,y1:15,lv:[20,22],sobe:1,b:['garrotim','ariranim','quatim'],raro:'piranhim',n:2}];
+const GENTE_CERRADO=[
+  {id:'cora',cura:1,x:4,y:19,n:'Dona Cora',cor:['#ffc93a','#d8452b','#7a4c2c'],diz:'Dona Cora: Come um pequi, mas só rói, não morde! Pronto, todos com a vida cheia.'},
+  {id:'zeca',loja:1,x:9,y:18,n:'Zeca Pequi',cor:['#358f45','#ffc93a','#8a5a3c']},
+  {id:'dora',x:12,y:9,n:'Dora',cor:['#2f9aa6','#ffc93a','#8a5a3c'],time:[['seriemim',30],['pequinho',30]],pr:280,diz:'Aqui tinha sombra. Cadê? Só ouço motor. Se você aguenta o tranco, me mostre.',fim:'Contra o fogo, leve quem é de Fogo. Ele não sente o campo queimar.'},
+  {id:'tiao',x:4,y:8,n:'Tião',cor:['#a4683a','#358f45','#6a4028'],time:[['cupinzim',31],['tamanduque',31],['guaralume',31]],pr:320,diz:'Os cupinzeiros acendem de noite para avisar os bichos: lá vem a serra.',fim:'Trinta metros de raiz para baixo. Por isso o Cerrado sempre volta.'},
+  {id:'luzia',x:10,y:6,n:'Luzia',cor:['#7650b5','#f3e3b4','#a8714a'],time:[['pequinho',33],['seriemim',33],['cupinzim',33],['mulabrasa',33]],pr:380,diz:'Eu conto as árvores que faltam. Hoje perdi a conta. Prove que você não veio cortar.',fim:'O Barão está lá em cima, rindo com a máquina ligada. Desligue.'},
+  {id:'placa4',x:7,y:18,n:'Placa',placa:1,diz:'Cerrado. Mato alto: nível 28 ou mais, e cresce com o seu time. Ao norte, cheiro de fumaça e barulho de motor.'},
+  {id:'barao',x:7,y:2,n:'Barão da Serra Elétrica',bicho:'barao',item:'pequi',time:[['barao',35]],pr:700,diz:'Barão: Mais um moleque no meu pasto! Isso aqui não é mato, é futuro. FUTURO! Liga a serra!',dica:'Ele põe fogo no campo: no fim de cada rodada, todos do seu time perdem vida, menos quem é de Fogo. Vá no nível 34 ou mais.',
+    vitoria:['O motor engasga, tosse e morre. Pela primeira vez em anos, dá para ouvir a seriema.','Barão: Eu só corto onde me mandam! A escritura chega pronta, com carimbo e tudo.','Barão: Quem assina? Dois. Um eu chamo de sócio, o outro também. Eles é que não sabem que eu sei.','Quarta pista! No bolso do Barão havia uma Semente de Pequi, a última. Agora é sua. Equipe em START, aba Mochila.','A noite cai e as estrelas do céu se juntam no formato de uma ave. Uma delas desce no mato da direita.']},
+  {id:'ema1',x:13,y:4,n:'Ema Celeste',bicho:'emaceleste',lenda:36,depois:'barao',diz:'A Ema Celeste pisa sem amassar o capim. Tem um céu inteiro nas penas dela.'}
+];
+const ZONAS_CERRADO=[{x0:1,y0:3,x1:6,y1:7,lv:[28,31],sobe:1,b:['seriemim','cupinzim','guaralume','pequinho'],raro:'mulabrasa',n:4},{x0:11,y0:2,x1:16,y1:7,lv:[28,31],sobe:1,b:['pequinho','seriemim','cupinzim','tatuira'],raro:'quatim',n:4},{x0:1,y0:9,x1:5,y1:16,lv:[27,29],sobe:1,b:['cupinzim','tamanduque','seriemim'],raro:'jaguareu',n:3},{x0:14,y0:12,x1:17,y1:16,lv:[27,29],sobe:1,b:['pequinho','cupinzim','ararajo'],raro:'garrotim',n:2}];
 const ZONAS_AMAZONIA=[{x0:1,y0:6,x1:7,y1:10,lv:[14,17],sobe:1,b:['piranhim','preguim','saporim','ararajo','ipezim'],raro:'jaguareu',n:4},{x0:10,y0:6,x1:17,y1:10,lv:[13,16],sobe:1,b:['preguim','saporim','tamanduque','murucuta','piranhim'],raro:'jacarumbo',n:4},{x0:1,y0:14,x1:17,y1:16,lv:[13,14],sobe:1,b:['piranhim','preguim','saporim','capibrejo'],raro:'curupinho',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
 const MAPAS={
@@ -110,9 +144,12 @@ const MAPAS={
   amazonia:{nome:'Amazônia',l:AMAZONIA,gente:GENTE_AMAZONIA,zonas:ZONAS_AMAZONIA,chefe:'boiuna',sul:'clareira',norte:'pantanal',dia:'amazonia',noite:'rio',treinador:'Treinador da Amazônia',
     grama:['#6cc85a','#3c9c48','#17603a'],trilha:['#e8c890','#cda066','#8f6a40'],agua:['#2f5f6a','#7fb8b0','#1c3f4c'],
     chegada:['Amazônia. As árvores tapam o céu, e o rio não faz barulho nenhum.','Araci: Você é o Curumim da Clareira! Fullnay mandou avisar pelo vento.','Araci: Aqui a cerca apareceu dentro da água. Quem pesca não volta com peixe, volta com medo. Descubra o que há no rio, lá no norte.']},
-  pantanal:{nome:'Pantanal',l:PANTANAL,gente:GENTE_PANTANAL,zonas:ZONAS_PANTANAL,chefe:'minhocao',sul:'amazonia',dia:'pantanal',noite:'brejo',treinador:'Treinador do Pantanal',
+  pantanal:{nome:'Pantanal',l:PANTANAL,gente:GENTE_PANTANAL,zonas:ZONAS_PANTANAL,chefe:'minhocao',sul:'amazonia',norte:'cerrado',dia:'pantanal',noite:'brejo',treinador:'Treinador do Pantanal',
     grama:['#d4dc68','#a4bc40','#5c8230'],trilha:['#f4e2b8','#dcc088','#a48858'],agua:['#4a90b8','#b8e4f0','#2c5f84'],
-    chegada:['Pantanal. O céu é tão grande que cabe duas vezes: uma em cima, outra na água.','Dona Zefa: Curumim, a sua fama veio de canoa. Aqui a cerca não anda: ela afunda, e leva o barranco junto.','Dona Zefa: Tem coisa grande debaixo do chão, lá no norte. Escute antes de pisar.']}
+    chegada:['Pantanal. O céu é tão grande que cabe duas vezes: uma em cima, outra na água.','Dona Zefa: Curumim, a sua fama veio de canoa. Aqui a cerca não anda: ela afunda, e leva o barranco junto.','Dona Zefa: Tem coisa grande debaixo do chão, lá no norte. Escute antes de pisar.']},
+  cerrado:{nome:'Cerrado',l:CERRADO,gente:GENTE_CERRADO,zonas:ZONAS_CERRADO,chefe:'barao',sul:'pantanal',dia:'cerrado',noite:'queimada',treinador:'Treinador do Cerrado',
+    grama:['#ecd070','#c8a040','#8a6a28'],trilha:['#e8a070','#c87850','#8c4a30'],agua:['#4a98b8','#b8ecf0','#2c6480'],
+    chegada:['Cerrado. As árvores são tortas de tanto resistir, e o chão é vermelho feito brasa.','Dona Cora: Você é quem o Minhocão deixou passar? Então chegou na hora. Ouviu esse barulho? É serra.','Dona Cora: O Barão derruba de dia e queima de noite. Diz que tem papel para isso. Descubra quem deu.']}
 };
 let MP=MAPAS.clareira,GENTE=MP.gente,ZONAS=MP.zonas,LIMA=MP.grama,CLARO=MP.trilha;
 // um mapa abre quando o chefe do anterior cai
