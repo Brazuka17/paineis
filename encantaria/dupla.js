@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // A ligação é direta entre os celulares (PeerJS/WebRTC). O servidor público só apresenta um ao outro.
-const VERSAO=16,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=17,PREFIXO='curumim-x-monstros-',ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -31,9 +31,9 @@ function canal(ouve,estado){
 const ehLut=o=>!!o&&typeof o==='object'&&!!o.c&&!!o.cond&&'lado'in o;
 const cod=(v,B)=>v===B?{$b:1}:ehLut(v)?{$l:[v.lado,B.times[v.lado].indexOf(v)]}:Array.isArray(v)?v.map(q=>cod(q,B)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,q])=>typeof q!=='function').map(([k,q])=>[k,cod(q,B)])):v;
 const decod=(v,B)=>!v||typeof v!=='object'?v:v.$b?B:v.$l?B.times[v.$l[0]]?.[v.$l[1]]:Array.isArray(v)?v.map(q=>decod(q,B)):Object.fromEntries(Object.entries(v).map(([k,q])=>[k,decod(q,B)]));
-const foto=B=>({t:B.times.map(s=>s.map(l=>({c:l.c,cond:l.cond,rec:l.rec,ini:l.ini,agiu:l.agiu,plano:cod(l.plano||null,B)}))),campo:B.campo.map(s=>s.map(l=>l?B.times[l.lado].indexOf(l):-1)),ordem:cod(B.ordem,B),insp:B.insp,rodada:B.rodada,ult:B.ultCombo,tam:B.tam});
+const foto=B=>({t:B.times.map(s=>s.map(l=>({c:l.c,cond:l.cond,rec:l.rec,ini:l.ini,agiu:l.agiu,gx:l.gx||null,plano:cod(l.plano||null,B)}))),campo:B.campo.map(s=>s.map(l=>l?B.times[l.lado].indexOf(l):-1)),ordem:cod(B.ordem,B),insp:B.insp,rodada:B.rodada,ult:B.ultCombo,tam:B.tam});
 function revela(B,f){
-  f.t.forEach((s,i)=>s.forEach((q,k)=>{const l=B.times[i][k];if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.ini=q.ini;l.agiu=q.agiu;l.plano=decod(q.plano,B)}));
+  f.t.forEach((s,i)=>s.forEach((q,k)=>{const l=B.times[i][k];if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.ini=q.ini;l.agiu=q.agiu;l.gx=Array.isArray(q.gx)?q.gx.filter(g=>Object.hasOwn(GOLPES,g)):null;l.plano=decod(q.plano,B)}));
   B.campo=f.campo.map((s,i)=>s.map(k=>k<0?null:B.times[i][k]));B.ordem=decod(f.ordem,B);B.insp=f.insp;B.rodada=f.rodada;B.ultCombo=f.ult;B.tam=f.tam||[2,2]}
 const espelho=(op,f)=>{const B={op,eu:1,times:f.t.map((s,i)=>s.map((q,k)=>({c:{...q.c},lado:i,cond:{},rec:{},dono:i?undefined:k}))),campo:[[],[]],ordem:[],insp:[0,0],rodada:0,ultCombo:[-9,-9],tam:[2,2],leve:false};consultas(B,op);revela(B,f);return B};
 const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza'];
@@ -46,7 +46,7 @@ const autoGolpe=(B,l)=>{const d=decide(l,B.vivos(1),.8);return{t:'golpe',k:d.k,a
 const autoDefesa=(B,o)=>({m:melhorDefesa(o.b,o.tot,o.soBloq),insp:false});
 function respostaBoa(B,l,a,bolsa){
   if(!a||typeof a!=='object')return false;const al=B.vivos(1).includes(a.alvo);a.insp=!!a.insp&&B.insp[0]>0;a.leve=false;
-  if(a.t==='golpe'){if(!l.c.g.includes(a.k)||l.rec[a.k])return false;if(!GOLPES[a.k].d)a.insp=false;return al}
+  if(a.t==='golpe'){if(!golpesDaVez(l).includes(a.k)||l.rec[a.k])return false;if(!GOLPES[a.k].d)a.insp=false;return al}
   if(a.t==='combo')return al&&B.podeCombo(l);if(a.t==='fuga')return true;
   if(a.t==='item')return['garapa','guarana','rapadura'].includes(a.k)&&bolsa[a.k]>0&&ehLut(a.l)&&a.l.lado===0&&(a.k==='rapadura')===(a.l.c.hp<=0);
   return false}
@@ -143,7 +143,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
       if(v.v?.t==='item'&&S.itens[v.v.k]>0){S.itens[v.v.k]--;salva()}
       return X.C.manda({t:'resp',q:m.q,v:cod(v.v,B)})}
     if(m.t==='fim'){const c=X.eu.c;BAT=null;B=null;c.hp=Math.max(1,num(m.hp,0,vidaMax(c),1));
-      await premia({coop:1,tam:2,foes:[],pr:num(m.pr,0,300,0),item:typeof m.item==='string'&&Object.hasOwn(LENDARIOS,m.item)?m.item:null},{fim:['venceu','perdeu','fugiu'].includes(m.fim)?m.fim:'fugiu',pegos:[],B:{juntos:new Map(),parts:new Set([c])}},(m.caidos||[]).slice(0,2).filter(q=>Object.hasOwn(BICHOS,q.id)).map(q=>({id:q.id,lv:num(q.lv,1,40,1)})));
+      await premia({coop:1,tam:2,foes:[],pr:num(m.pr,0,5000,0),item:typeof m.item==='string'&&Object.hasOwn(LENDARIOS,m.item)?m.item:null},{fim:['venceu','perdeu','fugiu'].includes(m.fim)?m.fim:'fugiu',pegos:[],B:{juntos:new Map(),parts:new Set([c])}},(m.caidos||[]).slice(0,2).filter(q=>Object.hasOwn(BICHOS,q.id)).map(q=>({id:q.id,lv:num(q.lv,1,40,1)})));
       X.luta=false;c.hp=vidaMax(c);salva();musica('mundo');mandaEu();desenha()}}
   /* anfitrião: roda a batalha de verdade */
   async function luta(){

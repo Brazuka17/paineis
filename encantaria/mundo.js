@@ -65,7 +65,7 @@ T.HHH==.f...==..TT
 T....===========.T
 TT..f...==..f..TTT
 TTTTTTTTGGTTTTTTTT`.split('\n');
-const CERRADO=`TTTTTTTTTTTTTTTTTT
+const CERRADO=`TTTTTTTTGGTTTTTTTT
 TTT..........TTTTT
 TT.....==.....,TTT
 T,,....==....,,,TT
@@ -81,6 +81,28 @@ T.....==....==.,.T
 T,,,..==TTT.==,,,T
 T,,,..==TTT.==,,,T
 T.,,..==TTT.==.,.T
+T....========....T
+T.HHH==.VVV.==ff.T
+T.HHH==.f...==..TT
+T....===========.T
+TT..f...==..f..TTT
+TTTTTTTTGGTTTTTTTT`.split('\n');
+const ATLANTICA=`TTTTTTTTTTTTTTTTTT
+TTTT..........TTTT
+TTT,...==...,,,TTT
+TT,,...==...,,,,TT
+T,,,..~~~~..,,,,.T
+T,,...~~~~...,,..T
+T~~...==.==...~~~T
+T~~~..==.==..~~~~T
+T~~~..======.~~~~T
+TT~~...====...~~TT
+T.,,...====...,,.T
+T,,,,..====..,,,,T
+T,,,,.==..==.,,,,T
+T.,,..==TTT.==,,,T
+T~~...==TTT.==,,.T
+T~~~..==TTT.==~~~T
 T....========....T
 T.HHH==.VVV.==ff.T
 T.HHH==.f...==..TT
@@ -136,6 +158,18 @@ const GENTE_CERRADO=[
   {id:'ema1',x:13,y:4,n:'Ema Celeste',bicho:'emaceleste',lenda:36,depois:'barao',diz:'A Ema Celeste pisa sem amassar o capim. Tem um céu inteiro nas penas dela.'}
 ];
 const ZONAS_CERRADO=[{x0:1,y0:3,x1:6,y1:7,lv:[28,31],sobe:1,b:['seriemim','cupinzim','guaralume','pequinho'],raro:'mulabrasa',n:4},{x0:11,y0:2,x1:16,y1:7,lv:[28,31],sobe:1,b:['pequinho','seriemim','cupinzim','tatuira'],raro:'quatim',n:4},{x0:1,y0:9,x1:5,y1:16,lv:[27,29],sobe:1,b:['cupinzim','tamanduque','seriemim'],raro:'jaguareu',n:3},{x0:14,y0:12,x1:17,y1:16,lv:[27,29],sobe:1,b:['pequinho','cupinzim','ararajo'],raro:'garrotim',n:2}];
+const GENTE_ATLANTICA=[
+  {id:'nair',cura:1,x:4,y:19,n:'Vó Nair',cor:['#d890e0','#358f45','#c08d62'],diz:'Vó Nair: Chá de erva-cidreira, mas só um golinho: aqui não é bom dormir. Pronto, vida cheia.'},
+  {id:'chico',loja:1,x:9,y:18,n:'Chico Banana',cor:['#ffc93a','#358f45','#8a5a3c']},
+  {id:'lia',x:4,y:9,n:'Lia',cor:['#2f9aa6','#d868b8','#a8714a'],time:[['guaiamim',36],['beijim',36]],pr:430,diz:'O mangue encolheu tanto que os caranguejos fazem fila. Lute comigo, quero saber se ainda dá para confiar em alguém.',fim:'Sobrou um pedacinho de mata em cada dez. É esse pedacinho que ela guarda dormindo.'},
+  {id:'rui',x:12,y:9,n:'Rui',cor:['#c8402e','#2a1a2e','#8a5a3c'],time:[['bugim',37],['ipezim',37],['redemunho',37]],pr:480,diz:'Meu irmão deitou na rede faz três dias e não acorda. Só ouço uma cantiga lá de cima.',fim:'Se os seus golpes virarem outra coisa, não se assuste. Use o que der e espere passar.'},
+  {id:'otto',x:11,y:5,n:'Otto',cor:['#7650b5','#ffc93a','#c08d62'],time:[['beijim',39],['guaiamim',39],['bugim',39],['curupinho',39]],pr:560,diz:'Estudo mariposas há vinte anos. A que mora ali em cima tem o tamanho de uma casa. Tem certeza?',fim:'Troque quem dormir. Reserva acordada vale mais que campeão roncando.'},
+  {id:'placa5',x:7,y:18,n:'Placa',placa:1,diz:'Mata Atlântica. Mato alto: nível 34 ou mais, e cresce com o seu time. Ao norte: não cochile.'},
+  {id:'cuca',x:7,y:2,n:'Cuca',bicho:'cuca',item:'caldeirao',time:[['cuca',42]],pr:950,diz:'Cuca: Nana, menino, nana... Tão longe de casa, tão cansado. Deita aqui. Só um pouquinho.',dica:'Ela faz dormir e, com o Troca-Feitiço, embaralha seus golpes por duas rodadas. Tenha reservas de vida cheia. Vá no nível 41 ou mais.',
+    vitoria:['A cantiga para. Pela serra inteira, gente e bicho bocejam e abrem os olhos.','Cuca: Me pediram para fazer o povo dormir enquanto mediam a terra. Eu gosto de silêncio. Não gosto é de mentira.','Cuca: Vi o mapa deles. A mata toda fatiada feito bolo, com dois garfos espetados no meio.','Quinta pista! A Cuca deixa com você o Caldeirão dela. Equipe em START, aba Mochila.','No mato da direita, um pelo dourado brilha entre as folhas e faz careta para você.']},
+  {id:'mico1',x:13,y:3,n:'Mico-leão-dourado',bicho:'micodourado',lenda:43,depois:'cuca',diz:'O Mico-leão-dourado imita o seu passo, o seu susto e a sua cara. Depois ri.'}
+];
+const ZONAS_ATLANTICA=[{x0:1,y0:2,x1:5,y1:6,lv:[34,37],sobe:1,b:['bugim','beijim','curupinho','ipezim'],raro:'murucuta',n:4},{x0:12,y0:2,x1:16,y1:6,lv:[34,37],sobe:1,b:['beijim','bugim','ararajo','preguim'],raro:'jaguareu',n:4},{x0:1,y0:10,x1:5,y1:14,lv:[33,35],sobe:1,b:['guaiamim','bugim','saporim'],raro:'botinho',n:3},{x0:13,y0:10,x1:17,y1:15,lv:[33,35],sobe:1,b:['guaiamim','beijim','quatim'],raro:'brasito',n:3}];
 const ZONAS_AMAZONIA=[{x0:1,y0:6,x1:7,y1:10,lv:[14,17],sobe:1,b:['piranhim','preguim','saporim','ararajo','ipezim'],raro:'jaguareu',n:4},{x0:10,y0:6,x1:17,y1:10,lv:[13,16],sobe:1,b:['preguim','saporim','tamanduque','murucuta','piranhim'],raro:'jacarumbo',n:4},{x0:1,y0:14,x1:17,y1:16,lv:[13,14],sobe:1,b:['piranhim','preguim','saporim','capibrejo'],raro:'curupinho',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
 const MAPAS={
@@ -147,9 +181,12 @@ const MAPAS={
   pantanal:{nome:'Pantanal',l:PANTANAL,gente:GENTE_PANTANAL,zonas:ZONAS_PANTANAL,chefe:'minhocao',sul:'amazonia',norte:'cerrado',dia:'pantanal',noite:'brejo',treinador:'Treinador do Pantanal',
     grama:['#d4dc68','#a4bc40','#5c8230'],trilha:['#f4e2b8','#dcc088','#a48858'],agua:['#4a90b8','#b8e4f0','#2c5f84'],
     chegada:['Pantanal. O céu é tão grande que cabe duas vezes: uma em cima, outra na água.','Dona Zefa: Curumim, a sua fama veio de canoa. Aqui a cerca não anda: ela afunda, e leva o barranco junto.','Dona Zefa: Tem coisa grande debaixo do chão, lá no norte. Escute antes de pisar.']},
-  cerrado:{nome:'Cerrado',l:CERRADO,gente:GENTE_CERRADO,zonas:ZONAS_CERRADO,chefe:'barao',sul:'pantanal',dia:'cerrado',noite:'queimada',treinador:'Treinador do Cerrado',
+  cerrado:{nome:'Cerrado',l:CERRADO,gente:GENTE_CERRADO,zonas:ZONAS_CERRADO,chefe:'barao',sul:'pantanal',norte:'atlantica',dia:'cerrado',noite:'queimada',treinador:'Treinador do Cerrado',
     grama:['#ecd070','#c8a040','#8a6a28'],trilha:['#e8a070','#c87850','#8c4a30'],agua:['#4a98b8','#b8ecf0','#2c6480'],
-    chegada:['Cerrado. As árvores são tortas de tanto resistir, e o chão é vermelho feito brasa.','Dona Cora: Você é quem o Minhocão deixou passar? Então chegou na hora. Ouviu esse barulho? É serra.','Dona Cora: O Barão derruba de dia e queima de noite. Diz que tem papel para isso. Descubra quem deu.']}
+    chegada:['Cerrado. As árvores são tortas de tanto resistir, e o chão é vermelho feito brasa.','Dona Cora: Você é quem o Minhocão deixou passar? Então chegou na hora. Ouviu esse barulho? É serra.','Dona Cora: O Barão derruba de dia e queima de noite. Diz que tem papel para isso. Descubra quem deu.']},
+  atlantica:{nome:'Mata Atlântica',l:ATLANTICA,gente:GENTE_ATLANTICA,zonas:ZONAS_ATLANTICA,chefe:'cuca',sul:'cerrado',dia:'atlantica',noite:'covil',treinador:'Treinador da Mata Atlântica',
+    grama:['#86d880','#48a464','#1c6248'],trilha:['#dccca4','#b4a47c','#746c4c'],agua:['#3a8ab0','#b0e8f0','#205878'],
+    chegada:['Mata Atlântica. A neblina desce da serra, e o verde tem mais tons do que nomes.','Vó Nair: Fale baixo, Curumim. Metade da vila dorme e não acorda, e não é cansaço.','Vó Nair: Quando o povo dorme, a cerca anda. Alguém canta lá em cima. Vá, mas não preste atenção na letra.']}
 };
 let MP=MAPAS.clareira,GENTE=MP.gente,ZONAS=MP.zonas,LIMA=MP.grama,CLARO=MP.trilha;
 // um mapa abre quando o chefe do anterior cai

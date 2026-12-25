@@ -37,6 +37,11 @@ const GOLPES={
   abraco:{n:'Abraço da Cobra',t:'agua',d:[2,8],h:0,c:'apertado'},
   motosserra:{n:'Motosserra',t:'fera',d:[2,10],h:0,cr:19},
   queimada:{n:'Queimada',t:'fogo',d:[2,8],h:0,c:'queimando'},
+  acalanto:{n:'Acalanto',t:'assombro',d:[2,8],h:1,c:'dormindo'},
+  feitico:{n:'Troca-Feitiço',t:'assombro',s:'feitico',txt:'Embaralha os golpes do seu time'},
+  copia:{n:'Macaquice',t:'mata',d:[2,8],h:1,nota:'Imita o rival'},
+  espirro:{n:'Espirro',t:'vento',d:[1,6],h:0},
+  tropeco:{n:'Tropeço',t:'fera',d:[1,10],h:-4},
   galhada:{n:'Galhada',t:'fera',d:[2,8],h:2},
   mergulho:{n:'Mergulho',t:'terra',s:'submerso',txt:'Some no chão e não pode ser atingido até emergir'},
   erupcao:{n:'Erupção',t:'terra',d:[3,8],h:1},
@@ -68,6 +73,7 @@ const COND={
   dormindo:{n:'Dormindo',c:'#3f4f9a',txt:'perde a próxima vez'},
   queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + 1/3 do nível de vida por rodada'},
   enredado:{n:'Enredado',c:'#358f45',txt:'ataca e esquiva com desvantagem'},
+  enfeiticado:{n:'Enfeitiçado',c:'#8a2f9a',txt:'os golpes ficam trocados até o feitiço passar'},
   submerso:{n:'Submerso',c:'#6a4a2c',txt:'nenhum golpe alcança até ele emergir'},
   apertado:{n:'Apertado',c:'#1f5a5a',txt:'não pode trocar e perde 1d4 + 1/3 do nível por rodada'},
   exposto:{n:'Exposto',c:'#b8860b',txt:'quem o ataca tem vantagem'},
@@ -102,6 +108,11 @@ const BICHOS={
   ariranim:{n:'Ariranim',t:'agua',at:[3,2,4,3,2],cd:4,g:[[1,'mordida'],[1,'jato'],[5,'remanso'],[8,'pororoca']],x:'Assobia para chamar a família. A família é barulhenta.'},
   garrotim:{n:'Garrotim',t:'terra',at:[4,3,1,4,2],cd:4,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'O sino avisa que ele chegou. O tremor também.'},
   quatim:{n:'Quatim',t:'fogo',at:[3,1,5,2,3],cd:3,g:[[1,'fagulha'],[1,'mordida'],[5,'ginga'],[8,'coivara']],x:'A ponta do rabo é uma brasa. Ele usa para ler à noite.'},
+  guaiamim:{n:'Guaiamim',t:'agua',at:[3,4,2,3,2],cd:4,g:[[1,'jato'],[1,'casca'],[5,'remanso'],[8,'pororoca']],x:'Anda de lado porque de frente todo mundo já foi.'},
+  bugim:{n:'Bugim',t:'fogo',at:[4,2,3,3,2],cd:4,g:[[1,'fagulha'],[1,'mordida'],[5,'labareda'],[8,'coivara']],x:'Grita às cinco da manhã. Todos os dias. Inclusive domingo.'},
+  beijim:{n:'Beijim',t:'vento',at:[3,1,6,1,3],cd:5,g:[[1,'rajada'],[1,'rodopio'],[5,'ginga'],[8,'vendaval']],x:'Bate as asas tão rápido que chega antes do próprio zumbido.'},
+  micodourado:{n:'Mico-leão-dourado',t:'mata',at:[5,3,6,4,5],cd:12,lenda:1,g:[[1,'cipoada'],[1,'copia'],[1,'ginga'],[1,'seiva']],x:'Quase sumiu do mundo e voltou. Hoje imita quem duvidou dele.'},
+  cuca:{n:'Cuca',t:'nenhum',at:[8,7,5,8,7],cd:99,chefe:1,enfeitica:1,g:[[1,'susto'],[1,'visagem'],[1,'acalanto'],[1,'pesadelo']],x:'Bruxa-mariposa que embala quem não devia dormir. Mexe o caldeirão com a unha.'},
   seriemim:{n:'Seriemim',t:'vento',at:[3,2,5,2,2],cd:4,g:[[1,'rajada'],[1,'mordida'],[5,'rodopio'],[8,'vendaval']],x:'Canta tão alto que o eco pede para ela parar.'},
   cupinzim:{n:'Cupinzim',t:'assombro',at:[2,5,1,4,3],cd:4,g:[[1,'susto'],[1,'casca'],[5,'visagem'],[8,'pesadelo']],x:'Um cupinzeiro que acende de noite. Mil luzinhas, uma vontade só.'},
   pequinho:{n:'Pequinho',t:'mata',at:[3,4,2,3,3],cd:3,g:[[1,'cipoada'],[1,'cipo'],[5,'casca'],[8,'seiva']],x:'Cheiroso por fora, espinhoso por dentro. Não morda.'},
@@ -134,6 +145,12 @@ const COMBOS={
 const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 // Evoluções: toda linha tem 3 formas. [origem, id, nome, nível, soma nos atributos, descrição]
 const FORMAS=[
+  ['guaiamim','guaiamim2','Guaiamaço',8,[1,1,0,1,1],'A garra esquerda abre coco. A direita, discussão.'],
+  ['guaiamim2','guaiamim3','Guaiamural',16,[1,2,1,1,1],'Carrega um pedaço do mangue nas costas e cobra aluguel.'],
+  ['bugim','bugim2','Bugião',8,[1,1,1,1,1],'O ronco dele atravessa três morros.'],
+  ['bugim2','bugim3','Bugigante',16,[2,1,1,1,1],'Quando ele canta, a serra inteira acorda e pede desculpa.'],
+  ['beijim','beijim2','Beijaço',8,[1,1,1,1,1],'Bebeu de mil flores e decorou todas.'],
+  ['beijim2','beijim3','Beijarco',16,[1,1,1,2,1],'O arco-íris é o rastro dele, não o contrário.'],
   ['seriemim','seriemim2','Seriemor',8,[1,1,1,1,1],'Corre mais que a própria sombra.'],
   ['seriemim2','seriemim3','Seriemaga',16,[1,1,1,1,2],'O canto dela acorda o vento em três estados.'],
   ['cupinzim','cupinzim2','Cupinzal',8,[1,1,0,1,1],'Já tem prefeito, padaria e fila.'],
@@ -211,7 +228,8 @@ const LENDARIOS={
   maraca:{n:'Cachimbo da Paz',de:'Fullnay',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival fica em paz com o mundo, dorme e perde a próxima vez.'},
   muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'},
   berrante:{n:'Berrante da Boiada',de:'Minhocão',txt:'Seu time age primeiro na rodada e começa toda luta com 2 de Inspiração.'},
-  pequi:{n:'Semente de Pequi',de:'Barão da Serra Elétrica',txt:'Uma vez por luta, quem levaria o golpe fatal fica com 1 de vida.'}
+  pequi:{n:'Semente de Pequi',de:'Barão da Serra Elétrica',txt:'Uma vez por luta, quem levaria o golpe fatal fica com 1 de vida.'},
+  caldeirao:{n:'Caldeirão da Cuca',de:'Cuca',txt:'As condições que seu time aplica duram uma rodada a mais e são mais difíceis de resistir.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},
