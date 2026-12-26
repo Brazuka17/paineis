@@ -254,13 +254,13 @@ function bichoAnda(o,id){if(o.isObject3D){const q=o.userData;q.g=o;if(q.id!==id)
 function mundo(t,dt){
   const chm=S.m+(S.f[MP.chefe]?1:0);if(MU?.ch!==chm){if(CENARIOS[chm])MU=CENARIOS[chm];else{montaMundo();CENARIOS[chm]=MU;MU.ch=chm}MU.pronto=false}
   const M=MU,k=ANDA.t,px=S.x-ANDA.fx*(1-k),py=S.y-ANDA.fy*(1-k),pulo=k<1&&!calmo?Math.abs(Math.sin(k*Math.PI))*.05:0;
-  if(k>=1&&M.pk<1)M.pe=!M.pe;M.pk=k;M.eu.position.set(px+.5,pulo,py+.5);M.eu.quadro(ANDA.dir,k<1&&k>.2&&k<.8?(M.pe?1:3):0);if(ANDA.cafe){M.eu.quadro(0,0);M.eu.item('cafe'+ANDA.cafe);if(ANDA.cafe<3)auraItem('cafe',px+.5,py+.5,0,dt,false)}else{M.eu.item(S.eq);auraItem(S.eq,px+.5,py+.5,ANDA.dir,dt,k<1)}
+  if(k>=1&&M.pk<1)M.pe=!M.pe;M.pk=k;M.eu.position.set(px+.5,pulo,py+.5);M.eu.quadro(ANDA.dir,k<1&&k>.2&&k<.8?(M.pe?1:3):0);if(ANDA.cafe){M.eu.quadro(0,0);M.eu.item('cafe'+ANDA.cafe);if(ANDA.cafe<3)auraItem('cafe',px+.5,py+.5,0,dt,false)}else{M.eu.item(visual());auraItem(visual(),px+.5,py+.5,ANDA.dir,dt,k<1)}
   // parceiro da dupla online, quando está no mesmo mapa
   const P=typeof SALA!=='undefined'&&SALA?.anda&&SALA.P,ve=P&&P.a&&P.m===S.m&&Date.now()-P.t<20000&&SALA.par;if(ve){let q=M.par;const nm=SALA.par.nome;
     if(!q||q.nm!==nm){if(q)M.c.remove(q.g,q.b);q=M.par={nm,g:heroi3d(),b:new T3.Group(),x:P.x,y:P.y};q.g.children[0].material.color.set('#b4dcff');
       const et=new T3.Mesh(new T3.PlaneGeometry(1.5,.336),new T3.MeshBasicMaterial({map:texDe(tela(152,34,g=>{g.fillStyle='#1b1026';g.fillRect(0,0,152,34);g.fillStyle='#0f8f7c';g.fillRect(3,3,146,28);g.fillStyle='#fff';g.font='22px Jogo,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(nm,76,18,138)}))}));et.position.y=1.85;et.rotation.x=-.3;q.g.add(et);M.c.add(q.g,q.b)}
     const ax=P.x-q.x,ay=P.y-q.y,l=Math.hypot(ax,ay),v=dt/190;if(l>6){q.x=P.x;q.y=P.y}else if(l>.01){const e=Math.min(1,v*Math.max(1,l)/l);q.x+=ax*e;q.y+=ay*e}
-    q.g.position.set(q.x+.5,0,q.y+.5);q.g.quadro(P.d,l>.05?((t/160|0)&1?1:3):0);if(P.cf){q.g.quadro(0,0);q.g.item('cafe'+P.cf);auraItem('cafe',q.x+.5,q.y+.5,0,dt,false)}else{q.g.item(SALA.par.len);auraItem(SALA.par.len,q.x+.5,q.y+.5,P.d,dt,l>.05)}bichoAnda(q.b,SALA.par.c.id);if(!q.o)q.o=q.b;const[dx,dy]=DIRS[P.d];q.sx=(q.sx??q.x)+((q.x-dx*.95)-(q.sx??q.x))*.15;q.sy=(q.sy??q.y)+((q.y-dy*.95)-(q.sy??q.y))*.15;q.b.position.set(q.sx+.5,0,q.sy+.5)}
+    q.g.position.set(q.x+.5,0,q.y+.5);q.g.quadro(P.d,l>.05?((t/160|0)&1?1:3):0);if(P.cf){q.g.quadro(0,0);q.g.item('cafe'+P.cf);auraItem('cafe',q.x+.5,q.y+.5,0,dt,false)}else{q.g.item(SALA.par.ce?[]:SALA.par.len);auraItem(SALA.par.ce?[]:SALA.par.len,q.x+.5,q.y+.5,P.d,dt,l>.05)}bichoAnda(q.b,SALA.par.c.id);if(!q.o)q.o=q.b;const[dx,dy]=DIRS[P.d];q.sx=(q.sx??q.x)+((q.x-dx*.95)-(q.sx??q.x))*.15;q.sy=(q.sy??q.y)+((q.y-dy*.95)-(q.sy??q.y))*.15;q.b.position.set(q.sx+.5,0,q.sy+.5)}
   if(M.par){M.par.g.visible=M.par.b.visible=!!ve}
   if(M.pm&&!calmo&&Math.random()<dt/90)pts.push({x:px-6,y:.3+Math.random()*2.4,z:py-5+Math.random()*9,vx:.09+Math.random()*.06,vy:(Math.random()-.5)*.006,vz:0,g:0,s:.05,c:sorteia(['#ffffff','#f4ffd0','#e8f0a0']),v:0,m:90});
   // o primeiro do time segue você

@@ -14,6 +14,7 @@ t python3 mapas.py
 t python3 historia.py
 t python3 mundo.py
 t python3 fusao.py
+t python3 leitura.py
 t python3 graficos.py
 t python3 conexao.py
 t python3 dupla.py

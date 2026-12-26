@@ -66,7 +66,7 @@ MODOS.acoes=async g=>{const ch=['clareira','amazonia','pantanal','cerrado','atla
 // história em quadros: desenho em cima, texto embaixo, um toque passa
 async function quadros(lista){const d=document.createElement('div');d.id='historia3';d.innerHTML='<canvas></canvas><p></p>';$('#app').append(d);const c=d.querySelector('canvas'),t=d.querySelector('p');
   try{for(const q of lista){t.innerHTML=q.t+'<small>Toque para continuar</small>';const r=c.getBoundingClientRect(),e=Math.min(1.6,devicePixelRatio||1);c.width=Math.round(r.width*e)||400;c.height=Math.round(r.height*e)||500;let fim=false,t0=performance.now(),arte={};if(q.carrega)arte=await q.carrega();if(q.som)som(q.som);
-      await new Promise(ok=>{const passo=()=>{if(fim)return;const m=performance.now()-t0;q.d(c,Math.min(1,m/(q.ms||3200)),{t0:m,...arte});requestAnimationFrame(passo)};d.onclick=()=>{if(performance.now()-t0<350)return;fim=true;som('toque');ok()};passo()})}}finally{d.remove()}}
+      await new Promise(ok=>{const passo=()=>{if(fim)return;const m=performance.now()-t0;q.d(c,Math.min(1,m/(q.ms||3200)),{t0:m,...arte});requestAnimationFrame(passo)};const min=LIDOS.tem(q.t)?350:Math.max(350,tempoLer(q.t.replace(/<[^>]+>/g,'')));d.classList.toggle('lendo',min>350);setTimeout(()=>d.classList.remove('lendo'),min);d.onclick=()=>{if(performance.now()-t0<min)return;fim=true;LIDOS.poe(q.t);som('toque');ok()};passo()})}}finally{d.remove()}}
 const VERDE={antes:[.85,.8,.75,.8,.8,.75]};
 const mapaVerde=(t,de,para,s2='flauta')=>({t,som:s2,ms:3600,d:(c,k,o)=>CENAS.mapa(c,k,{...o,de:Array(6).fill(de),para:Array(6).fill(para)})});
 // desenho livre com o mesmo pincel das cenas
@@ -83,19 +83,19 @@ MODOS.final=async g=>{
   await fala('Os papéis se fecham. Oito braços, uma espada, dois olhos que não olham para o mesmo lado.','Acordão: NÓS... CONCORDAMOS... EM TUDO!');
   if(await lutar({foes:[ch],tam:2,nome:null,esperto:1,bioma:'plenario',ate:.5,forca:1.6,eco:0,seq:1,g:null,item:null})!=='venceu')return fala('O Acordão espalha papel para todo lado. Respire, treine e volte. Ele não sai do palácio.');
   const[a,b]=S.time.filter(c=>c.hp>0).concat(S.time.filter(c=>c.hp<=0));const A=BICHOS[a.id].n,B_=BICHOS[b.id].n,F=nomeFusao(A,B_);
-  const arte=async()=>{const[x,y,z,h,...am]=await Promise.all([retratoDe(a.id),retratoDe(b.id),retratoDe('acordao'),imagem(retrato(S.eq)),...['mapingor','boiuna','minhocao','barao','cuca','teiniagua','lampiao','mariabonita'].map(retratoDe)]);return{x,y,z,h,am}};
+  const arte=async()=>{const[x,y,z,h,...am]=await Promise.all([retratoDe(a.id),retratoDe(b.id),retratoDe('acordao'),imagem(retrato(visual())),...['mapingor','boiuna','minhocao','barao','cuca','teiniagua','lampiao','mariabonita'].map(retratoDe)]);return{x,y,z,h,am}};
   await quadros([
     cenaLivre('O Acordão cresce até a sombra dele cobrir a cidade. Um golpe só, e os seus dois companheiros caem de joelhos.',(D,k,o)=>{ceuD(D,'#1a0c2e','#5a1a4a','#c8483a');const s=.5+.5*Math.min(1,k*1.6);figura(D,o.z,0,470,430*s);D.clar(Math.max(0,.9-Math.abs(k-.62)*9));figura(D,o.x,-D.hw*.42,480,110,{r:k>.62?-.5:0});figura(D,o.y,D.hw*.42,480,110,{r:k>.62?.5:0})},{carrega:arte,som:'chefao'}),
     cenaLivre(`Então vem um som de longe. É o tambor da aldeia. Depois o berrante, a sanfona, a cantiga. Todo mundo que você ajudou está na porta do palácio.`,(D,k,o)=>{ceuD(D,'#2a1a5a','#c0507a','#ffb05a');o.am.forEach((m,i)=>{const q=Math.max(0,Math.min(1,k*3-i*.22));const f=i<4?0:1,x=((i%4)+.5+(f?0:.0))/4*2-1;figura(D,m,x*D.hw*.98,(f?418:326)+(1-q)*160,Math.min(f?142:128,D.hw*.76*(m?m.height/m.width:1)))});figura(D,o.h,0,490,150);for(let i=0;i<14;i++)D.estrela(Math.sin(i*7)*D.hw,460-((k*300+i*37)%460),7,'#ffe27a')},{carrega:arte,som:'flauta'}),
     cenaLivre(`${A} olha para ${B_}. ${B_} olha para ${A}. Eles já lutaram lado a lado tantas vezes que nem precisam combinar.`,(D,k,o)=>{ceuD(D,'#0c0a2a','#2a2a6a','#6a4ab0');D.luz(0,320,120+240*k,'#fff2b0',.9);const d=D.hw*.62*(1-k*.55);figura(D,o.x,-d,440,190);figura(D,o.y,d,440,190,{sx:-1});for(let i=0;i<18;i++){const z=i/18*6.28+k*5,r=30+170*((k*2+i/18)%1);D.estrela(Math.cos(z)*r,320+Math.sin(z)*r*.7,8,'#ffe27a')}},{carrega:arte,som:'carga'})]);
   await fala(`Você entende o que eles querem fazer. A FUSÃO despertou!`);
   a.hp=vidaMax(a);b.hp=vidaMax(b);const i0=S.time.indexOf(a);S.time.splice(i0,1);S.time.splice(S.time.indexOf(b),1);S.time.unshift(a,b);
-  const c3=Object.assign(reforca(novo('acordao',n),.72),{g:[...ACORDAO.golpes]});
-  if(await lutar({foes:[c3],tam:2,nome:null,esperto:1,bioma:'cidade',fundido:1,forca:2,eco:1,seq:1,tema:'fusao'})!=='venceu')return fala(`${F} se desfaz em luz. Mas agora você sabe que dá. Tente de novo.`);
+  const c3=Object.assign(reforca(novo('acordao',n),.82),{g:[...ACORDAO.golpes]});
+  if(await lutar({foes:[c3],tam:2,nome:null,esperto:1,bioma:'cidade',fundido:1,forca:2.2,eco:1,seq:1,tema:'fusao'})!=='venceu')return fala(`${F} se desfaz em luz. Mas agora você sabe que dá. Tente de novo.`);
   const de_novo=!!S.bv.acordao;S.f.acordao=1;delete S.bv.acordao;for(const c of S.time)c.hp=vidaMax(c);salva();await encerra(F,arte);if(de_novo)await voltouPerdeu(g)};
 // créditos e o gancho do segundo jogo
 async function encerra(F,arte,rever){musica('titulo');
-  const pegos=Object.keys(S.tem).filter(k=>BICHOS[k]&&!BICHOS[k].chefe),bs=await Promise.all(S.time.map(c=>retratoDe(c.id))),nv=await Promise.all([imagem(retrato(S.eq))]);
+  const pegos=Object.keys(S.tem).filter(k=>BICHOS[k]&&!BICHOS[k].chefe),bs=await Promise.all(S.time.map(c=>retratoDe(c.id))),nv=await Promise.all([imagem(retrato(visual()))]);
   const vil=async()=>({z:await retratoDe('calamar'),y:await retratoDe('espadarte'),h:nv[0]});
   await quadros([
     cenaLivre(`O último papel rasga. O Acordão se desfaz em duas feras pequenas e assustadas, que saem correndo para o mar.`,(D,k,o)=>{ceuD(D,'#ffb05a','#ffe0a0','#fff6d8');D.g.fillStyle='#3a78c8';D.g.fillRect(-D.hw,400,D.hw*2,120);figura(D,o.z,mis2(-40,D.hw+80,k),430-Math.abs(Math.sin(k*30))*22,90);figura(D,o.y,mis2(-110,D.hw+10,k),440-Math.abs(Math.sin(k*30+1))*22,80);for(let i=0;i<26;i++){const y=((i*53+k*420)%560)-30;D.com(Math.sin(i*5.1)*D.hw,y,()=>D.poli([[-12,-9],[11,-12],[13,8],[-10,12]],'#fff8e4',3),{r:i+k*6})}},{carrega:vil,som:'vitoria2'}),
@@ -188,6 +188,8 @@ async function portaMundo(){ocupado=true;rota=[];seg=null;try{
   if(!S.dicas.mundo){S.dicas.mundo=1;salva();await fala('Atrás do palácio tem um píer. No píer, uma jangada. Na jangada, um bilhete: "É só sentar. Ela sabe o caminho."','A Harpia olha a jangada, olha você, e resolve ir voando.')}
   // na primeira vez, o imposto; depois, a propina de cada travessia
   if(!await(S.ir?propinas('ida'):impostoRenda()))return;
+  if(!S.cert)await entregaCert();
+  if(!S.dicas.quizbrasilia){await quiz('brasilia');fecha()}
   for(;;){const v=await pergunta(cabec('Curumim x o Mundo','<button data-v="x">Voltar</button>')+`<div class="corpo"><p><b>Sete países brigando, um planeta, zero explicações.</b> Cada chefe jura que foi o outro que começou.</p><div class="fases">${FASES2.map(([n],i)=>`<div><u>${i+1}</u><b>${n}</b><i>em construção</i></div>`).join('')}<div class="fim"><u>?</u><b>O centro do mundo</b><i>leve lanche</i></div></div><p>Monstros, itens lendários, dinheiro e Fusão: vai tudo junto com você. O imposto já está pago. Falta só o cafezinho dos secretários, a cada travessia.</p><div class="esc"><button class="bt" data-v="mapa">Ver o mapa do desafio</button><button class="bt s" data-v="fim">Rever o final</button></div></div>`);
     if(v==='x'){fecha();break}fecha();
     if(v==='mapa')await quadros([cenaLivre('Sete paradas. A jangada já está com o colete salva-vidas.',mapaMundo,{som:'perigo',ms:11000}),cenaLivre('E a última, bem embaixo de todas.',centroMundo,{som:'cena_terra',ms:5200})]);

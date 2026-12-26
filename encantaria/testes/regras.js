@@ -37,6 +37,11 @@ const T=n=>Array.from({length:n},()=>{const lv=2+Math.random()*58|0,c=novo(forma
   const r=await batalha({time,foes:[c],tam:2,eco:i%3,fundido:i%2,fusao:i%2,mochila:{},dif:DIFICULDADES.normal,ui:u,forca:1.6});if(!['venceu','perdeu'].includes(r.fim))bad('acordão '+r.fim)}
   for(const k of[...ACORDAO.golpes,...ACORDAO.grandes,...Object.values(ALIADOS).map(a=>a.g)])if(!us.has(k))bad('golpe do Acordão nunca usado '+k);for(const k of['cambio','inflacao','juros','dominado'])if(!co.has(k))bad('prejuízo nunca pegou '+k);
   if(GOLPES.narrdir.d.join()!==GOLPES.narresq.d.join()||GOLPES.narrdir.c!==GOLPES.narresq.c||GOLPES.narrdir.h!==GOLPES.narresq.h)bad('as duas narrativas precisam ser iguais');if(!na)bad('nenhum aliado entrou')}
+ // fusão: dois Despertares seguidos, primeiro o da cabeça e depois o do corpo, cada um com o seu elemento
+ {let n=0;for(let i=0;i<300;i++){let seq=[],el=[];const t=[novo('boitara3',62),novo('capibrejo3',62)].map(c=>Object.assign(c,{pd:2}));
+  const u=Object.assign(Object.create(ui),{golpesFusao:async()=>null,reserva:async()=>0,despertar:async(B,a,vs,id,o)=>{if(a.fus){seq.push(id+o)}else if(o)bad('ordem em quem não é fusão')},rola:async(B,o)=>{if(o.desp&&o.l.lado&&o.parte<1)el.push(o.t)},escolhe:async(B,l)=>{if(B.podeFundir(l))return{t:'fusao',p:B.parFusao(l)[0]};if(B.podeDesp(l))return{t:'despertar'};const d=decide(l,B.vivos(1),1);return{t:'golpe',k:d.k,alvo:d.alvo}}});
+  const f=[novo('mapingor',62)];await batalha({time:t,foes:f,tam:1,fusao:1,mochila:{},dif:DIFICULDADES.normal,ui:u});if(seq.length>1){n++;const c=seq[0].startsWith('boitara3')?['boitara31','capibrejo32']:['capibrejo31','boitara32'];if(seq.slice(0,2).join()!==c.join())bad('ordem do Despertar da fusão '+seq);if(new Set(el.slice(0,2)).size!==2)bad('elemento do Despertar da fusão '+el)}}
+  if(n<200)bad('fusão quase não despertou em dobro '+n)}
  // todo golpe sabido cabe no código de salvar
  for(const id in BICHOS)for(const k of sabe(novo(id,60)))if(!GOLPES[k])bad('golpe sem dados '+k);
  console.log(JSON.stringify(fim),'maior luta',mx,'rodadas; problemas:',JSON.stringify(E));console.log('RESULTADO:',Object.keys(E).length?'problemas':'tudo certo');process.exitCode=Object.keys(E).length?1:0})()`,{console,Math,Proxy,process});

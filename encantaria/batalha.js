@@ -29,6 +29,7 @@ const MAX_INSP=3;
 const lutador=(c,lado)=>({c,lado,cond:{},rec:{},cg:0});
 // Despertar: precisa de pedra. dados grandes, sempre acerta e o elemento só ajuda
 const temDesp=c=>(c.pd||0)>0&&(ehFinal(c.id)||!!BICHOS[c.id].desp);
+const DESP_FUSAO=.65; // cada metade da fusão bate com 65%: juntas, 130% de um Despertar comum
 const dadosDesp=l=>[6,8+2*(l.c.da||0)];
 const bAtq=(l,g)=>at(l.c)[0]+prof(l.c.lv)+(g?.h||0);
 const bEsq=l=>at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
@@ -165,12 +166,17 @@ async function batalha(op){
     if(g.suga)await cura(a,Math.ceil(dn/2));
     await furia(b);await cachimbo(a,b);await aflige(a,b,g.c)}
   // Despertar: em quem estiver em campo. Sozinho contra um só, dobra. Nunca derruba os seus de uma vez
-  async function desperta(a){
-    const todos=B.vivos(1-a.lado),vs=todos.filter(v=>!v.cond.submerso),so=todos.length===1,t=tipo(a)==='nenhum'?BICHOS[a.c.id].desp:tipo(a),g={n:BICHOS[a.c.id].n,t,v:4},q=QUALI[a.c.pd]||QUALI[1],dm=dmDe(a);
-    a.cg=0;await ui.despertar?.(B,a,vs);
+  // Fusão: são dois Despertares em seguida, o da cabeça e depois o do corpo, cada um com a cena e o elemento do seu monstro
+  async function desperta(a){a.cg=0;const dupla=a.fus?a.fus.map(l=>l.c.id):null;
+    for(const[i,id]of(dupla||[a.c.id]).entries()){if(a.c.hp<=0)return;const todos=B.vivos(1-a.lado),vs=todos.filter(v=>!v.cond.submerso);
+      if(!vs.length){if(i)await ui.diz?.(`${BICHOS[id].n} despertou, mas não sobrou ninguém para ver!`,B);return}
+      await umDespertar(a,id,vs,todos.length===1,dupla?DESP_FUSAO:1,dupla?i+1:0)}}
+  async function umDespertar(a,id,vs,so,parte,ord){
+    const t=BICHOS[id].desp||BICHOS[id].t,g={n:BICHOS[id].n,t,v:4},q=QUALI[a.c.pd]||QUALI[1],dm=dmDe(a);
+    await ui.despertar?.(B,a,vs,id,ord);
     const[n,f]=dadosDesp(a),ds=rolaL(n,f),fx=danoFixo(a);let tot=0;
-    for(const v of vs){const x=Math.max(1,efic(t,tipo(v))),du=duroDe(v);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*x*q.x*(so?2:1)*dm*du));if(a.lado)dn=Math.min(dn,Math.ceil(vidaMax(v.c)*.7));
-      await ui.rola(B,{papel:'dano',desp:1,verd:1,t,l:v,ds,fx,faces:`${n}d${f}`,x,passou:1,duro:du,so,q:q.x,dm,tot:dn});await ui.limpa(B);tot+=Math.min(dn,v.c.hp);
+    for(const v of vs){const x=Math.max(1,efic(t,tipo(v))),du=duroDe(v);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*x*q.x*(so?2:1)*dm*du*parte));if(a.lado)dn=Math.min(dn,Math.ceil(vidaMax(v.c)*.7));
+      await ui.rola(B,{papel:'dano',desp:1,verd:1,t,l:v,ds,fx,faces:`${n}d${f}`,x,passou:1,duro:du,so,q:q.x,dm,parte,tot:dn});await ui.limpa(B);tot+=Math.min(dn,v.c.hp);
       await fere(v,dn,{x,g,verd:4,desp:1,txt:`${n}d${f}+${fx}${so?', em dobro':''}`});await devolve(a,v,dn);await furia(v);await aflige(a,v,EF_DESP[t])}
     if(t==='mata'&&a.c.hp>0)await cura(a,Math.ceil(tot*.25))}
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
@@ -261,6 +267,8 @@ async function batalha(op){
   if(B.campo[0].some(l=>temItem(l,'berrante')))B.insp[0]=Math.max(2,B.insp[0]);
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
   ordena();await ui.inic(B);
+  // Medalha do Aventureiro: 1d2 no começo da luta. 2 tira metade da vida de todos os rivais; 1 tira 10%
+  if(op.medalha&&!op.coop&&!op.aula&&await ui.medalha?.(B)){const v=rola(2);await ui.medalhaRola?.(B,v);for(const l of B.times[1]){const n=Math.min(l.c.hp-1,Math.ceil(vidaMax(l.c)*(1-(op.ate||0))*(v===2?.5:.1)));if(n<=0)continue;if(B.campo[1].includes(l)){await fere(l,n,{x:1,msg:'A Medalha tira # de vida de @.'});await furia(l)}else l.c.hp-=n}}
   const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);if(f.cond.dormindo){f.plano=null;continue}
     // Acordão: com menos de 80% da vida, alterna um ataque dele e um de aliado. Nos dele, reveza golpe enorme e golpe comum
     if(BICHOS[f.c.id].economia){const e=B.eco||={ali:0,seu:0,vez:0};if(f.c.hp<vidaMax(f.c)*.8&&e.vez){e.vez=0;f.plano={k:ALIADOS[ACORDAO.aliados[((op.eco||0)+e.ali++)%3]].g,alvo:al[0]};continue}

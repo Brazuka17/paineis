@@ -352,14 +352,17 @@ const RETRATO={};
 function retratoDe(id){return RETRATO[id]||(RETRATO[id]=new Promise(ok=>{const i=new Image();i.onload=()=>{const n=360,c=document.createElement('canvas');c.width=c.height=n;const q=c.getContext('2d');q.imageSmoothingEnabled=!/png/.test(i.src.slice(0,16));q.drawImage(i,0,0,n,n);
   // tira a sobra em volta, para o pé encostar no chão
   const d=q.getImageData(0,0,n,n).data;let a=n,b=0,l=n,r=0;for(let y=0;y<n;y+=2)for(let x=0;x<n;x+=2)if(d[(y*n+x)*4+3]>40){a=Math.min(a,y);b=Math.max(b,y);l=Math.min(l,x);r=Math.max(r,x)}if(b<=a||r<=l)return ok(c);const s=document.createElement('canvas');s.width=r-l+4;s.height=b-a+4;s.getContext('2d').drawImage(c,l-2,a-2,s.width,s.height,0,0,s.width,s.height);ok(s)};i.onerror=()=>{const c=document.createElement('canvas');c.width=c.height=8;ok(c)};i.src=sprite(id).url}))}
+// quem ainda não chegou na última forma usa a cena da linha dele
+const cenaId=id=>DESPERTAR[id]?id:(BICHOS[id].linha||[]).at(-1),despDe=id=>DESPERTAR[cenaId(id)]||{n:'Despertar',f:''};
 // passa a cena inteira: quem desperta, quem apanha. Um toque pula
-async function cenaDespertar(id,alvos,{lado=0,pd=1,rapido=false}={}){
-  const c=$('#cena'),D=DESPERTAR[id]||{n:'Despertar',f:''},o={id,n:D.n,f:D.f,t:BICHOS[id].desp||BICHOS[id].t,lado,pd,pedra:1,m:await retratoDe(id),e:await Promise.all(alvos.map(retratoDe)),t0:0},r=palco.getBoundingClientRect(),q=Math.min(1.6,devicePixelRatio||1);
+async function cenaDespertar(id,alvos,{lado=0,pd=1,rapido=false,ord=0}={}){
+  const c=$('#cena'),D=despDe(id),o={id:cenaId(id),n:D.n,f:D.f,t:BICHOS[id].desp||BICHOS[id].t,lado,pd,pedra:1,m:await retratoDe(id),e:await Promise.all(alvos.map(retratoDe)),t0:0},r=palco.getBoundingClientRect(),q=Math.min(1.6,devicePixelRatio||1);
   if(o.t==='nenhum')o.t='assombro';
   c.width=Math.max(60,Math.round(r.width*q));c.height=Math.max(60,Math.round(r.height*q));c.hidden=false;let pulou=false;const pula=()=>{pulou=true};c.onclick=pula;const t0=performance.now();
   const parte=(p,ms)=>new Promise(ok=>{let v=-1;anima(calmo?ms*.5:ms,k=>{if(v>=1)return;if(pulou)k=1;v=k;o.t0=performance.now()-t0;CENAS.quadro(c,p,calmo?Math.min(.8,k):k,o);if(k>=1)ok()})});
+  const et=ord?document.createElement('div'):null;if(et){et.className='etd';et.innerHTML=`<b>${ord}º DESPERTAR</b>${ord===1?'a cabeça':'o corpo'} da fusão`;palco.append(et)}
   try{abaixa((rapido?1.1:2.1)+3.2,.1);som('desperta');voz(id,{d:rapido?.4:1.1,v:1.3});navigator.vibrate?.([60,40,120]);await parte('abre',rapido?1100:2100);if(!pulou){som('cena_'+o.t);await parte('golpe',3400)}som('estouro');navigator.vibrate?.(200)}
-  finally{c.onclick=null;c.hidden=true;c.width=c.height=1}
+  finally{et?.remove();c.onclick=null;c.hidden=true;c.width=c.height=1}
   if(!calmo)$('#clarao').animate([{opacity:.9},{opacity:0}],{duration:420})}
 
 async function cenaFusao(a,b,n){const c=$('#cena'),[A,Z]=await Promise.all([retratoDe(a),retratoDe(b)]);if(window.prontaFusao)await prontaFusao(n);else ART[n]=ART[a];const N=await retratoDe(n),r=palco.getBoundingClientRect(),q=Math.min(1.6,devicePixelRatio||1);c.width=Math.max(60,Math.round(r.width*q));c.height=Math.max(60,Math.round(r.height*q));c.hidden=false;let pulou=false;c.onclick=()=>{pulou=true};const t0=performance.now();

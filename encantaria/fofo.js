@@ -754,6 +754,12 @@ berrinho:c=>gente({costas:c,manga:1,sob:9,bravo:1,cabelo:[[B([106,190],[102,140]
   corpo:[[P([174,254],[200,300],[226,254]),'camisa',{n:1}],[P([192,262],[208,262],[212,300],[200,314],[188,300]),'laco']],
   frente:[[B([164,218],[200,210],[236,218],[230,246],[200,254],[170,246]),'boca',{n:1}],[P([174,219],[226,219],[222,227],[178,227]),'branco',{n:1}],[P([56,284],[112,262],[118,300],[108,330]),'laco'],[E(56,300,9,18),'caixaL'],[T([[112,298],[134,302]],[9,8]),'caixaL'],[P([240,276],[316,270],[320,350],[244,356]),'camisa'],[P([262,266],[296,264],[297,280],[263,282]),'caixaL'],...[296,312,328].map(y=>[L([252,y],[308,y-4]),'traco',{t:4}])]})
 });
+// o político que é dos dois lados ao mesmo tempo
+GENTE_F.vaivem=c=>gente({costas:c,manga:1,sob:7,cabelo:[franja([102,192],[102,138],[146,100],[200,92],[254,100],[298,138],[298,192],[278,150],[236,120],[200,110],[164,120],[122,150]),[L([200,94],[200,122]),'traco',{t:4}]],
+  corpo:[[B([200,246],[246,252],[256,300],[250,338],[200,342]),'lado2'],[P([174,254],[200,300],[226,254]),'camisa',{n:1}],[P([192,262],[200,262],[200,314],[188,300]),'lado2',{n:1}],[P([208,262],[200,262],[200,314],[212,300]),'roupa',{n:1}]],
+  boca:[[B([170,228],[200,222],[232,228],[222,248],[200,254],[178,248]),'boca',{n:1}],[P([176,229],[226,229],[221,238],[181,238]),'branco',{n:1}]],
+  frente:[[P([232,262],[330,250],[342,322],[244,336]),'papelC'],[L([250,280],[318,272]),'traco',{t:4}],[L([252,296],[320,288]),'traco',{t:4}],[E(266,316,13),'selo'],[P([286,314],[300,304],[300,309],[324,306],[324,314],[300,317],[300,322]),'lado2',{n:1}],[E(130,300,18,22),'pele'],[L([124,284],[116,256]),'pele',{t:13}],[L([138,284],[146,258]),'pele',{t:13}]]});
+PG.vaivem=pg('#dca27c','#3a6fc4',{cabelo:'#6a4a34',sobr:'#6a4a34',lado2:'#d8453a',camisa:'#fff6ec',papelC:'#fff2c8',selo:'#ffc82e',calca:'#3a3450',sapato:'#1d1626'});
 Object.assign(PG,{soluco:pg('#e0a884','#5a7ab0',{cabelo:'#d86a2a',sobr:'#a84a1c',camisa:'#fff6ec',laco:'#8a4ad0',agua:'#6cc4ff',caixaL:'#ff9ac0',breu:'#2a1c3a',calca:'#e0a884',sapato:'#2c2c42'}),berrinho:pg('#c98a62','#6a2a4a',{cabelo:'#2fa08a',sobr:'#1c6a5c',camisa:'#fff6ec',laco:'#ff8a3a',caixaL:'#8a5a34',calca:'#4a1c34',sapato:'#221a2c'})});
 Object.assign(PG,{doleiro:pg('#c98f62','#f6f1e4',{cabelo:'#2a1c22',sobr:'#2a1c22',pana:'#f8f0d8',fitaP:'#1fa05a',camisa:'#2a3a34',lapela:'#e0d8c4',lente:'#143a2c',ouroL:'#ffcf3a',ouro:'#ffd23a',cifra:'#145a34',grana:'#bfe8b8',grana2:'#5ab56a',mala:'#6a3f28',calca:'#e6dfcc',sapato:'#6a3f28'}),
 toga:pg('#2a1c3a','#3a2a5a',{cabelo:'#2a1c3a',sobr:'#2a1c3a',capuz:'#4a3478',breu:'#150c26',olhar:'#ffd23a',renda:'#f4f0fa',madeira:'#a8693c',ouro:'#ffd23a',ouroL:'#ffcf3a',calca:'#3a2a5a',sapato:'#1d1626'}),
@@ -829,6 +835,8 @@ const DES={};{const p=(id,f,k,pal)=>DES[id]={f,k,pal};for(const[id,b]of[['brasit
   for(const b in FAM)BICHOS[b].linha.forEach((id,i)=>{if(!DES[id])p(id,()=>FAM[b](i+1,0),()=>FAM[b](i+1,1),FAMP[b][i])});for(const b in UNI)p(b,()=>UNI[b](0),BICHOS[b].chefe?null:()=>UNI[b](1),UNIP[b]);p('fullnayz',()=>FOFO.fullnay(),()=>COSTAS.fullnay(),PAL.fullnayz)}
 // retrato de um aliado, no visual em uso
 const ALI={};window.ALIADO_=id=>ALI[id]||(ALI[id]=(async()=>{const s=svgF(GENTE_F[id](0),PG[id],ligado?1:0);if(ligado)return uri(s);const p=desfaz(pixela(await telaSvg(s,620))).px,c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),d=g.createImageData(96,96);p.forEach((q,i)=>{if(q){d.data.set(q,i*4);d.data[i*4+3]=255}});g.putImageData(d,0,0);return c.toDataURL()})());
+// retrato de qualquer pessoa do mapa, para as conversas
+let GERA=null;window.RETRATO_=g=>{if(GENTE_F[g.id])return ALIADO_(g.id);if(!GERA){GERA={};let i=0;for(const q of[...Object.values(MAPAS).flatMap(m=>m.gente),DALVA]){if(q.bicho&&!q.gente||q.placa||GENTE_F[q.id])continue;GERA[q.id]=generica(q,i++)}}const r=GERA[g.id];if(!r)return Promise.resolve('');GENTE_F[g.id]=()=>r[0];PG[g.id]=r[1];return ALIADO_(g.id)};
 window.DESF=DES;window.SVGF_=svgF;window.CAB_=CABF;window.TELAFUS_=telaFus;window.PARTESF_=partesFus;
 // criatura sob demanda: desenha só o que aparece na tela, uma por vez, e avisa quando fica pronta
 const LISO={},VAGO=(()=>{const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute([-.8,0,0,.8,0,0,0,1.75,0],3));g.setAttribute('normal',new T3.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new T3.Float32BufferAttribute([0,0,0,0,0,0],2));g.computeBoundingBox();return g})(),NADA=(()=>{const c=document.createElement('canvas');c.width=c.height=4;return texL(c)})();
@@ -856,7 +864,7 @@ const montaItens=e=>{const ch=chaveItens(e);return MONTA[ch]||=(async()=>{const 
   HER[ch]={f:await boneca(frente(0),PAL.heroi,64),k:await boneca(costas,PAL.heroi,64),a:(await telaSvg(svgF(frente(1),PAL.heroi,1),220)).toDataURL('image/webp',.92)};return HER[ch]})().catch(e=>{console.error(e);delete MONTA[ch]})};
 if(ligado)window.prontoItens=montaItens;
 async function prepara(){
-  await montaItens('');await montaItens(S?.eq||null);
+  await montaItens('');await montaItens(S&&!S.cert?S.eq:null);
   const cafe=CAFE_F().filter(q=>q[1]!=='fumo');for(const[n,dy]of[[1,44],[2,0],[3,-14]]){const base=FOFO.heroi().length-1,corpo=cafe.slice(0,base),mug=cafe.slice(base);HER['cafe'+n]={f:await boneca([...(n===3?corpo.filter(q=>!q[2]?.olho).concat(...[152,248].map(x=>[L([x-22,184],[x,194],[x+22,184]),'traco',{t:6}]).map(q=>[q])):corpo),...TF(mug,1,0,dy)],PAL.heroi,64)};HER['cafe'+n].k=HER['cafe'+n].f}
   let i=0;for(const g of[...Object.values(MAPAS).flatMap(m=>m.gente),DALVA]){if(g.bicho&&!g.gente||g.placa)continue;const[pe,pal]=GENTE_F[g.id]?[GENTE_F[g.id](0),PG[g.id]]:generica(g,i++);GEN[g.cor]=await boneca(pe,pal,56)}}
 // ---------- mundo no mesmo traço ----------

@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=34,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=35,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -122,10 +122,10 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
   const passeia=()=>{X.anda=true;X.escolhendo=false;fecha();ocupado=false;explora();etiqueta()};
   // onde estou: vai solto, sem confirmação, porque o próximo passo corrige o anterior
   let ultPos='',tPos=0;X.gps=setInterval(()=>{if(X.fim)return clearInterval(X.gps);etiqueta();if(!con||!X.C?.vivo)return;const p={a:!!X.anda,m:S.m,x:S.x,y:S.y,d:ANDA.dir,oc:X.anda&&(ocupado||modo!=='mundo'),cf:ANDA.cafe||0},k=JSON.stringify(p);if(k===ultPos&&Date.now()-tPos<3000)return;ultPos=k;tPos=Date.now();R.manda({k:'pos',id:con.id,p})},280);
-  const mandaEu=()=>X.C?.manda({t:'eu',nome:X.eu.nome,c:X.eu.c,it:S.itens,len:S.eq});
+  const mandaEu=()=>X.C?.manda({t:'eu',nome:X.eu.nome,c:X.eu.c,it:S.itens,len:S.eq,ce:S.cert?1:0});
   function estado(on){if(X.fim)return;if(!X.luta)muda();else if(!host)conta(on?'Ligação de volta!':'A ligação caiu. Tentando voltar...');if(on)som('bom');else if(!host)setTimeout(bate,300)}
   function ouve(m){try{
-    if(m.t==='eu'){const c=limpaBicho(m.c);if(!c)return;X.par={nome:limpaNome(m.nome),c,it:{garapa:num(m.it?.garapa,0,99,0),guarana:num(m.it?.guarana,0,99,0),rapadura:num(m.it?.rapadura,0,99,0)},len:listaItens(Array.isArray(m.len)?m.len.slice(0,20):m.len)};if(!X.luta)muda()}
+    if(m.t==='eu'){const c=limpaBicho(m.c);if(!c)return;X.par={nome:limpaNome(m.nome),c,ce:!!m.ce,it:{garapa:num(m.it?.garapa,0,99,0),guarana:num(m.it?.guarana,0,99,0),rapadura:num(m.it?.rapadura,0,99,0)},len:listaItens(Array.isArray(m.len)?m.len.slice(0,20):m.len)};if(!X.luta)muda()}
     else if(m.t==='tchau')saiu()
     else if(m.t==='chama')atende(m);
     else if(m.t==='deixa'){desistiu.add(m.q);if(X.convite===m.q)X.fechaConvite?.()}
