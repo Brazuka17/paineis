@@ -7,7 +7,7 @@ try:
     ok('capa pede a música do título',g.evaluate("faixa==='titulo'&&!AC"));g.click('#capa',position={'x':5,'y':5});g.wait_for_timeout(2500)
     ok('título toca depois do primeiro toque',g.evaluate("TOCA?.n==='titulo'&&AC.state==='running'"),g.evaluate("[TOCA?.n,AC?.state,simples]"))
     ok('efeitos e vozes abertos',g.evaluate("PRONTO.has('efeitos')&&PRONTO.has('vozes')"))
-    r=g.evaluate("(()=>{const f=[];for(const[a,m]of[['efeitos',EFEITOS],['vozes',VOZES]])for(const k in m)if(m[k][0]+m[k][1]>PRONTO.get(a).duration+.05)f.push(k);for(const k in BICHOS)if(!VOZES[k])f.push('sem voz '+k);return f})()");ok('todo monstro tem voz e todo som cabe no arquivo',not r,r)
+    r=g.evaluate("(()=>{const f=[];for(const[a,m]of[['efeitos',EFEITOS],['vozes',VOZES]])for(const k in m)if(m[k][0]+m[k][1]>PRONTO.get(a).duration+.05)f.push(k);for(const k in BICHOS)if(!VOZES[k]&&!VOZES[VOZ2[k.replace(/\\d$/,'')]?.[0]])f.push('sem voz '+k);return f})()");ok('todo monstro tem voz e todo som cabe no arquivo',not r,r)
     # medidor na saída
     g.evaluate("window.__an=AC.createAnalyser();__an.fftSize=8192;abafo.connect(__an);saiSom.connect(__an);window.__rms=()=>{const d=new Float32Array(8192);__an.getFloatTimeDomainData(d);return Math.sqrt(d.reduce((s,v)=>s+v*v,0)/8192)};0")
     g.click('#cont');g.wait_for_timeout(1500)

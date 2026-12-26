@@ -170,6 +170,14 @@ function itemNoHeroi(g,X,Y,dir,f,k){const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRe
     else if(dir===1){R('#d02818',10,10,2,1);R(o,1,9,12,7);R('#5c3b2c',11,10,1,1);R('#a86838',9,10,2,2);R('#e0b878',6,11,4,3);R('#f8ecc8',2,11,5,4);R('#fffce8',2,11,1,4)}
     else{R(o,7,10,9,6);R('#a86838',8,11,2,2);R('#e0b878',10,11,3,3);R('#f8ecc8',12,12,3,3);R('#fffce8',14,12,1,3)}}
   else if(k==='pequi'){const x=!dir?-1:L?0:12;R(o,x,11,5,5);R('#f8c820',x+1,12,3,3);R('#fff8a0',x+1,12,2,1);R('#c08010',x+3,14,1,1);R(o,x+1,9,3,2);R('#58b028',x+2,10,1,1)}
+  else if(k==='sjaqueta'){R('#2c3a6a',5,13,10,7);R('#7af0a0',5,15,10,1);if(dir!==1)R('#f0c8a0',9,13,2,2)}
+  else if(k==='smecha'){if(dir!==1){R('#3a7ad8',8,17,4,3);R('#8fe8ff',9,18,2,1)}}
+  else if(k==='swatch'){const x=dir===1?14:L?6:4;R(o,x-1,16,4,3);R('#7af0a0',x,17,2,1)}
+  else if(k==='sglasses'){if(dir!==1){R(o,L?3:5,8,L?6:10,3);R('#8fe8ff',L?4:6,9,3,1);if(!L)R('#8fe8ff',11,9,3,1)}}
+  else if(k==='sdrone'){R(o,14,1,6,4);R('#e8ecf4',15,2,4,2);R('#8fe8ff',16,3,2,1)}
+  else if(k==='sia'){R(o,0,6,4,4);R('#ffc82e',1,7,2,2)}
+  else if(k==='ampulheta'){const x=dir===1?1:15;R(o,x,11,4,6);R('#ffc82e',x,11,4,1);R('#ffc82e',x,16,4,1);R('#c88aff',x+1,13,2,2)}
+  else if(k==='sphone'){if(dir!==1){const x=dir===0?14:L?4:9;R(o,x-1,13,4,6);R('#8fe8ff',x,14,2,4);R('#ffffff',x,14,1,1)}}
   else if(k==='caneta'){const x=dir===1?13:L?9:0;R(o,x,-1,3,9);R('#2c3c8c',x+1,0,1,5);R('#8fa0f0',x+1,0,1,1);R('#ffc82e',x+1,5,1,1);R('#fff3d0',x+1,6,1,1)}
   else if(k==='chapeu'){R(o,1,0,14,4);R(o,3,-2,10,3);R('#a8642c',2,0,12,3);R('#a8642c',4,-1,8,2);R('#ffc82e',7,0,2,2)}
   else if(k==='semente'){R(o,6,10,4,4);R('#4fb85c',7,11,2,2);R('#ffd23a',7,10,2,1)}
@@ -177,7 +185,7 @@ function itemNoHeroi(g,X,Y,dir,f,k){const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRe
   else if(k==='caldeirao'){const x=!dir?10:L?-2:-1;R(o,x,11,8,2);R('#5af0a0',x+1,11,6,1);R('#c8ffd8',x+2,11,1,1);R(o,x+1,12,6,6);R('#4a4458',x+2,13,4,4);R('#8a84a0',x+2,13,1,2);R(o,x,17,2,2);R(o,x+6,17,2,2)}}
 const TEXH={};
 // vários itens juntos: o poncho fica por baixo, e o berrante passa para o outro lado para não brigar com o caldeirão
-const CAMADA=['semente','caneta','chapeu','poncho','muiraquita','berrante','pequi','caldeirao','maraca'];
+const CAMADA=['sjaqueta','smecha','sphone','swatch','sglasses','sdrone','sia','ampulheta','semente','caneta','chapeu','poncho','muiraquita','berrante','pequi','caldeirao','maraca'];
 function texHeroi(k){const c=/^cafe[123]$/.test(k)?k:chaveItens(listaItens(String(chaveItens(k)).split('+'))),ks=/^cafe/.test(c)?[c]:c?CAMADA.filter(q=>c.split('+').includes(q)):[];if(TEXH[c])return TEXH[c];const t=texDe(tela(80,96,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++){g.save();g.beginPath();g.rect(f*20,d*24,20,24);g.clip();const X=f*20+2,Y=d*24+3;heroi(g,X,Y,d,f);for(const q of ks){g.save();if(q==='berrante'&&ks.length>1&&d<2){g.translate(X*2+16,0);g.scale(-1,1)}itemNoHeroi(g,X,Y,d,f,q);g.restore()}g.restore()}}));t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return TEXH[c]=t}
 const RETR={};
 // Curumim de frente, para o menu
@@ -241,7 +249,7 @@ function montaMundo(){
   if(rg||pm){const vr=[],vf=[];for(let y=1;y<MH;y++)for(let x=0;x<MW;x++)if(cel(x,y)==='~'&&cel(x,y+1)==='~'&&r2()<.3){const q=[x+.3+r2()*.4,-.12,y+.3+r2()*.4,.8+r2()*.5];vr.push(q);if(r2()<.35)vf.push([q[0],-.02,q[2],1])}planta(c,new T3.CylinderGeometry(.36,.33,.07,9),vr,new T3.MeshLambertMaterial({color:'#4fb050'}),false);planta(c,new T3.ConeGeometry(.11,.2,6),vf,new T3.MeshLambertMaterial({color:'#ff9fc8'}),false)}
   const ipe=new T3.Mesh(am||pm?gSama():pt?gRoxo():at_?gManaca():gIpe(),matV());ipe.castShadow=true;ipe.position.set(9.5,0,14.6);ipe.scale.setScalar(.8);c.add(ipe);
   const casa=rg||ce_||pm||nv?casaNila(PALHA):oca3d();casa.position.set(3.5,0,17.95);c.add(casa);const bar=barraca3d();bar.position.set(9.5,0,17.4);c.add(bar);
-  nv?.mundo?.(c);
+  nv?.mundo?.(c);if(MP.fora)poe3(c,gAero(),[[15.75,0,19.5,1,-.18]]);
   // o resto da aldeia, em volta de onde o Curumim mora
   if(ald)for(const[x,z,e,r]of[[-1.6,15.2,1.05,.35],[-2.1,18.4,.9,.5],[19.4,15.4,1.05,-.35],[20,18.6,.9,-.5]]){const o=oca3d();o.position.set(x,-.02,z);o.scale.setScalar(e);o.rotation.y=r;c.add(o)}
   const mats=[];casa.traverse(o=>{if(o.material)mats.push(...[].concat(o.material))});

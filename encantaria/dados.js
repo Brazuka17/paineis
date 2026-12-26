@@ -63,6 +63,24 @@ const GOLPES={
   acimalei:{n:'Estou Acima da Lei',t:'nenhum',gr:[2,10],al:'toga'},
   impostos:{n:'Novos Impostos',t:'nenhum',gr:[1,10],al:'imposto'},
   salario:{n:'Dobrar Meu Próprio Salário',t:'nenhum',gr:[2,8],al:'nobre'},
+  // Curumim x o Mundo: golpes do Donão do Mundo
+  gorjeta:{n:'Tarifaço',t:'nenhum',s:'gorjeta',txt:'Cobra tarifa em vida'},
+  // truques dos chefes do mundo: cada um mexe numa regra da luta
+  racao:{n:'Racionamento',t:'nenhum',s:'truque'},proibe:{n:'É Proibido',t:'nenhum',s:'truque'},eleicao:{n:'Eleição Livre',t:'nenhum',s:'truque'},juro:{n:'Mexe na Alavanca',t:'nenhum',s:'truque'},
+  discurso:{n:'Discurso de Sete Horas',t:'nenhum',d:[3,8],h:1,c:'enredado'},mordidao:{n:'Mordida na Cota',t:'nenhum',d:[4,8],h:0,r:1,suga:1},sermao:{n:'Dedo na Cara',t:'nenhum',d:[3,8],h:1,c:'exposto'},milolhos:{n:'Mil Olhos Vigiando',t:'nenhum',d:[4,8],h:0,r:1},printscreen:{n:'Print da Sua Ideia',t:'nenhum',d:[3,8],h:2},linguausb:{n:'Língua USB',t:'nenhum',d:[4,8],h:0,r:1,suga:1},cascojuro:{n:'Casco de Juros Compostos',t:'nenhum',d:[4,8],h:0,r:1},bengala:{n:'Bengalada Educada',t:'nenhum',d:[3,8],h:1,c:'exposto'},
+  apaga:{n:'Apagão Geral',t:'nenhum',s:'truque'},greve:{n:'Entra em Greve',t:'nenhum',s:'truque'},tresvias:{n:'Em Três Vias',t:'nenhum',s:'truque'},cha:{n:'Mais um Chazinho',t:'nenhum',s:'truque'},sacola:{n:'Segura Isso Aqui',t:'nenhum',s:'truque'},poquando:{n:'Pó de Quando',t:'nenhum',s:'truque'},
+  sombralonga:{n:'Sombra Comprida',t:'nenhum',d:[3,8],h:1},redeluz:{n:'Gato na Luz',t:'nenhum',d:[4,8],h:0,r:1},
+  dossie:{n:'Dossiê de 300 Páginas',t:'nenhum',d:[3,8],h:1,c:'enredado'},cascada:{n:'Casco na Testa',t:'nenhum',d:[4,8],h:0,r:1},
+  carimbao:{n:'Carimbo Tamanho Dragão',t:'nenhum',d:[4,8],h:0,r:1},bafogelado:{n:'Bafo Gelado',t:'nenhum',d:[3,8],h:1,c:'enredado'},
+  caudapavao:{n:'Leque de Penas',t:'nenhum',d:[3,8],h:1},profecia:{n:'Eu Avisei',t:'nenhum',d:[4,8],h:1,r:1,c:'exposto'},
+  furafila:{n:'Fura-Fila',t:'nenhum',d:[3,8],h:2},tambor:{n:'Tambor de Ano-Novo',t:'nenhum',d:[4,8],h:0,r:1,c:'exposto'},
+  novecaudas:{n:'Nove Caudas, Nove Opiniões',t:'nenhum',d:[4,8],h:1,r:1},fogoraposa:{n:'Foguinho de Raposa',t:'nenhum',d:[3,8],h:1,c:'queimando'},
+  espiral:{n:'Espiral de Dentes',t:'nenhum',d:[4,8],h:0},engolemundo:{n:'Engole-Mundo',t:'nenhum',d:[5,8],h:0,r:1,suga:1},cantodesaf:{n:'Canto Desafinado',t:'nenhum',d:[3,8],h:2,c:'exposto'},
+  // Smart Mecha
+  laserolho:{n:'Laser do Olho',t:'nenhum',d:[4,10],h:3},punhofog:{n:'Punho-Foguete',t:'nenhum',d:[5,10],h:1,r:1},barrigada:{n:'Mergulho de Barriga',t:'nenhum',d:[4,8],h:2,r:1,c:'exposto'},abracolata:{n:'Abraço de Lata',t:'nenhum',s:'casca',txt:'+4 nos dados de defesa por 2 rodadas'},
+  cardapio:{n:'Contrato de 40 Páginas',t:'nenhum',d:[3,8],h:0,c:'enredado'},
+  porcao:{n:'Sai do Meu Quintal',t:'nenhum',d:[4,8],h:-1,r:1},
+  taxaserv:{n:'Tarifa Surpresa',t:'nenhum',d:[2,8],h:2,suga:1,nota:'Suga vida'},
   mergulho:{n:'Mergulho',t:'terra',s:'submerso',txt:'Some no chão e não pode ser atingido até emergir'},
   erupcao:{n:'Erupção',t:'terra',d:[3,8],h:1},
   casca:{n:'Casca Grossa',t:'fera',s:'casca',txt:'+4 nos dados de defesa por 2 rodadas'},
@@ -74,6 +92,15 @@ Object.assign(GOLPES,{
   fogareu:{n:'Fogaréu',t:'fogo',d:[4,8],h:-1,r:1},tromba:{n:"Tromba-d'Água",t:'agua',d:[4,8],h:-1,r:1},sapopema:{n:'Sapopema',t:'mata',d:[4,8],h:-1,r:1},
   vocoroca:{n:'Voçoroca',t:'terra',d:[4,8],h:-1,r:1},furacao:{n:'Furacão',t:'vento',d:[4,8],h:-1,r:1},breu:{n:'Breu Total',t:'assombro',d:[4,8],h:-1,r:1}});
 const FINAL={fogo:'fogareu',agua:'tromba',mata:'sapopema',terra:'vocoroca',vento:'furacao',assombro:'breu'};
+// Curumim x o Mundo: dois golpes novos por elemento, nos níveis 65 e 80
+Object.assign(GOLPES,{
+  churrascao:{n:'Churrascão',t:'fogo',d:[4,8],h:1,r:1,c:'queimando'},vulcaozinho:{n:'Vulcão de Bolso',t:'fogo',d:[5,8],h:0,r:1},
+  geloseco:{n:'Gelo Até a Borda',t:'agua',d:[4,8],h:1,r:1,c:'enredado'},cataratas:{n:'Mil Cataratas',t:'agua',d:[5,8],h:0,r:1},
+  sequoia:{n:'Tombo da Sequoia',t:'mata',d:[4,8],h:1,r:1,c:'exposto'},selvainteira:{n:'Selva Inteira',t:'mata',d:[5,8],h:0,r:1,suga:1},
+  estouroboiada:{n:'Estouro na Pradaria',t:'terra',d:[4,8],h:1,r:1,c:'exposto'},placatect:{n:'Placa Tectônica',t:'terra',d:[5,8],h:0,r:1},
+  tornado:{n:'Caça-Tornado',t:'vento',d:[4,8],h:1,r:1,c:'exposto'},jatocorrente:{n:'Corrente de Jato',t:'vento',d:[5,8],h:0,r:1},
+  hotelassomb:{n:'Hotel Assombrado',t:'assombro',d:[4,8],h:1,r:1,c:'dormindo'},buraconegro:{n:'Buraco Sem Fundo',t:'assombro',d:[5,8],h:0,r:1}});
+const MUNDO2={fogo:['churrascao','vulcaozinho'],agua:['geloseco','cataratas'],mata:['sequoia','selvainteira'],terra:['estouroboiada','placatect'],vento:['tornado','jatocorrente'],assombro:['hotelassomb','buraconegro']};
 // Treinos: um a cada nível par. No máximo 3 vezes cada dado.
 const TREINOS={
   da:{n:'Dado de ataque maior',max:3,txt:q=>`Seus dados de dano ganham +2 faces (d${8+2*q} vira d${10+2*q})`},
@@ -86,7 +113,7 @@ const DIFICULDADES={
   normal:{n:'Normal',txt:'Equilibrado, com alguma recuperação após vencer',rec:.92,dano:1,def:1,pix:1,cura:.15,burro:.1},
   dificil:{n:'Difícil',txt:'Regras iguais para os dois lados',rec:1,dano:1,def:0,pix:0,cura:0,burro:0}
 };
-const NIVEL_MAX=75;
+const NIVEL_MAX=100;
 // quanto maior, mais rápido o time sobe de nível
 const RITMO_XP=2,XP_RESERVA=.75;
 const COND={
@@ -251,11 +278,58 @@ const FORMAS=[
   ['tuiuvento2','tuiuvento3','Tuiutempo',16,[1,1,1,1,1],'Leva a chuva no bico e entrega onde quiser.']
 ];
 for(const[de,id,n,nv,so,x]of FORMAS){const b=BICHOS[de];b.ev=[id,nv];BICHOS[id]={...b,n,x,ev:undefined,at:b.at.map((v,i)=>v+so[i]),cd:b.cd+3}}
+// Curumim x o Mundo. m2: não conta para o álbum do Brasil. Entram no fim para não mexer nos códigos antigos
+Object.assign(BICHOS,{
+  bisonte:{n:'Bisonteco',m2:'eua',t:'terra',at:[4,4,2,4,3],cd:5,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'Come capim em tamanho família e pede para embrulhar o resto.'},
+  copo:{n:'Copinho',m2:'eua',t:'agua',at:[3,3,4,3,4],cd:5,g:[[1,'jato'],[1,'ginga'],[5,'remanso'],[8,'pororoca']],x:'Noventa por cento gelo, dez por cento bebida. O refil é grátis.'},
+  aguia:{n:'Aguieto',m2:'eua',t:'fogo',at:[4,2,5,3,3],cd:5,g:[[1,'fagulha'],[1,'ginga'],[5,'labareda'],[8,'coivara']],x:'Solta fogos quando fica feliz. E quando fica triste. E às terças.'},
+  trovao:{n:'Pássaro-Trovão (Lendário)',m2:'eua',t:'vento',at:[7,6,7,7,7],cd:12,lenda:1,g:[[1,'rajada'],[1,'vendaval'],[1,'olhofuracao'],[1,'corteseco']],x:'Quando bate as asas, a pradaria inteira olha para cima. Mora na tempestade desde antes dos mapas.'},
+  gorjetao:{velho:1,n:'Gorjetão',m2:'eua',t:'nenhum',at:[11,9,7,10,9],cd:99,chefe:1,gorjeta:1,vm:1.1,fc:2.7,g:[[1,'cardapio'],[1,'porcao'],[1,'taxaserv'],[1,'tremor']],x:'O Pé-Grande abriu um restaurante. A comida é boa. A conta é que ninguém nunca entendeu.'},
+  tocororo:{n:'Tocorico',m2:'cuba',t:'vento',at:[4,2,5,3,4],cd:5,g:[[1,'rajada'],[1,'ginga'],[5,'rodopio'],[8,'vendaval']],x:'Vive de música e de fruta. Se a música para, ele reclama. Se a fruta acaba, também.'},
+  caracol:{n:'Escargolé',m2:'franca',t:'terra',at:[3,5,1,5,4],cd:5,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'Atrasado desde que nasceu, e a culpa é do trânsito.'},
+  ursovar:{n:'Samurso',m2:'russia',t:'agua',at:[4,4,2,5,3],cd:5,g:[[1,'jato'],[1,'casca'],[5,'remanso'],[8,'pororoca']],x:'Tem chá quente na barriga e abre a torneira para os amigos.'},
+  chitim:{n:'Chitapete',m2:'ira',t:'fogo',at:[5,2,6,3,2],cd:5,g:[[1,'fagulha'],[1,'ginga'],[5,'labareda'],[8,'coivara']],x:'O bicho mais rápido do deserto. Não aceita que pisem no tapete.'},
+  pandim:{n:'Pandrone',m2:'china',t:'mata',at:[4,4,3,5,3],cd:5,g:[[1,'cipoada'],[1,'cantiga'],[5,'cipo'],[8,'seiva']],x:'Entrega em quinze minutos. Em dez, se tiver bambu.'},
+  tanuki:{n:'Tanukombini',m2:'japao',t:'assombro',at:[4,3,4,4,4],cd:5,g:[[1,'susto'],[1,'ginga'],[5,'visagem'],[8,'pesadelo']],x:'Aberto 24 horas. Vira chaleira, estátua ou promoção.'},
+  furinho:{n:'Furinho',m2:'centro',t:'terra',at:[5,4,3,4,4],cd:6,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'Um dente só, mas muito dedicado.'},
+  manjuari:{n:'Manjuarí (Lendário)',m2:'cuba',t:'agua',at:[7,7,5,8,7],cd:12,lenda:1,g:[[1,'jato'],[1,'pororoca'],[1,'trombario'],[1,'aguaviva']],x:'Já nadava quando inventaram a água. Conta a história, se você tiver uns milhões de anos.'},
+  gargula:{n:'Gárgula (Lendário)',m2:'franca',t:'vento',at:[7,8,5,7,7],cd:12,lenda:1,g:[[1,'rajada'],[1,'vendaval'],[1,'olhofuracao'],[1,'corteseco']],x:'Oitocentos anos olhando para baixo. Tem opinião sobre todos os telhados.'},
+  passarofogo:{n:'Pássaro de Fogo (Lendário)',m2:'russia',t:'fogo',at:[8,5,7,7,7],cd:12,lenda:1,g:[[1,'labareda'],[1,'coivara'],[1,'solapino'],[1,'setebrasas']],x:'Uma pena dele ilumina uma aldeia inteira. Ele sabe disso e não para de falar.'},
+  karkadan:{n:'Karkadan (Lendário)',m2:'ira',t:'terra',at:[8,7,5,8,6],cd:12,lenda:1,g:[[1,'pedrada'],[1,'soterrar'],[1,'barranco'],[1,'terraengole']],x:'Unicórnio de meia tonelada. Só se acalma com o canto da pombinha.'},
+  qilin:{n:'Qilin (Lendário)',m2:'china',t:'mata',at:[7,7,6,8,8],cd:12,lenda:1,g:[[1,'cipoada'],[1,'seiva'],[1,'matafechada'],[1,'raizantiga']],x:'Anda sobre a grama sem dobrar nenhuma folha. Pede licença para a sombra.'},
+  baku:{n:'Baku (Lendário)',m2:'japao',t:'assombro',at:[7,6,6,8,8],cd:12,lenda:1,g:[[1,'visagem'],[1,'pesadelo'],[1,'sugasombra'],[1,'sonopesado']],x:'Come pesadelos. Prefere os de prova sem estudar, que são crocantes.'},
+  apagao:{velho:1,n:'Apagão',m2:'cuba',t:'nenhum',at:[11,8,10,10,9],cd:99,chefe:1,vm:2.1,fc:1.95,truque:'apaga',g:[[1,'sombralonga'],[1,'redeluz'],[1,'susto'],[1,'visagem']],x:'O duende do rio juntou a luz da cidade num pote. Ele lê à noite e não quer pagar a conta.'},
+  grevasca:{n:'Grevasca',m2:'franca',t:'nenhum',at:[11,12,6,11,10],cd:99,chefe:1,vm:1.95,fc:1.95,truque:'greve',g:[[1,'dossie'],[1,'cascada'],[1,'tremor'],[1,'bote']],x:'A Tarasca está em greve contra as condições de trabalho dos monstros. E contra a greve dos outros.'},
+  treisvias:{n:'Zmey Três-Vias',m2:'russia',t:'nenhum',at:[12,10,8,12,10],cd:99,chefe:1,vm:1.8,fc:3.4,truque:'tresvias',g:[[1,'carimbao'],[1,'bafogelado'],[1,'labareda'],[1,'bote']],x:'Três cabeças, três carimbos, nenhum acordo sobre o almoço.'},
+  simurgue:{velho:1,n:'Simurgue Faça-o-Favor',m2:'ira',t:'nenhum',at:[12,10,10,12,12],cd:99,chefe:1,vm:1.6,fc:2,truque:'cha',cada:4,gentil:1,g:[[1,'caudapavao'],[1,'profecia'],[1,'vendaval'],[1,'acalanto']],x:'A ave que já viu tudo e que não aceita nada antes da terceira insistência.'},
+  nianfila:{velho:1,n:'Nian da Fila',m2:'china',t:'nenhum',at:[13,11,8,13,11],cd:99,chefe:1,vm:4.3,fc:2.35,fila:1,g:[[1,'furafila'],[1,'tambor'],[1,'queimada'],[1,'bote']],x:'Só atende por senha, e a senha só sai pelo código. O código está na barriga dele.'},
+  kitsacola:{velho:1,n:'Kitsacola',m2:'japao',t:'nenhum',at:[13,10,12,12,13],cd:99,chefe:1,vm:4.2,fc:3.2,truque:'sacola',g:[[1,'novecaudas'],[1,'fogoraposa'],[1,'encanto'],[1,'visagem']],x:'Procura uma lixeira desde 1997. Cada cauda carrega uma sacola e uma opinião.'},
+  furamundos:{n:'Rainha Fura-Mundos',m2:'centro',t:'nenhum',at:[14,12,9,14,13],cd:99,chefe:1,vm:3.5,fc:1.95,truque:'poquando',cada:4,g:[[1,'espiral'],[1,'engolemundo'],[1,'cantodesaf'],[1,'terraengole']],x:'Cava desde antes de haver chão. Ninguém nunca perguntou se ela queria.'},
+  // os chefes do mundo são sistemas de mandar, nunca o povo do lugar. Tudo inventado
+  donao:{n:'Donão do Mundo',m2:'eua',t:'nenhum',at:[11,9,7,10,9],cd:99,chefe:1,vm:1.1,fc:2.7,gorjeta:1,g:[[1,'cardapio'],[1,'porcao'],[1,'taxaserv'],[1,'tremor']],x:'Acordou um dia, olhou o planeta e disse: que quintal bonito eu tenho. Desde então, cobra aluguel.'},
+  caimao:{n:'Caimão Comandante',m2:'cuba',t:'nenhum',at:[11,8,10,10,9],cd:99,chefe:1,vm:1.65,fc:2.1,truque:'racao',g:[[1,'discurso'],[1,'mordidao'],[1,'soterrar'],[1,'tremor']],x:'Divide tudo igualmente: a fome para todos, a despensa para ele.'},
+  proibidao:{n:'Proibidão',m2:'ira',t:'nenhum',at:[12,10,10,12,12],cd:99,chefe:1,vm:2.35,fc:2.4,truque:'proibe',g:[[1,'sermao'],[1,'milolhos'],[1,'pesadelo'],[1,'visagem']],x:'Diz que fala em nome do céu. O céu nunca confirmou.'},
+  copiao:{n:'Copião',m2:'china',t:'nenhum',at:[13,11,8,13,11],cd:99,chefe:1,vm:3,fc:2.35,truque:'eleicao',g:[[1,'printscreen'],[1,'linguausb'],[1,'copia'],[1,'bote']],x:'Copiou a planta, o parafuso e a assinatura do inventor. Ganhou a eleição contra ele mesmo e pediu recontagem.'},
+  kame:{n:'Kame dos Juros',m2:'japao',t:'nenhum',at:[13,14,5,14,13],cd:99,chefe:1,vm:3.3,fc:3,truque:'juro',g:[[1,'cascojuro'],[1,'bengala'],[1,'soterrar'],[1,'remanso']],x:'Tem 312 anos e é o estagiário do banco. Quando ele mexe na alavanca, o mundo inteiro escorrega.'},
+  mecha:{n:'Smart Mecha',m2:'centro',t:'nenhum',at:[14,13,10,14,12],cd:99,chefe:1,vm:1,fc:1,g:[[1,'laserolho'],[1,'punhofog'],[1,'barrigada'],[1,'abracolata']],x:'Tem cocar de antenas e um rádio que só pega forró.'}
+});
+for(const[de,id,n,nv,so,x]of[
+  ['bisonte','bisonte2','Bisontão',8,[1,1,0,1,1],'Usa chapéu para parecer mais alto. Já tem dois metros.'],['bisonte2','bisonte3','Rei Bisonte',16,[2,1,1,1,1],'Tem três montanhas nas costas e reclama só da do meio.'],
+  ['copo','copo2','Copázio',8,[1,1,1,1,0],'O tamanho médio dele dá banho em duas pessoas.'],['copo2','copo3','Refilzão',16,[1,1,1,1,2],'Cabe uma piscina. O canudo tem salva-vidas.'],
+  ['aguia','aguia2','Aguião',8,[1,0,1,1,1],'Treina discurso no espelho e chora no final.'],['aguia2','aguia3','Aguiota',16,[2,1,1,1,1],'Cobra pela sombra que faz no chão. E dá recibo.'],
+  ['tocororo','tocororo2','Tocorumba',8,[1,0,1,1,1],'Dança antes, durante e depois da luta.'],['tocororo2','tocororo3','Tocororei',16,[1,1,2,1,1],'A cauda dele abre e o carnaval começa, em qualquer mês.'],
+  ['caracol','caracol2','Escargrande',8,[1,1,0,1,1],'Colocou janela e chaminé. Está pensando em alugar.'],['caracol2','caracol3','Escargotel',16,[1,2,0,2,1],'Virou hotel. Café da manhã até as dez, sem exceção.'],
+  ['ursovar','ursovar2','Samovurso',8,[1,1,0,1,1],'Serve chá para o inimigo antes de derrubar o inimigo.'],['ursovar2','ursovar3','Ursozar',16,[2,1,0,2,1],'Usa coroa, capa e três suéteres. É friorento.'],
+  ['chitim','chitim2','Chitavoa',8,[1,0,1,1,1],'O tapete aprendeu a voar. Ela diz que foi ideia dela.'],['chitim2','chitim3','Chitassol',16,[2,1,1,1,1],'Corre tão rápido que chega antes do próprio calor.'],
+  ['pandim','pandim2','Pandrelivery',8,[1,1,1,1,0],'Quatro hélices, duas entregas, nenhuma pressa.'],['pandim2','pandim3','Pandragão',16,[2,1,1,1,1],'Comeu bambu demais e nasceu bigode de dragão.'],
+  ['tanuki','tanuki2','Tanukaraokê',8,[1,1,0,1,1],'Canta mal de propósito. É a técnica dele.'],['tanuki2','tanuki3','Tanukaiju',16,[1,1,1,2,1],'Cresceu quando ninguém estava olhando. A cidade notou.'],
+  ['furinho','furinho2','Furadeiro',8,[1,1,1,1,1],'Entrou na parede para pendurar um quadro e saiu no vizinho.'],['furinho2','furinho3','Fura-Fundo',16,[2,1,1,1,1],'Cava em espiral porque em linha reta dá sono.']
+]){const b=BICHOS[de];b.ev=[id,nv];BICHOS[id]={...b,n,x,ev:undefined,at:b.at.map((v,i)=>v+so[i]),cd:b.cd+3}}
 // posição na linha (1, 2 ou 3) e a linha completa de cada espécie
 for(const k in BICHOS)if(!Object.values(BICHOS).some(b=>b.ev?.[0]===k)){const l=[k];while(BICHOS[l.at(-1)].ev)l.push(BICHOS[l.at(-1)].ev[0]);l.forEach((i,n)=>Object.assign(BICHOS[i],{fase:n+1,linha:l,g:[...BICHOS[i].g]}))}
-const BASES=Object.keys(BICHOS).filter(k=>BICHOS[k].fase===1&&!BICHOS[k].chefe&&!BICHOS[k].lenda);
+const BASES=Object.keys(BICHOS).filter(k=>!BICHOS[k].m2&&BICHOS[k].fase===1&&!BICHOS[k].chefe&&!BICHOS[k].lenda);
 const formaNoNivel=(id,lv)=>{while(BICHOS[id].ev&&lv>=BICHOS[id].ev[1])id=BICHOS[id].ev[0];return id};
-for(const k in BICHOS)if(!BICHOS[k].chefe)BICHOS[k].g.push([13,FINAL[BICHOS[k].t]]);
+for(const k in BICHOS)if(!BICHOS[k].chefe){BICHOS[k].g.push([13,FINAL[BICHOS[k].t]]);if(MUNDO2[BICHOS[k].t])BICHOS[k].g.push([65,MUNDO2[BICHOS[k].t][0]],[80,MUNDO2[BICHOS[k].t][1]])}
 // Natureza: o jeito de cada criatura. Vale na afinidade da dupla, junto com os elementos (af acima) e o laço.
 const NATUREZAS={
   valente:{n:'Valente',gosta:'brincalhona',evita:'arisca'},
@@ -287,7 +361,15 @@ const LENDARIOS={
   poncho:{n:'Poncho do Minuano',de:'Teiniaguá',txt:'Quem tem pedra já entra na luta com metade da carga do Despertar. E ninguém do seu time fica exposto.'},
   caneta:{n:'Caneta do Prefeito',de:'Dalva',txt:'Você carrega 6 monstros no time, em vez de 4. Se guardar a caneta, os que sobram vão para o refúgio.'},
   chapeu:{n:'Chapéu Estrelado',de:'Lampião e Maria Bonita',txt:'Seu time faz crítico com 19 ou 20 no dado, e cada crítico enche 1 ponto da carga do Despertar.'},
-  semente:{n:'Semente do Brasil',de:'os dois vilões',txt:'No fim de cada rodada, quem está em campo no seu time recupera 5% da vida.'}
+  semente:{n:'Semente do Brasil',de:'os dois vilões',txt:'No fim de cada rodada, quem está em campo no seu time recupera 5% da vida.'},
+  sphone:{n:'Smart Phone',smart:1,de:'Donão do Mundo',txt:'Uma vez por luta, chame um monstro da reserva por vídeo: ele ataca sem entrar em campo, e você não perde a vez.'},
+  swatch:{n:'Smart Watch',smart:1,de:'Caimão Comandante',txt:'Hora extra: a cada 3 rodadas, um monstro seu age duas vezes. A segunda sai com metade do dano.'},
+  sglasses:{n:'Smart Glasses',smart:1,de:'Grevasca',txt:'+2 para acertar, e o 1 natural no ataque é rolado de novo.'},
+  sjaqueta:{n:'Smart Jaqueta',smart:1,de:'Zmey Três-Vias',txt:'A primeira condição ruim de cada monstro, em cada luta, não pega.'},
+  sdrone:{n:'Smart Drone',smart:1,de:'Proibidão',txt:'No fim de cada rodada, tira 4% da vida do rival mais inteiro. Em chefe, 2%.'},
+  sia:{n:'Smart IA',smart:1,de:'Copião',txt:'As IAs dos metais agem toda rodada, e não a cada 2. Quem não tem IA ganha +1 nos dados.'},
+  smecha:{n:'Smart Mecha',smart:1,de:'Kame dos Juros',txt:'A partir da 5ª rodada, uma vez por luta, o Curumim entra no robô e luta por 3 turnos no lugar de um monstro.'},
+  ampulheta:{n:'Ampulheta de Quando',smart:1,de:'Rainha Fura-Mundos',txt:'Uma vez por luta, se o time inteiro cair, a última rodada é desfeita.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},
@@ -337,11 +419,28 @@ const sabe=c=>[...new Set([...(BICHOS[c.id].linha||[c.id]).slice(0,BICHOS[c.id].
 /* ---------- pedras e Despertar ---------- */
 // uma pedra por elemento, em 3 qualidades. 3 iguais viram uma melhor. Só forma final (ou lendário) usa, e só a do próprio elemento
 const PEDRAS={fogo:{n:'Rubi',m:1},agua:{n:'Safira'},mata:{n:'Esmeralda'},terra:{n:'Topázio',m:1},vento:{n:'Turmalina'},assombro:{n:'Ametista'}};
-const QUALI=[null,{n:'Bruta',m:'Bruto',x:1},{n:'Polida',m:'Polido',x:1.2},{n:'Lapidada',m:'Lapidado',x:1.4}];
-const nomePedra=(t,q)=>`${PEDRAS[t].n} ${PEDRAS[t].m?QUALI[q].m:QUALI[q].n}`;
+const QUALI=[null,{n:'Bruta',m:'Bruto',x:1},{n:'Polida',m:'Polido',x:1.2},{n:'Lapidada',m:'Lapidado',x:1.4},
+  // do 4 em diante são os metais do Curumim x o Mundo: bruto, lapidado e, no fim, uma IA com mania própria
+  {n:'bruto',x:1.5},{n:'lapidado',x:1.6,dano:1.1},{n:'IA',x:1.7,dano:1.1}];
+const METAIS={fogo:{n:'Cobre',ia:'FAÍSCA',cor:['#e8864a','#ffd0a0','#8a3c1c'],diz:['É URGENTE! Tudo é urgente!','Já fiz! Já mandei! Já me arrependi!']},agua:{n:'Prata',ia:'GOTA',cor:['#cfd8e8','#ffffff','#7a88a4'],diz:['Desculpa. Vou atacar agora. Desculpa.','Com licença, isto vai doer. Perdão.']},mata:{n:'Zinco',ia:'BROTO',cor:['#8fb8a0','#dff4e4','#4a705c'],diz:['Você já bebeu água hoje?','Coluna reta, por favor. Agora pode bater.']},terra:{n:'Ferro',ia:'TIJOLO',cor:['#8a8490','#cfcad4','#48424e'],diz:['Não.','Não. ...Tá.']},vento:{n:'Titânio',ia:'BRISA',cor:['#a8c4d8','#eefaff','#5a7a94'],diz:['Ataca pela esquerda, e por falar em esquerda, viu a novela?','Eu ia dizer uma coisa muito impor... olha, um passarinho!']},assombro:{n:'Mercúrio',ia:'BUUU',cor:['#b8a4d8','#f4ecff','#6a549a'],diz:['Buuu. Assustou? E agora?','BUUU! ...Eu avisei antes, né? Estraguei.']}};
+const nomePedra=(t,q)=>q>5?`IA ${METAIS[t].ia}`:q>3?`${METAIS[t].n} ${/a$/.test(METAIS[t].n)?QUALI[q].n.replace(/o$/,'a'):QUALI[q].n}`:`${PEDRAS[t].n} ${PEDRAS[t].m?QUALI[q].m:QUALI[q].n}`;
 const ehFinal=id=>!BICHOS[id].ev&&!BICHOS[id].chefe;
 const CARGA=4,PEDRA_CHANCE=.3,PEDRA_CERTA=3; // turnos para encher; chance por selvagem vencido; a 3ª luta sem achar é certa
 const EF_DESP={fogo:'queimando',agua:'enredado',mata:'enredado',terra:'exposto',vento:'exposto',assombro:'dormindo'};
+// ---------- cartas do Curumim x o Mundo ----------
+// 5 espaços por monstro, só do elemento dele. A cada ataque um espaço é sorteado; se tiver carta, ela vale naquele golpe.
+// d: dano; e: seus dados; r: dados do rival; c: condição; cura; dois: rola duas vezes; bis: ataca de novo; escudo: próximo dano recebido
+const CARTAS={
+  fogo1:{n:'Brasa',txt:'+10% de dano neste golpe',d:1.1},fogo2:{n:'Labareda Viva',txt:'+20% de dano e deixa queimando',d:1.2,c:'queimando'},fogo3:{n:'Incêndio',txt:'+35% de dano e todos os rivais queimam',d:1.35,c:'queimando',todos:1},
+  agua1:{n:'Garoa',txt:'Cura 4% da sua vida',cura:.04},agua2:{n:'Maré Mansa',txt:'Cura 8% e tira uma condição ruim',cura:.08,limpa:1},agua3:{n:'Dilúvio',txt:'Cura 12%, e o rival perde 3 nos dados',cura:.12,r:-3},
+  mata1:{n:'Broto',txt:'+1 em todos os seus dados na rodada',e:1},mata2:{n:'Cipó',txt:'O rival perde 2 nos dados na rodada',r:-2},mata3:{n:'Floresta',txt:'+15% de dano, e o rival perde a próxima vez',d:1.15,dorme:1},
+  terra1:{n:'Poeira',txt:'O rival perde 1 nos dados na rodada',r:-1},terra2:{n:'Barranco',txt:'O próximo dano que você levar cai pela metade',escudo:.5},terra3:{n:'Terremoto',txt:'+25% de dano e deixa o rival exposto',d:1.25,c:'exposto'},
+  vento1:{n:'Brisa',txt:'+1 em todos os seus dados na rodada',e:1},vento2:{n:'Rajada',txt:'Rola o acerto duas vezes e fica com o melhor',dois:1},vento3:{n:'Furacão',txt:'Ataca de novo com 40% do dano',bis:.4},
+  assombro1:{n:'Susto',txt:'O rival perde 1 nos dados na rodada',r:-1},assombro2:{n:'Arrepio',txt:'O rival perde 3 nos dados na rodada',r:-3},assombro3:{n:'Pesadelo',txt:'O rival, confuso, bate em si mesmo',espelho:1}
+};
+const CTS=Object.keys(CARTAS),RARO=[null,{n:'Comum',cor:'#8a94a8'},{n:'Rara',cor:'#2f7fe8'},{n:'Lendária',cor:'#e8a01e'}],CARTA_CHANCE=.25,CARTA_CERTA=3;
+// no máximo uma lendária por monstro
+const soUmaLendaria=l=>{let n=0;return l.filter(k=>k.slice(-1)!=='3'||!n++)};
 // itens equipados viram lista limpa e uma chave curta, sempre na mesma ordem
 const listaItens=e=>Object.keys(LENDARIOS).filter(k=>[].concat(e||[]).includes(k)),chaveItens=e=>typeof e==='string'?e:listaItens(e).join('+');
 

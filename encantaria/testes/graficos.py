@@ -25,7 +25,7 @@ try:
             while time.time()-t<30 and not g.query_selector('.pixon'):g.evaluate('()=>{if(BAT)BAT.leve=true}');g.evaluate('()=>document.querySelector(".gp button")?0:('+BOT+')()');g.wait_for_timeout(40)
             f=False
             for i in range(6):
-                g.click('[data-a=enc]');g.click('.op button');t=time.time()
+                g.wait_for_selector('.pixon',timeout=30000);g.click('[data-a=enc]');g.click('.op button');t=time.time()
                 while time.time()-t<30:
                     m=g.evaluate("__m")
                     if m>=10:break

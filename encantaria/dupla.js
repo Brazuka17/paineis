@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=35,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=36,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -11,12 +11,12 @@ const limpaNome=t=>String(t||'').replace(/[^\p{L}\p{N} .\-]/gu,'').trim().slice(
 const ehLut=o=>!!o&&typeof o==='object'&&!!o.c&&!!o.cond&&'lado'in o;
 const cod=(v,B)=>v===B?{$b:1}:ehLut(v)?{$l:[v.lado,B.times[v.lado].indexOf(v)]}:Array.isArray(v)?v.map(q=>cod(q,B)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,q])=>typeof q!=='function').map(([k,q])=>[k,cod(q,B)])):v;
 const decod=(v,B)=>!v||typeof v!=='object'?v:v.$b?B:v.$l?B.times[v.$l[0]]?.[v.$l[1]]:Array.isArray(v)?v.map(q=>decod(q,B)):Object.fromEntries(Object.entries(v).map(([k,q])=>[k,decod(q,B)]));
-const foto=B=>({t:B.times.map(s=>s.map(l=>({c:l.c,cond:l.cond,rec:l.rec,cg:l.cg||0,ini:l.ini,agiu:l.agiu,gx:l.gx||null,plano:cod(l.plano||null,B)}))),campo:B.campo.map(s=>s.map(l=>l?B.times[l.lado].indexOf(l):-1)),ordem:cod(B.ordem,B),insp:B.insp,rodada:B.rodada,ult:B.ultCombo,tam:B.tam});
+const foto=B=>({t:B.times.map(s=>s.map(l=>({c:l.c,cond:l.cond,rec:l.rec,cg:l.cg||0,ini:l.ini,agiu:l.agiu,gx:l.gx||null,plano:cod(l.plano||null,B)}))),campo:B.campo.map(s=>s.map(l=>l?B.times[l.lado].indexOf(l):-1)),ordem:cod(B.ordem,B),insp:B.insp,rodada:B.rodada,ult:B.ultCombo,tam:B.tam,senha:B.senha||null,pb:[B.proibido||null,B.proibT||0,B.juro??null]});
 function revela(B,f){
   f.t.forEach((s,i)=>s.forEach((q,k)=>{const l=B.times[i][k];if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.cg=num(q.cg,0,CARGA,0);l.ini=q.ini;l.agiu=q.agiu;l.gx=Array.isArray(q.gx)?q.gx.filter(g=>Object.hasOwn(GOLPES,g)):null;l.plano=decod(q.plano,B)}));
-  B.campo=f.campo.map((s,i)=>s.map(k=>k<0?null:B.times[i][k]));B.ordem=decod(f.ordem,B);B.insp=f.insp;B.rodada=f.rodada;B.ultCombo=f.ult;B.tam=f.tam||[2,2]}
+  B.campo=f.campo.map((s,i)=>s.map(k=>k<0?null:B.times[i][k]));B.ordem=decod(f.ordem,B);B.insp=f.insp;B.rodada=f.rodada;B.ultCombo=f.ult;B.tam=f.tam||[2,2];B.senha=Object.hasOwn(TIPOS,f.senha)?f.senha:null;if(Array.isArray(f.pb)){B.proibido=Object.hasOwn(TIPOS,f.pb[0])?f.pb[0]:null;B.proibT=num(f.pb[1],0,999,0);B.juro=f.pb[2]===null?undefined:num(f.pb[2],0,9,0)}}
 const espelho=(op,f)=>{const B={op,eu:1,times:f.t.map((s,i)=>s.map((q,k)=>({c:{...q.c},lado:i,cond:{},rec:{},dono:i?undefined:k}))),campo:[[],[]],ordem:[],insp:[0,0],rodada:0,ultCombo:[-9,-9],tam:[2,2],leve:false};consultas(B,op);revela(B,f);return B};
-const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','despertar','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza'];
+const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','despertar','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza','truque'];
 // o parceiro pede o ataque duplo, que gasta a vez dos dois: precisa do seu sim
 const aceita=(B,l,alvo,quem)=>new Promise(r=>{const p=B.par(l),cb=comboDe(tipo(l),tipo(p)),ch=chancesCombo(B.afin(l,p).t);som('combo');navigator.vibrate?.(60);
   cmd.innerHTML=`<div class="tit"><b>${quem} chama um ataque duplo!</b></div><p style="font-size:18px;color:#fff">${cb.n} em ${BICHOS[alvo.c.id].n}. Gasta a vez de vocês dois. Desanda ${ch[0]}%, perfeito ${ch[3]}%.</p><div class="op"><button data-v="s" style="background:#0f8f7c"><b>Bora!</b></button><button data-v="n"><b>Agora não</b></button></div>`;
@@ -147,15 +147,17 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
       if(v.v?.t==='item'&&S.itens[v.v.k]>0){S.itens[v.v.k]--;salva()}
       return X.C.manda({t:'resp',q:m.q,v:cod(v.v,B)})}
     if(m.t==='fim'){const c=X.eu.c;BAT=null;B=null;c.hp=Math.max(1,num(m.hp,0,vidaMax(c),1));
-      await premia({coop:1,tam:2,foes:[],pr:premio(m.hist,num(m.pr,0,5000,0)),item:typeof m.item==='string'&&Object.hasOwn(LENDARIOS,m.item)?m.item:null},{fim:['venceu','perdeu','fugiu'].includes(m.fim)?m.fim:'fugiu',pegos:[],B:{juntos:new Map(),parts:new Set([c])}},(m.caidos||[]).slice(0,2).filter(q=>Object.hasOwn(BICHOS,q.id)).map(q=>({id:q.id,lv:num(q.lv,1,NIVEL_MAX,1)})));
+      // luta avulsa contra chefe de um lugar que você ainda não abriu: vale o XP, mas não o item nem o prêmio cheio
+      const it=typeof m.item==='string'&&Object.hasOwn(LENDARIOS,m.item)?m.item:null,longe=!m.hist&&it&&!Object.keys(MAPAS).some(k=>abriu(k,S.f)&&MAPAS[k].gente.some(q=>q.item===it));
+      await premia({coop:1,tam:2,foes:[],pr:longe?20:premio(m.hist,num(m.pr,0,5000,0)),item:longe?null:it},{fim:['venceu','perdeu','fugiu'].includes(m.fim)?m.fim:'fugiu',pegos:[],B:{juntos:new Map(),parts:new Set([c])}},(m.caidos||[]).slice(0,2).filter(q=>Object.hasOwn(BICHOS,q.id)).map(q=>({id:q.id,lv:num(q.lv,1,NIVEL_MAX,1)})));
       c.hp=vidaMax(c);await desfecho(m.hist,m.fim);X.fimLuta?.();if(X.solta){X.solta=false;ocupado=false}}}
   // história em dupla: chamar, atender e o que acontece depois da luta
   const desistiu=new Set(),premio=(id,pr)=>{const g=TODOS.find(q=>q.id===id);return g?Math.round(g.pr*(S.f[id]?.5:1)):pr};
   async function desfecho(id,fim){const g=TODOS.find(q=>q.id===id);if(g&&fim==='venceu')S.f[g.id]=1;if(X.anda&&fim==='perdeu'){S.x=5;S.y=19;ANDA.t=1;ANDA.dir=0}X.luta=false;salva();temaLugar();mandaEu();
-    if(!X.anda)return desenha();explora();etiqueta();if(g&&fim==='venceu')await fala(...(g.vitoria||[`${g.n}: ${g.fim}`]))}
+    if(!X.anda)return desenha();explora();etiqueta();if(g&&fim==='venceu'){await fala(...(g.vitoria||[`${g.n}: ${g.fim}`]));if(MP.fora&&g.id===MP.chefe){ocupado=X.cenas=true;try{await achaNota(S.m);await tresDados();fecha();if(MP.final)await finalMundo()}finally{ocupado=X.cenas=false}}}}
   const meuMonstro=()=>new Promise(ok=>{const todos=[...S.time,...S.ref];folha.innerHTML=cabec('Seu monstro','<button data-i="x">Voltar</button>')+`<div class="corpo"><div class="grade">${todos.map((c,i)=>`<button data-i="${i}" class="${c===X.eu.c?'on':''}">${img(c.id)}${BICHOS[c.id].n}<br>nv ${c.lv} ${tag(BICHOS[c.id].t)}</button>`).join('')}</div></div>`;folha.hidden=false;folha.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{som('toque');if(b.dataset.i!=='x'){X.eu.c=todos[+b.dataset.i];mandaEu()}ok()})});
   const parDaLuta=()=>`<div class="dupla">${cartao(X.eu.nome+' (você)',X.eu)}<div class="af">+</div>${cartao(X.par.nome,X.par)}</div>`;
-  const esperaFim=()=>new Promise(ok=>{const t0=Date.now(),t=setInterval(()=>{if(X.fim||!X.luta&&Date.now()-t0>25000)X.fimLuta()},500);X.fimLuta=()=>{clearInterval(t);X.fimLuta=null;ok()}});
+  const esperaFim=()=>new Promise(ok=>{const t0=Date.now(),t=setInterval(()=>{if(X.fim||!X.luta&&!X.cenas&&Date.now()-t0>25000)X.fimLuta()},500);X.fimLuta=()=>{clearInterval(t);X.fimLuta=null;ok()}});
   const comeca=async id=>{X.topei=true;try{if(host)await luta(id);else await esperaFim()}catch(e){console.error(e);acaba('A batalha travou e foi encerrada. Seu progresso está salvo.')}finally{X.topei=false}};
   X.chama=async g=>{
     const avisa=t=>pergunta(cabec('Luta em dupla')+`<div class="corpo"><p>${t}</p><div class="esc"><button class="bt" data-v="k">Entendi</button></div></div>`).then(fecha);

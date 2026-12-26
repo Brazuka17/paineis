@@ -15,7 +15,7 @@ try:
     g.evaluate("()=>{VEL=.01;window.__v=window.__l=0;const v=TELA.verdadeiro,r=TELA.rolaExtra;TELA.verdadeiro=function(...a){window.__v++;return v.apply(this,a)};TELA.rolaExtra=function(b,o){if(o.papel==='lend')window.__l++;return r.call(this,b,o)}}")
     for i in range(3):g.evaluate("for(const c of S.time)c.hp=vidaMax(c);void lutar({foes:[novo('tatumbo3',58)],selvagem:true,bioma:'dia'})");f=ate(g)
     ok('golpe verdadeiro e Cachimbo na tela',f and g.evaluate('__v>0&&__l>0'),g.evaluate('[__v,__l]'));g.evaluate("S.eq=null;S.x=5;S.y=19;0")
-    ms=g.evaluate("Object.keys(MAPAS)")
+    ms=g.evaluate("Object.keys(MAPAS).filter(k=>!MAPAS[k].fora)")
     # item equipado aparece no Curumim, e quem cura serve café
     for k in g.evaluate("Object.keys(LENDARIOS)"):
         g.evaluate("k=>{S.len[k]=1;S.eq=k}",k);g.wait_for_timeout(150);ok('item no Curumim: '+k,g.evaluate("k=>MU.eu.children[0].material.map.image===texHeroi(k).image&&texHeroi(k).image!==texHeroi('').image&&texHeroi('')===TEXH['']",k))

@@ -19,10 +19,12 @@ def fim():
     srv.kill();ps and ps.kill();ok('nenhum erro de programa',not errs,errs[:3]);print('RESULTADO:',f'{len(falhas)} falhas: {falhas}' if falhas else 'tudo certo');sys.exit(1 if falhas else 0)
 INI="window.REDE_TESTE={lista:[{n:'a',u:'ws://127.0.0.1:9001'},{n:'b',u:'ws://127.0.0.1:9002'},{n:'morto',u:'ws://127.0.0.1:9009'}],queda:%d};"
 BOT="""()=>{const v=e=>e&&!e.disabled&&e.offsetParent!==null,q=s=>[...document.querySelectorAll(s)].filter(v),r=a=>a[Math.random()*a.length|0];
+ if($('#historia3')){$('#historia3').click();return 'cena'}
  if(!$('#dica').hidden){$('#dica .bt')?.click();return 'dica'}
  if(!folha.hidden){if(q('.lig').length)return 'sala';const b=q('#folha [data-v]').filter(e=>!['x','n'].includes(e.dataset.v));r(b)?.click();return 'folha'}
  if(modo!=='luta')return modo;
  const a=q('.op [data-v=s]');if(a.length){(window.__ac=(window.__ac||0)+1);r(q('.op [data-v]')).click();return 'aceita'}
+ const cb0=q('[data-gj],[data-u]');if(cb0.length){r(cb0).click();return 'chefe do mundo'}
  const d=q('.dfs [data-m]');if(d.length){window.__d=(window.__d||0)+1;r(d).click();return 'def'}
  if(q('.gp').length){window.__g=(window.__g||0)+1;const dp=q('.bdsp.on');if(dp.length&&Math.random()<.8){dp[0].click();window.__dsp=(window.__dsp||0)+1;return 'despertar'}const c=q('[data-a=combo]');if(c.length&&Math.random()<.5){c[0].click();return 'combo'}
   if(Math.random()<.1){q('[data-a=item]')[0].click();const o=q('.op button');if(!o.length){$('#vt').click();return 'it'}r(o).click();const z=q('.op button');z.length?r(z).click():$('#vt').click();return 'item'}
@@ -31,6 +33,7 @@ BOT="""()=>{const v=e=>e&&!e.disabled&&e.offsetParent!==null,q=s=>[...document.q
 # robô da campanha sozinho: joga, captura e usa itens
 AUTO="""()=>{ // robô: um toque por chamada, sempre em botão visível
  const v=e=>e&&!e.disabled&&e.offsetParent!==null;const q=s=>[...document.querySelectorAll(s)].filter(v);const r=a=>a[Math.random()*a.length|0];
+ if($('#historia3')){$('#historia3').click();return 'cena'}
  if(!$('#dica').hidden){const t=$('#dica h3').textContent;(window.__d=window.__d||[]).push(t);$('#dica .bt').click();return 'dica'}
  if(!folha.hidden){const b=q('#folha [data-v]').filter(e=>e.dataset.v!=='x'&&e.dataset.v!=='n'&&e.dataset.v[0]!=='@'&&e.dataset.v!=='d'&&e.dataset.v!=='salvar');if(b.length){r(b).click();return 'folha'}return 'folha?'}
  if(!cx2.hidden){cx2.click();return 'fala'}
@@ -72,6 +75,7 @@ def ate(g,lim=90):
     print('TRAVOU',s,g.evaluate("cmd.innerText+'|'+folha.innerText.slice(0,200)"));return False
 def chrome(p):return p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows'])
 B2="""()=>{const v=e=>e&&!e.disabled&&e.offsetParent!==null,q=s=>[...document.querySelectorAll(s)].filter(v),r=a=>a[Math.random()*a.length|0];
+ if($('#historia3')){$('#historia3').click();return 'cena'}
  if(!$('#dica').hidden){$('#dica .bt')?.click();return 'dica'}
  if(!cx2.hidden){cx2.click();return 'fala'}
  if(!folha.hidden){if(q('.lig').length)return 'sala';const t=folha.querySelector('h2')?.textContent||'';if(/^Chamando/.test(t))return 'chamando';if(/chamou você/.test(t)){if(window.__nega){q('[data-v=n]')[0].click();return 'nega'}window.__at=(window.__at||0)+1;q('[data-v=s]')[0].click();return 'atende'}
@@ -96,3 +100,9 @@ def chama(g,id):
         if g.query_selector('[data-v=j]'):g.click('[data-v=j]');break
         g.wait_for_timeout(30)
 def pronto(a,b):a.wait_for_function(f"SALA?.P?.a&&!SALA.P.oc");b.wait_for_function("SALA?.P?.a&&!SALA.P.oc")
+# jokenpô da imigração: joga para vencer (ou para perder), porque a ordem do agente é sempre a mesma
+JK="""(()=>{const j=folha.querySelector('.jk');if(!j||folha.hidden)return false;const k=j.querySelector('[data-v=k]');if(k){k.click();return true}const n=j.querySelectorAll('.jkh u').length;j.querySelector(`[data-v=${['a','t','p'][n%3]}]`)?.click();return true})()"""
+# aeroporto: escolhe o destino no mapa, embarca e passa pela imigração. Um toque por chamada
+VOA="""(k=>{if(!cx2.hidden){cx2.click();return}if(folha.hidden)return;const f=q=>folha.querySelector(q);if(f('.jk')){"""+"""const j=f('.jk'),c=j.querySelector('[data-v=k]');if(c)return c.click();const n=j.querySelectorAll('.jkh u').length;return j.querySelector(`[data-v=${['a','t','p'][n%3]}]`)?.click()}
+ if(f('.dest')){if(f('.dest .sel'))return f('[data-v=vai]').click();return f(`.dest [data-v="ir:${k}"]`)?.click()}
+ if(f('.tres'))return f('[data-v="0"]')?.click();(f('[data-v=s]')||f('[data-v=k]')||f('[data-v=r0]'))?.click()})"""

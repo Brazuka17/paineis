@@ -109,9 +109,9 @@ async function encerra(F,arte,rever){musica('titulo');
     cenaLivre('Dentro, um mapa. Não é o do Brasil. É o do mundo inteiro, e sete países piscam em vermelho.',mapaMundo,{som:'perigo',ms:11000}),
     cenaLivre('E um bilhete: "Socorro! Sete países acordaram brigando, cada um com o seu monstro. Todos procuram a mesma coisa. <b>Ninguém sabe dizer o que é.</b> Já perguntamos."',(D,k)=>{ceuD(D,'#07060f','#1a1030','#07060f');const V=[[-.64,262,'yeti'],[.02,250,'gargula'],[.64,262,'urso'],[-.66,452,'jacare'],[-.18,440,'passaro'],[.28,452,'serpente'],[.72,452,'raposa']];D.luz(0,300,300,'#5a3a9a',.55);V.forEach(([x,y,q],i)=>{const a=Math.max(0,Math.min(1,k*3-i*.28));if(!a)return;D.com(x*D.hw,y,()=>sombraMundo(D,q,i<3?'#33245e':'#4a357e'),{a,s:Math.min(.86,D.hw/215)})})},{som:'chefao'}),
     cenaLivre('No verso, um rabisco: uma seta apontando para baixo. Bem para baixo. <b>O centro do mundo.</b> E uma observação: "Levar lanche."',centroMundo,{som:'cena_terra',ms:5200}),
-    cenaLivre('Curumim olha para o mar. Os monstros olham para o Curumim.<br><b>CURUMIM x O MUNDO</b><br>Em breve.',(D,k)=>{ceuD(D,'#ff7a5a','#ffb05a','#ffe8b0');D.bola(0,300,96,'#fff2b0');D.g.fillStyle='#2a5a9a';D.g.fillRect(-D.hw,310,D.hw*2,200);for(let i=0;i<7;i++)D.linha([[-60+i*4+Math.sin(k*9+i)*20,326+i*16],[60-i*4+Math.sin(k*9+i)*20,326+i*16]],'#ffe8b0',4);D.g.fillStyle='#c89a60';D.g.fillRect(-D.hw,440,D.hw*2,80);bs.forEach((m,i)=>{const[x,y,h]=RODA[i];figura(D,m,x*D.hw,y-4,h*.86)});figura(D,nv[0],0,490,116)},{som:'item',ms:5200})]);
+    cenaLivre('Curumim olha para o mar. Os monstros olham para o Curumim.<br><b>CURUMIM x O MUNDO</b><br>O embarque já começou.',(D,k)=>{ceuD(D,'#ff7a5a','#ffb05a','#ffe8b0');D.bola(0,300,96,'#fff2b0');D.g.fillStyle='#2a5a9a';D.g.fillRect(-D.hw,310,D.hw*2,200);for(let i=0;i<7;i++)D.linha([[-60+i*4+Math.sin(k*9+i)*20,326+i*16],[60-i*4+Math.sin(k*9+i)*20,326+i*16]],'#ffe8b0',4);D.g.fillStyle='#c89a60';D.g.fillRect(-D.hw,440,D.hw*2,80);bs.forEach((m,i)=>{const[x,y,h]=RODA[i];figura(D,m,x*D.hw,y-4,h*.86)});figura(D,nv[0],0,490,116)},{som:'item',ms:5200})]);
   if(rever)return;
-  explora();await fala('A Fusão agora é sua para sempre: uma vez por luta, junte dois monstros por 3 turnos.','Uma sombra enorme passa pelo gramado, do lado esquerdo. Tem alguém importante esperando você.','E o Cerco Sem Fim continua lá na Caatinga, esperando um recorde.','Lá no norte de Brasília, atrás do palácio, uma jangada balança sozinha. Quando quiser conhecer o mundo, é por ali.')}
+  explora();await fala('A Fusão agora é sua para sempre: uma vez por luta, junte dois monstros por 3 turnos.','Uma sombra enorme passa pelo gramado, do lado esquerdo. Tem alguém importante esperando você.','E o Cerco Sem Fim continua lá na Caatinga, esperando um recorde.','Lá no norte de Brasília, atrás do palácio, as luzes de um aeroporto acenderam sozinhas. Quando quiser conhecer o mundo, é por ali.')}
 const mis2=(a,b,t)=>a+(b-a)*t;
 // mapa-múndi: sai do Brasil, visita os cinco lugares e abre no mundo todo
 const MUNDO_COR={S:['#4fae62','#63bd70','#429a57'],N:['#e0a84a','#eab95e','#cf963c'],E:['#8f86dc','#a298e6','#7b71c8'],F:['#e58446','#ef9a5c','#d37238'],A:['#e2cb55','#ecd970','#cfb644'],O:['#3cb3a8','#55c4b8','#2f9d94']};
@@ -178,23 +178,22 @@ async function propinas(rumo){for(const[id,n,cargo,falas,sim,nao]of SECRETARIOS)
     if(v!=='s'){await fala(nao);return false}S.din-=PROPINA;som('moeda');salva();mostraBrl();await fala(sim)}
   return true}
 async function impostoRenda(){const a=Math.floor(S.din*IR),d=Math.floor(S.usd*IR),[z,y]=window.ALIADO_?await Promise.all(['viloes','pisto1'].map(ALIADO_)):['',''];
-  if(!S.dicas.receita){S.dicas.receita=1;salva();await fala('Um guichê de papelão bloqueia o píer. Atrás dele, duas caras conhecidas, sujas de terra e com um carimbo novo.','Seu Cachaceiro: Snif... A gente está plantando as árvores, viu? Já plantamos ONZE. Mas este bico aqui é registrado!','Seu Pistolinha: NINGUÉM SAI DO BRASIL SEM DECLARAR! Monstro é dependente? Jangada é bem de luxo? ISSO QUEM DECIDE SOU EU!')}
+  if(!S.dicas.receita){S.dicas.receita=1;salva();await fala('Um guichê de papelão bloqueia o embarque. Atrás dele, duas caras conhecidas, sujas de terra e com um carimbo novo.','Seu Cachaceiro: Snif... A gente está plantando as árvores, viu? Já plantamos ONZE. Mas este bico aqui é registrado!','Seu Pistolinha: NINGUÉM SAI DO BRASIL SEM DECLARAR! Monstro é dependente? Janelinha é bem de luxo? ISSO QUEM DECIDE SOU EU!')}
   const v=await pergunta(cabec('Imposto de Renda')+`<div class="corpo"><div class="fest duas"><img src="${z}" alt=""><img src="${y}" alt=""></div><p>A alíquota é de <b>30%</b> de tudo o que você tem. Este imposto é <b>uma vez só</b>.</p><div class="bx"><div>Você tem<br><b>${brl(S.din)}${S.usd?` e ${usd(S.usd)}`:''}</b></div></div><div class="bx"><div>Imposto de Renda<br><b>${brl(a)}${d?` e ${usd(d)}`:''}</b></div></div><div class="bx"><div>Restituição<br><b>Um dia. Talvez.</b></div></div><div class="esc"><button class="bt" data-v="s">Pagar o imposto</button><button class="bt s" data-v="n">Agora não</button></div></div>`);fecha();
-  if(v!=='s'){await fala('Seu Pistolinha: SEM IMPOSTO, SEM JANGADA!','Seu Cachaceiro: Volte quando puder... snif... a gente fecha para o almoço. Das nove às cinco.');return false}
+  if(v!=='s'){await fala('Seu Pistolinha: SEM IMPOSTO, SEM AVIÃO!','Seu Cachaceiro: Volte quando puder... snif... a gente fecha para o almoço. Das nove às cinco.');return false}
   S.din-=a;S.usd-=d;S.ir=1;som('moeda');salva();mostraBrl();
   await fala(...(a+d?[]:['Seu Cachaceiro: Trinta por cento de... quase nada. Dá... quase nada. Snif. É o caso mais triste que eu já vi.']),'Seu Pistolinha: CARIMBADO! Declaração aceita! Agora some daqui antes que eu lembre da taxa do carimbo!','Seu Cachaceiro: Boa viagem, Curumim. Da próxima vez, é com os nossos secretários. Snif... Leve trocado.');return true}
-const FASES2=[['Estados Unidos','USA'],['Cuba','CUB'],['França','FRA'],['Rússia','RUS'],['Irã','IRN'],['China','CHN'],['Japão','JPN']];
-async function portaMundo(){ocupado=true;rota=[];seg=null;try{
-  if(!S.dicas.mundo){S.dicas.mundo=1;salva();await fala('Atrás do palácio tem um píer. No píer, uma jangada. Na jangada, um bilhete: "É só sentar. Ela sabe o caminho."','A Harpia olha a jangada, olha você, e resolve ir voando.')}
-  // na primeira vez, o imposto; depois, a propina de cada travessia
-  if(!await(S.ir?propinas('ida'):impostoRenda()))return;
+const FASES2=[['Estados Unidos','USA','eua'],['Cuba','CUB','cuba'],['França','FRA','franca'],['Rússia','RUS','russia'],['Irã','IRN','ira'],['China','CHN','china'],['Japão','JPN','japao']];
+// atrás do palácio: guichê do imposto na primeira vez, e depois o aeroporto
+async function portaMundo(){let segue=false;ocupado=true;rota=[];seg=null;try{
+  if(!S.dicas.mundo){S.dicas.mundo=1;salva();await fala('Atrás do palácio tem um aeroporto novinho. Ninguém lembra de ter construído. A placa diz: "Obra entregue antes do prazo."','A Harpia olha o avião, olha você, e resolve ir voando.')}
+  if(!S.ir&&!await impostoRenda())return;
   if(!S.cert)await entregaCert();
+  if(!S.dicas.ficcao){S.dicas.ficcao=1;await pergunta(cabec('Antes de decolar')+`<div class="corpo"><p style="font-size:20px">Daqui em diante, tudo é <b>invenção e brincadeira</b>.</p><p>Os chefes são monstros que mandam demais. Eles não são o povo do lugar, nem gente de verdade. Os negócios do Seu Cachaceiro e do Seu Pistolinha também são inventados.</p><p>O povo, em todo lugar, só quer viver em paz e comer bem.</p><div class="esc"><button class="bt" data-v="k">Entendi, vamos</button></div></div>`);fecha()}
+  await devolve7();
   if(!S.dicas.quizbrasilia){await quiz('brasilia');fecha()}
-  for(;;){const v=await pergunta(cabec('Curumim x o Mundo','<button data-v="x">Voltar</button>')+`<div class="corpo"><p><b>Sete países brigando, um planeta, zero explicações.</b> Cada chefe jura que foi o outro que começou.</p><div class="fases">${FASES2.map(([n],i)=>`<div><u>${i+1}</u><b>${n}</b><i>em construção</i></div>`).join('')}<div class="fim"><u>?</u><b>O centro do mundo</b><i>leve lanche</i></div></div><p>Monstros, itens lendários, dinheiro e Fusão: vai tudo junto com você. O imposto já está pago. Falta só o cafezinho dos secretários, a cada travessia.</p><div class="esc"><button class="bt" data-v="mapa">Ver o mapa do desafio</button><button class="bt s" data-v="fim">Rever o final</button></div></div>`);
-    if(v==='x'){fecha();break}fecha();
-    if(v==='mapa')await quadros([cenaLivre('Sete paradas. A jangada já está com o colete salva-vidas.',mapaMundo,{som:'perigo',ms:11000}),cenaLivre('E a última, bem embaixo de todas.',centroMundo,{som:'cena_terra',ms:5200})]);
-    else{const F=S.time.length>1?nomeFusao(BICHOS[S.time[0].id].n,BICHOS[S.time[1].id].n):'';await encerra(F,null,true);break}}
-  }finally{S.y=1;ANDA.t=1;ANDA.dir=1;ocupado=false;salva();explora()}}
+  segue=true}finally{if(!segue){S.y=1;ANDA.t=1;ANDA.dir=1;ocupado=false;salva();explora()}}
+  await aeroporto()}
 // silhuetas dos monstros do segundo jogo
 // lugares em volta do Curumim: x em meia tela, y do pé, altura
 const RODA=[[-.7,446,112],[.7,446,112],[-.4,390,92],[.4,390,92],[-.72,360,84],[.72,360,84]];

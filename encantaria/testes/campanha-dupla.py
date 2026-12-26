@@ -13,8 +13,8 @@ try:
     for m,gs in seq:
         if so and m not in so:continue
         for g in(A,B):g.evaluate("m=>{if(S.m!==m){S.m=m;S.x=5;S.y=19;ANDA.t=1;brilhos=[];explora();MU.mapa=null}}",m)
-        if m in('caatinga','brasilia'):
-            for g in(A,B):g.evaluate("()=>{for(const k of['maraca','muiraquita','berrante','pequi','caldeirao','poncho'])S.len[k]=1;S.eq=listaItens(Object.keys(S.len));salva();SALA?.mandaEu?.()}") # quem chega aqui já tem os itens dos chefes
+        if so or m in('caatinga','brasilia'):
+            for g in(A,B):g.evaluate("so=>{for(const k of['maraca','muiraquita','berrante','pequi','caldeirao','poncho'])S.len[k]=1;if(so)for(const k in LENDARIOS)S.len[k]=1;S.eq=listaItens(Object.keys(S.len));salva();SALA?.mandaEu?.()}",bool(so)) # quem chega aqui já tem os itens dos chefes
         A.wait_for_timeout(1200);pronto(A,B)
         for id,ch,lv in sorted(gs,key=lambda z:z[1]):
             for k,g in enumerate((A,B)):g.evaluate("([lv,k])=>{S.time.forEach((c,i)=>{const n=novo(formaNoNivel(BASES[(k*3+i)%BASES.length],lv),lv);if(!k&&ehFinal(n.id))n.pd=1;Object.assign(c,n)});salva()}",[lv+1,k])
@@ -32,6 +32,7 @@ try:
                 if f[0]!=f[1]:ok('história igual nos dois',False,id)
                 if all(f):break
             ok(f'{m}: {id}',all(f),f'nível {lv}, {i+1} tentativas')
+    if not so or 'eua' in so:ok('na dupla, os dois ganham a nota fria de cada chefe do mundo',all(g.evaluate("so=>PAISES.filter(k=>k!=='centro'&&(!so.length||so.includes(k))).every(k=>S.dicas['nota'+k])",so) for g in(A,B)))
     ok('os dois têm os mesmos avanços',st(A)['f'].split(',').sort()==st(B)['f'].split(',').sort() and st(A)['len']==st(B)['len'],f"{q[1]} quedas")
     b.close()
 except Exception as e:ok('teste chegou ao fim',False,str(e)[:300])

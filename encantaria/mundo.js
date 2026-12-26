@@ -153,6 +153,28 @@ T.HHH==.f...==..TT
 T....===========.T
 TT..f...==..f..TTT
 TTTTTTTTGGTTTTTTTT`.split('\n');
+const EUA=`TTTTTTTTGGTTTTTTTT
+TT..f...==...f..TT
+T......====......T
+T..,,..====..,,..T
+T.,,,,..==..,,,,.T
+T.,,,,..==..,,,,.T
+T..,,...==...,,..T
+T.......==.......T
+T##.####==####.##T
+T......====......T
+T.,,,..====..,,,.T
+T,,,,,..==..,,,,,T
+T,,,,,..==..,,,,,T
+T.,,,...==...,,,.T
+T.......==.......T
+T..f..======..f..T
+T....========....T
+T.HHH==.VVV.==...T
+T.HHH==.f...==.AAT
+T....=========.AAT
+TT..f...==..f..AAT
+TTTTTTTTGGTTTTTTTT`.split('\n');
 const BRASILIA=`TTTTTTTTGGTTTTTTTT
 TT..f..====..f..TT
 T......====......T
@@ -231,7 +253,7 @@ const GENTE_CERRADO=[
   {id:'luzia',x:10,y:6,n:'Luzia',cor:['#7650b5','#f3e3b4','#a8714a'],time:[['pequinho',33],['seriemim',33],['cupinzim',33],['mulabrasa',33]],pr:380,diz:'Eu conto as árvores que faltam. Hoje perdi a conta. Prove que você não veio cortar.',fim:'O Barão está lá em cima, rindo com a máquina ligada. Desligue.'},
   {id:'placa4',x:7,y:18,n:'Placa',placa:1,diz:'Cerrado. Mato alto: nível 28 ou mais, e cresce com o seu time. Ao norte, cheiro de fumaça e barulho de motor.'},
   {id:'barao',x:7,y:2,n:'Barão da Serra Elétrica',bicho:'barao',item:'pequi',time:[['barao',35]],pr:700,diz:'Barão: Mais um moleque no meu pasto! Isso aqui não é mato, é futuro. FUTURO! Liga a serra!',dica:'Ele põe fogo no campo: no fim de cada rodada, todos do seu time perdem vida, menos quem é de Fogo. Vá no nível 34 ou mais.',
-    vitoria:['O motor engasga, tosse e morre. Pela primeira vez em anos, dá para ouvir a seriema.','Barão: Eu só corto onde me mandam! A escritura chega pronta, com carimbo e tudo.','Barão: Quem assina? Dois. Um eu chamo de sócio, o outro também. Eles é que não sabem que eu sei.','Quarta pista! No bolso do Barão havia uma Semente de Pequi, a última. Agora é sua. Ele já fica equipado.','A noite cai e as estrelas do céu se juntam no formato de uma ave. Uma delas desce no mato da direita.']},
+    vitoria:['O motor engasga, tosse e morre. Pela primeira vez em anos, dá para ouvir a seriema.','Barão: Eu só corto onde me mandam! A escritura chega pronta, com carimbo e tudo.','Barão: Quem assina? Dois. Um eu chamo de sócio, o outro também. Eles é que não sabem que eu sei.','Quarta pista! No bolso do Barão havia uma Semente de Pequi, a última. Agora é sua. Ela já fica equipada.','A noite cai e as estrelas do céu se juntam no formato de uma ave. Uma delas desce no mato da direita.']},
   {id:'ema1',x:13,y:4,n:'Ema Celeste',bicho:'emaceleste',lenda:36,depois:'barao',diz:'A Ema Celeste pisa sem amassar o capim. Tem um céu inteiro nas penas dela.'}
 ];
 const ZONAS_CERRADO=[{x0:1,y0:3,x1:6,y1:7,lv:[28,31],sobe:1,b:['seriemim','cupinzim','guaralume','pequinho'],raro:'mulabrasa',muito:'brasito',n:4},{x0:11,y0:2,x1:16,y1:7,lv:[28,31],sobe:1,b:['pequinho','seriemim','cupinzim','tatuira'],raro:'quatim',n:4},{x0:1,y0:9,x1:5,y1:16,lv:[27,29],sobe:1,b:['cupinzim','tamanduque','seriemim'],raro:'jaguareu',n:3},{x0:14,y0:12,x1:17,y1:16,lv:[27,29],sobe:1,b:['pequinho','cupinzim','ararajo'],raro:'garrotim',n:2}];
@@ -273,7 +295,7 @@ const GENTE_CAATINGA=[
   {id:'biu',x:10,y:7,n:'Biu',cor:['#4a7ad0','#f0c860','#7a4c2c'],time:[['mandacarim',53],['bodim',53],['calanguim',53],['seriemim',53]],pr:960,diz:'Sou repentista: rimo na hora e brigo no compasso. Se perder para mim, viro verso. Se ganhar, vira você.',fim:'Lampião e Maria Bonita lutam juntos. Se um cair, o outro bate mais forte. Derrubem os dois por igual.'},
   {id:'placa7',x:7,y:18,n:'Placa',placa:1,diz:'Caatinga. Mato alto: nível 47 ou mais, e cresce com o seu time. Ao norte, o acampamento do cangaço. Só passa quem aguenta o Cerco.'},
   {id:'cerco',x:7,y:7,n:'Zé Estrelado',cor:['#8a5028','#d8303a','#a8714a'],cerco:1},
-  {id:'lampiao',x:7,y:2,n:'Lampião e Maria Bonita',bicho:'lampiao',duo:1,precisa:'cerco',item:'chapeu',time:[['lampiao',55],['mariabonita',55]],pr:1600,diz:'Dois lampiões azuis acendem na noite clara. Um chapéu de estrela, um leque de fita. A sanfona para.',dica:'Um cuida do outro: ela canta e cura, ele queima. A cada 4 turnos, Lampião Desperta.',
+  {id:'lampiao',x:7,y:2,n:'Lampião e Maria Bonita',bicho:'lampiao',duo:1,precisa:'cerco',item:'chapeu',time:[['lampiao',55],['mariabonita',55]],pr:1600,diz:'Dois lampiões azuis acendem na noite clara. Um chapéu de estrela, um leque de fita. A sanfona para.',dica:'Um cuida do outro: ela canta e cura, ele queima. A cada 4 turnos, Lampião Desperta. Vá no nível 54 ou mais.',
     vitoria:['O fogo azul baixa, e os dois tiram o chapéu.','Maria Bonita: Faz tempo que ninguém dança assim comigo.','Lampião: Dois doutores de colarinho vieram aqui. Um chorava, o outro gritava. Me ofereceram perdão no papel, com carimbo e tudo.','Lampião: Em troca, era para barrar o menino de cocar. Disseram que você vinha secar o açude.','Maria Bonita: O açude já estava seco, homem. Quem secou foi o cano deles.','Lampião: Pois o papel está aqui, e eu não preciso de perdão de ladrão. Sétima pista! O endereço é um palácio, em Brasília.','Ele põe o Chapéu Estrelado na sua cabeça. Já fica equipado.','No céu passa um risco azul, cantando. A primeira gota de chuva cai no seu nariz.']},
   {id:'maria1',x:9,y:2,n:'Maria Bonita',bicho:'mariabonita',junto:'lampiao'},
   {id:'ararinha1',x:14,y:5,n:'Ararinha-azul',bicho:'ararinha',lenda:56,depois:'lampiao',diz:'A Ararinha-azul pousa no galho seco, e o galho brota. Ela olha para você de lado, desconfiada, e com toda a razão.'}
@@ -292,13 +314,30 @@ const GENTE_BRASILIA=[
     diz:'Seu Cachaceiro: Snif... Olha ele aí. O menino que não deixa a gente trabalhar. Seu Pistolinha: TRABALHAR! E ele ainda trouxe os BICHOS!',dica:'O Calamar prende e se cura, o Peixe-espada bate muito forte. O Calamar Desperta a cada 4 turnos.',
     vitoria:['Seu Cachaceiro: Snif... Eu chorei em oito biomas. Oito! E ninguém nunca perguntou o que eu fazia com o lenço.','Seu Pistolinha: A CULPA É DELE! Eu só gritava! Quem assinava era ELE!','Seu Cachaceiro: Assinava com a SUA caneta! A que a gente perdeu na mata!','Curumim levanta a Caneta do Prefeito. Os dois ficam brancos.','Seu Pistolinha: ...Então só tem um jeito. O ACORDO.','Os dois apertam as mãos. As duas feras gritam, e o papel começa a enrolar as duas juntas.']},
   {id:'pisto1',x:10,y:2,n:'Seu Pistolinha',cor:['#2fa08a','#6a2a4a','#e8b48c'],junto:'viloes'},
-  {id:'placaM',placa:1,so:'acordao',x:7,y:1,n:'Placa',diz:'Píer do Mundo. Sete países em frente. Favor não alimentar os chefes.'},
+  {id:'placaM',placa:1,so:'acordao',x:7,y:1,n:'Placa',diz:'Aeroporto do Mundo. Sete países em frente. Favor não alimentar os chefes.'},
   {id:'acordao',x:8,y:2,n:'Acordão',bicho:'acordao',modo:'final',depois:'viloes'},
   {id:'harpia1',x:3,y:4,n:'Harpia',bicho:'harpia',lenda:64,depois:'acordao',diz:'A Harpia desce em silêncio, e a sombra dela cobre o palácio inteiro. Ela abaixa a cabeça para você. Só um pouco.'}
 ];
 const ZONAS_BRASILIA=[{x0:2,y0:3,x1:4,y1:5,lv:[54,58],sobe:1,b:['guaralume','tamanduque','seriemim','garrotim'],raro:'mulabrasa',n:2},{x0:14,y0:3,x1:16,y1:5,lv:[54,58],sobe:1,b:['ararajo','capibrejo','ipezim','jacarumbo'],raro:'jaguareu',n:2},{x0:2,y0:9,x1:4,y1:11,lv:[53,56],sobe:1,b:['mandacarim','chimarrim','bugim','preguim'],raro:'murucuta',n:2},{x0:14,y0:13,x1:17,y1:16,lv:[53,56],sobe:1,b:['calanguim','crioulim','beijim','saporim'],raro:'boitara',n:3}];
 const ZONAS_PAMPA=[{x0:1,y0:3,x1:6,y1:7,lv:[41,45],sobe:1,b:['crioulim','tuquim','chimarrim','garrotim'],raro:'guaralume',n:4},{x0:12,y0:3,x1:17,y1:7,lv:[41,45],sobe:1,b:['chimarrim','crioulim','tuquim','seriemim'],raro:'murucuta',n:4},{x0:1,y0:10,x1:6,y1:14,lv:[40,43],sobe:1,b:['tuquim','chimarrim','capibrejo'],raro:'jacarumbo',n:3},{x0:13,y0:12,x1:17,y1:16,lv:[40,43],sobe:1,b:['crioulim','tuquim','piranhim'],raro:'mulabrasa',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
+// ---------- Curumim x o Mundo: Estados Unidos ----------
+const GENTE_EUA=[
+  {id:'doleiro9',doleiro:1,x:2,y:20,n:'Doleiro',cor:['#f4efe0','#f6f1e4','#c98f62']},
+  {id:'agiota9',agiota:1,x:14,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
+  {id:'aero_eua',aero:1,x:14,y:20,n:'Comissária Zulmira',cor:['#2a6fb8','#ffb02a','#a8683c']},
+  {id:'betty',cura:1,x:5,y:20,n:'Dona Betty',cor:['#5ac8c0','#fff6ec','#e8b48c'],diz:'Dona Betty: Café! Um litro e meio, tamanho pequeno. Pronto, querido, todos com a vida cheia. E acordados até quinta.'},
+  {id:'suzy',loja:1,x:9,y:19,n:'Suzy do Refil',cor:['#e8483a','#fff6ec','#c98f62']},
+  {id:'joe',ferreiro:1,x:12,y:15,n:'Joe Bigorna',cor:['#4a4a5a','#a8683c','#c08d62']},
+  {id:'hank',x:12,y:9,n:'Hank',cor:['#3a6fc4','#f0c860','#e0a880'],time:[['bisonte',62],['aguia',62]],pr:1300,diz:'Bem-vindo ao meu quintal! Ele termina naquela montanha. Se pisar na grama, lute. Se não pisar, lute também.',fim:'Aqui tudo é grande. O quintal, o hambúrguer e a distância até o banheiro.'},
+  {id:'donna',x:5,y:7,n:'Donna Hashi',cor:['#c23a7a','#fff0d0','#8a5a3a'],time:[['copo',63],['aguia',63],['bisonte',63]],pr:1400,diz:'O preço na placa é cinco. No caixa vira sete. Com a gorjeta, nove. Vamos lutar, que é a única coisa sem taxa.',fim:'O Donão cobra tarifa até da sombra. Se pagar vinte por cento, ele amansa. Se não pagar, ele grita SANÇÃO e bate mais forte.'},
+  {id:'billy',x:11,y:7,n:'Billy Trovoada',cor:['#8a5028','#e8783a','#d8a078'],time:[['aguia',65],['copo',65],['bisonte',65],['murucuta',65]],pr:1500,diz:'Eu corro ATRÁS de tornado. Minha mãe queria que eu fosse dentista. Prepare-se!',fim:'O Pássaro-Trovão só aparece para quem deixa o Donão sem bandeirinha.'},
+  {id:'placa9',x:7,y:20,n:'Placa',placa:1,diz:'Estados Unidos. Mato alto: nível 61 ou mais, e cresce com o seu time. Os monstros daqui guardam metais. Preços não incluem imposto. Esta placa também não.'},
+  {id:'gorjetao1',x:8,y:2,n:'Donão do Mundo',bicho:'donao',item:'sphone',time:[['donao',66]],pr:2600,diz:'Um Pé-Grande de chapéu enorme finca uma bandeirinha no chão, outra na pedra e uma terceira no seu ombro. "Meu. Meu. Meu também."',dica:'A cada 3 rodadas ele cobra uma tarifa, em vida. Pagar 20% faz ele bater mais fraco, e 25% ainda abre a guarda dele. Não pagar deixa ele 50% mais forte. Vá no nível 65 ou mais.',
+    vitoria:['O globo rola pelo chão. Todas as bandeirinhas caem. Embaixo delas, o mundo continua o mesmo.','Donão do Mundo: Eu achei a escritura do planeta num leilão! Estava assinada por mim, com data de AMANHÃ. Achei normal.','Donão do Mundo: Dizem que existe um pó que muda ontem e amanhã. Se existe, é meu. Se não existe, também é meu.','Donão do Mundo: E foi Cuba que começou! Ou fui eu. Eu começo muita coisa, perco a conta.','Primeira pista do mundo! Ele deixa com você o Smart Phone. A capinha é de pelo.','Lá fora, uma nuvem abre os olhos. Tem alguém em cima do mato da esquerda.']},
+  {id:'trovao1',x:4,y:2,n:'Pássaro-Trovão',bicho:'trovao',lenda:68,depois:'gorjetao1',diz:'O Pássaro-Trovão pousa, e o chão recebe a notícia. Ele não cobra tarifa. Ele não cobra nada.'}
+];
+const ZONAS_EUA=[{x0:1,y0:3,x1:6,y1:7,lv:[62,66],sobe:1,b:['bisonte','aguia','copo','guaralume'],raro:'mulabrasa',n:4},{x0:12,y0:3,x1:17,y1:7,lv:[62,66],sobe:1,b:['copo','bisonte','aguia','tuiuvento'],raro:'jaguareu',n:4},{x0:1,y0:10,x1:6,y1:14,lv:[61,63],sobe:1,b:['bisonte','copo'],raro:'aguia',n:3},{x0:12,y0:10,x1:17,y1:14,lv:[61,63],sobe:1,b:['aguia','bisonte'],raro:'copo',n:3}];
 const MAPAS={
   clareira:{nome:'Aldeia do Curumim',l:CLAREIRA,gente:GENTE_CLAREIRA,zonas:ZONAS_CLAREIRA,chefe:'chefe',norte:'amazonia',dia:'mata',noite:'noite',treinador:'Treinador da aldeia',
     grama:['#a8e858','#78c830','#3c8c20'],trilha:['#e8f8d8','#b8d0b0','#88a088'],agua:['#5868e0','#a8c0ff','#3848b0']},
@@ -322,11 +361,15 @@ const MAPAS={
     chegada:['Caatinga. O sol bate no chão e volta. Tudo parece seco, e tudo está vivo, esperando.','Dona Severina: Entre, menino, que esse sol não pede licença. O senhor é o tal do Curumim?','Dona Severina: O açude secou de um dia para o outro. Não foi a seca, que essa a gente conhece pelo nome.','Dona Severina: De noite, no norte, tem luz azul e sanfona. Dizem que Lampião voltou, e que alguém pagou a passagem.']},
   brasilia:{nome:'Brasília',mundo:1,l:BRASILIA,gente:GENTE_BRASILIA,zonas:ZONAS_BRASILIA,chefe:'viloes',sul:'caatinga',dia:'brasilia',noite:'plenario',treinador:'Gente de Brasília',pedra:1,
     grama:['#b8dc78','#7cb850','#3f7a34'],trilha:['#f4e8dc','#dccab8','#a89884'],agua:['#3a78c8','#b0dcf8','#24508c'],
-    chegada:['Brasília. Tudo é branco, largo e reto. O eco dos seus pés chega antes de você.','Dona Dirce: Ô, meu filho! De cocar no meio desse terno todo? Já gostei.','Dona Dirce: Os dois moram lá no fundo. Um chora na janela, o outro grita na varanda. Mas ninguém chega neles sem passar pelos três palácios.','Dona Dirce: Cada palácio tem uma prova, e nenhuma é justa. Foi por isso que eu parei de ir. Você vai.']}
+    chegada:['Brasília. Tudo é branco, largo e reto. O eco dos seus pés chega antes de você.','Dona Dirce: Ô, meu filho! De cocar no meio desse terno todo? Já gostei.','Dona Dirce: Os dois moram lá no fundo. Um chora na janela, o outro grita na varanda. Mas ninguém chega neles sem passar pelos três palácios.','Dona Dirce: Cada palácio tem uma prova, e nenhuma é justa. Foi por isso que eu parei de ir. Você vai.']},
+  // daqui em diante é o Curumim x o Mundo. fora: dinheiro em BTC, metais no lugar de pedras, e o aeroporto leva de um país a outro
+  eua:{nome:'Estados Unidos',fora:1,abre:'acordao',l:EUA,gente:GENTE_EUA,zonas:ZONAS_EUA,chefe:'gorjetao1',sul:'brasilia',dia:'eua',noite:'lanchonete',treinador:'Gente dos Estados Unidos',pedra:1,
+    grama:['#e8d87a','#c4a848','#86702c'],trilha:['#c8ccd8','#a0a6b8','#6c7288'],agua:['#4a98d0','#c4ecf8','#2c6490'],
+    chegada:['Estados Unidos. A estrada é reta, o céu é largo, e o copo pequeno tem um litro e meio.','Dona Betty: Bem-vindo, querido! Como vai? Não precisa responder, é só o jeito da gente dizer oi.','Dona Betty: Está todo mundo procurando uma coisa. Ninguém sabe o quê. Mas ela é NOSSA, isso todo mundo sabe.','Dona Betty: A gente aqui é boa praça. O problema é o Donão. Ele acordou e disse que o mundo é o quintal dele. Fincou bandeira até no meu bolo.','Seu dinheiro virou BTC. O Joe Bigorna, ali na praça, troca pedra preciosa por metal.']}
 };
 let MP=MAPAS.clareira,GENTE=MP.gente,ZONAS=MP.zonas,LIMA=MP.grama,CLARO=MP.trilha;
 // um mapa abre quando o chefe do anterior cai
-const abriu=(k,f)=>!MAPAS[k].sul||!!f[MAPAS[MAPAS[k].sul].chefe];
+const abriu=(k,f)=>MAPAS[k].abre?!!f[MAPAS[k].abre]:!MAPAS[k].sul||!!f[MAPAS[MAPAS[k].sul].chefe];
 const TODOS=Object.values(MAPAS).flatMap(m=>m.gente);
 function usaMapa(k){const m=MAPAS[k]||MAPAS.clareira;if(m===MP)return;MP=m;GENTE=m.gente;ZONAS=m.zonas;LIMA=m.grama;CLARO=m.trilha;brilhos=[]}
 // a passagem do norte só abre depois do chefe; a do sul está sempre aberta

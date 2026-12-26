@@ -21,7 +21,7 @@ try:
     b=chrome(p)
     for w,h,fo in((411,803,'1'),(360,640,'0')):
         n=f'{w}x{h}';g=pag(b,'Rafa',58,['boitara3','capibrejo3','tatumbo3','ararajo3','mandacarim3','bodim3'],w=w,h=h)
-        g.evaluate("fo=>{for(const k in MAPAS)S.dicas[k]=1;for(const k of['verdade','pedras'])S.dicas[k]=1;for(const k of['clareira','amazonia','pantanal','cerrado','atlantica','pampa'])S.f[MAPAS[k].chefe]=1;for(const k in LENDARIOS)S.len[k]=k!=='semente'&&k!=='chapeu'?1:undefined;delete S.len.semente;delete S.len.chapeu;S.eq=['caneta'];S.vit=20;S.m='caatinga';S.x=8;S.y=12;salva();localStorage.setItem('encantaria-fofo',fo)}",fo)
+        g.evaluate("fo=>{for(const k in MAPAS)S.dicas[k]=1;for(const k of['verdade','pedras'])S.dicas[k]=1;for(const k of['clareira','amazonia','pantanal','cerrado','atlantica','pampa'])S.f[MAPAS[k].chefe]=1;for(const k in LENDARIOS)if(!LENDARIOS[k].smart&&k!=='semente'&&k!=='chapeu')S.len[k]=1;delete S.len.semente;delete S.len.chapeu;S.eq=['caneta'];S.vit=20;S.m='caatinga';S.x=8;S.y=12;salva();localStorage.setItem('encantaria-fofo',fo)}",fo)
         g.reload();g.wait_for_timeout(900);g.evaluate("GL.render=()=>{};0");g.click('#cont');g.wait_for_timeout(500);g.evaluate("VEL=.01;0")
         N=lambda i:f"GENTE.find(q=>q.id==='{i}')"
         # chefe não aceita antes do Cerco

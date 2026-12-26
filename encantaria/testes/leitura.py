@@ -9,7 +9,7 @@ try:
     b=chrome(p)
     for w,h,fo in((411,803,'1'),(360,640,'0')):
         n=f'{w}x{h}';g=pag(b,'Rafa',62,['boitara3','capibrejo3','tatumbo3','ararajo3'],w=w,h=h)
-        g.evaluate("fo=>{for(const k in MAPAS)S.dicas[k]=1;for(const k of['verdade','pedras'])S.dicas[k]=1;for(const q of TODOS)if(!q.lenda)S.f[q.id]=1;S.vit=20;S.din=1000;S.m='brasilia';S.x=8;S.y=12;for(const k in LENDARIOS)S.len[k]=1;S.eq=['maraca'];salva();localStorage.setItem('encantaria-fofo',fo)}",fo)
+        g.evaluate("fo=>{for(const k in MAPAS)S.dicas[k]=1;for(const k of['verdade','pedras','ficcao'])S.dicas[k]=1;for(const q of TODOS)if(!q.lenda&&!PAISES.some(k=>MAPAS[k].gente.includes(q)))S.f[q.id]=1;S.vit=20;S.din=1000;S.m='brasilia';S.x=8;S.y=12;for(const k in LENDARIOS)if(!LENDARIOS[k].smart)S.len[k]=1;S.eq=['maraca'];salva();localStorage.setItem('encantaria-fofo',fo)}",fo)
         g.reload();g.wait_for_timeout(1200);g.click('#cont');g.wait_for_timeout(700)
         # a conversa: retrato, nome, espera na primeira vez, rápida na segunda
         T='Doleiro: Segunda pista! Quem mandou fechar a mata mora em Brasília, e eu só troco o dinheiro.'
@@ -43,7 +43,7 @@ try:
         # Certificado na saída do Brasil
         g.evaluate("S.din=1000;S.ir=0;S.cert=0;S.m='brasilia';S.x=8;S.y=1;ANDA.t=1;ANDA.dir=1;explora();S.y=0;void chegou()");passa(g,"!!folha.querySelector('[data-v=n]')");g.click('[data-v=s]');ok(f'{n}: Deputado Vaivém entrega o Certificado',passa(g,"folha.innerText.includes('Certificado de Associação')&&!!folha.querySelector('[data-v=k]')"));g.screenshot(path=f'/tmp/cert-{w}.png');g.click('[data-v=k]');passa(g,"!!folha.querySelector('[data-v=r0],[data-v=mapa]')")
         if g.evaluate("!!folha.querySelector('[data-v=r0]')"):g.click('[data-v=r0]');g.wait_for_timeout(100);g.click('[data-v=k]')
-        ok(f'{n}: segue até a porta do mundo',passa(g,"!!folha.querySelector('[data-v=mapa]')"));ok(f'{n}: todos os itens valem e Curumim fica limpo',g.evaluate("S.cert===1&&S.eq.length===Object.keys(LENDARIOS).length&&visual().length===0&&carrega().cert===1&&leCodigo(geraCodigo(S)).cert===1&&leCodigo(geraCodigo(S)).eq.length===S.eq.length"))
-        g.click('[data-v=x]');g.wait_for_timeout(300);g.click('#bM');g.wait_for_timeout(200);g.click('[data-v="@mochila"]');g.wait_for_timeout(200);ok(f'{n}: na mochila só o ícone, sem os itens',g.evaluate("!!folha.querySelector('.certb')&&!folha.querySelector('[data-v^=\"len:\"]')&&!folha.innerText.includes(LENDARIOS.maraca.txt)"));g.screenshot(path=f'/tmp/moch-{w}.png');g.click('.certb');g.wait_for_timeout(150);ok(f'{n}: o toque mostra os efeitos',g.evaluate("Object.values(LENDARIOS).every(l=>folha.innerText.includes(l.n))"));g.screenshot(path=f'/tmp/certd-{w}.png')
+        ok(f'{n}: segue até a porta do mundo',passa(g,"!!folha.querySelector('[data-v=mapa]')"));ok(f'{n}: todos os itens valem e Curumim fica limpo',g.evaluate("S.cert===1&&S.eq.length===Object.values(LENDARIOS).filter(l=>!l.smart).length&&visual().length===0&&carrega().cert===1&&leCodigo(geraCodigo(S)).cert===1&&leCodigo(geraCodigo(S)).eq.length===S.eq.length"))
+        g.click('[data-v=x]');g.wait_for_timeout(300);g.click('#bM');g.wait_for_timeout(200);g.click('[data-v="@mochila"]');g.wait_for_timeout(200);ok(f'{n}: na mochila só o ícone, sem os itens',g.evaluate("!!folha.querySelector('.certb')&&!folha.querySelector('[data-v^=\"len:\"]')&&!folha.innerText.includes(LENDARIOS.maraca.txt)"));g.screenshot(path=f'/tmp/moch-{w}.png');g.click('.certb');g.wait_for_timeout(150);ok(f'{n}: o toque mostra os efeitos',g.evaluate("Object.values(LENDARIOS).filter(l=>!l.smart).every(l=>folha.innerText.includes(l.n))"));g.screenshot(path=f'/tmp/certd-{w}.png')
 except Exception as e:ok('teste foi até o fim',False,str(e)[:600])
 finally:fim()
