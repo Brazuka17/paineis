@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=25,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=27,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -64,12 +64,12 @@ function montaLuta(id,a,b,hist){
   // treinador: sem reservas do seu lado, ele vem um pouco abaixo do nível da dupla
   const lt=g?Math.max(4,Math.round(lv*.82)):lv;
   const base=g?.time?g.time.map(t=>t[0]):m.zonas.flatMap(z=>z.b),q=[...base].sort(()=>Math.random()-.5);if(q.length<2)q.push(q[0]);
-  return{foes:q.slice(0,2).map(i=>novo(formaNoNivel(i,lt),lt)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
+  return{foes:q.slice(0,2).map((i,n)=>comPedra(novo(formaNoNivel(i,lt),lt),m,n)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
 // são só dois monstros, sem reserva: o chefe vem com menos vida que na campanha
 const CHEFE_DUPLA=lv=>-Math.max(0,Math.round(lv<23?lv*.1:(28-lv)*.4));
 
 // vida a menos de cada chefe em dupla, medida em simulação para dar perto de 70% de vitória a quem joga com atenção
-const ALIVIO={mapingor:0.05,boiuna:0.13,minhocao:0.2,barao:0.06,cuca:0.13};
+const ALIVIO={mapingor:0.05,boiuna:0.13,minhocao:0.2,barao:0.06,cuca:0.13,teiniagua:0.19};
 
 async function dupla(cod0=''){
   if(ocupado&&!cod0)return;ocupado=true;rota=[];if(S.time.length&&!S.dicas.historia)S.dicas.historia=1;

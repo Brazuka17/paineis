@@ -13,7 +13,7 @@ try:
         for g in(A,B):g.evaluate("m=>{if(S.m!==m){S.m=m;S.x=5;S.y=19;ANDA.t=1;brilhos=[];explora();MU.mapa=null}}",m)
         A.wait_for_timeout(1200);pronto(A,B)
         for id,ch,lv in sorted(gs,key=lambda z:z[1]):
-            for k,g in enumerate((A,B)):g.evaluate("([lv,k])=>{S.time.forEach((c,i)=>{const n=novo(formaNoNivel(BASES[(k*3+i)%BASES.length],lv),lv);Object.assign(c,n)});salva()}",[lv+1,k])
+            for k,g in enumerate((A,B)):g.evaluate("([lv,k])=>{S.time.forEach((c,i)=>{const n=novo(formaNoNivel(BASES[(k*3+i)%BASES.length],lv),lv);if(!k&&ehFinal(n.id))n.pd=1;Object.assign(c,n)});salva()}",[lv+1,k])
             for i in range(12):
                 if i and i%3==0:
                     for g in(A,B):g.evaluate("()=>{S.time.forEach(c=>{c.lv=Math.min(NIVEL_MAX,c.lv+2);c.hp=vidaMax(c)});salva()}") # perdeu três vezes: treina um pouco

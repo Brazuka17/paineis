@@ -15,7 +15,7 @@ try:
         nada=None;vs=set()
         for k in [None]+g.evaluate("Object.keys(LENDARIOS)"):
             g.evaluate("k=>{S.eq=k}",k);g.wait_for_timeout(150);v=vis();nada=nada or v;vs.add(v)
-        ok(f'{n}: cada item muda o Curumim',len(vs)==6);g.evaluate("S.eq=null;0");g.wait_for_timeout(150);ok(f'{n}: guardar o item tira do Curumim',vis()==nada)
+        ok(f'{n}: cada item muda o Curumim',len(vs)==1+g.evaluate("Object.keys(LENDARIOS).length"));g.evaluate("S.eq=null;0");g.wait_for_timeout(150);ok(f'{n}: guardar o item tira do Curumim',vis()==nada)
         g.evaluate("GL.render=()=>{};0")
         ok(f'{n}: toda criatura tem imagem e modelo',g.evaluate("Object.keys(BICHOS).every(i=>sprite(i).url.startsWith('data:image')&&sprite(i).durl&&bicho3d(i,true)&&bicho3d(i,false)&&miniBicho(i,true))"))
         if novo:r=g.evaluate('FOFO_TODAS()');ok('todas as criaturas desenhadas, de frente e de costas',not r,r)
