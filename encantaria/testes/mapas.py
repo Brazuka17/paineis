@@ -22,9 +22,11 @@ try:
     g.evaluate("()=>{S.eq=null;window.__cf=new Set();window.__ci=setInterval(()=>__cf.add(ANDA.cafe||0),5);VEL=.3;S.time[0].hp=1;void conversa(GENTE.find(q=>q.cura))}");g.wait_for_timeout(1200);ok('café antes de curar',ate(g) and g.evaluate("clearInterval(__ci),[1,2,3].every(q=>__cf.has(q))&&!ANDA.cafe&&S.time[0].hp===vidaMax(S.time[0])"));g.evaluate("VEL=.01;0")
     for m in ms:
         ok(f'{m}: chegou',g.evaluate("S.m")==m);m=='pampa' and g.evaluate("S.dif='facil';S.time=S.time.map(c=>Object.assign(c,{lv:60,pd:3}));0");chefe=g.evaluate("GENTE.find(q=>q.bicho)?.id")
+        if m in('caatinga','brasilia'):
+            ok(f'{m}: chefe espera a prova antes',g.evaluate("(()=>{const b=GENTE.find(q=>q.precisa);void conversa(b);return new Promise(r=>setTimeout(()=>r(!cx2.hidden&&folha.hidden),200))})()"));ate(g);g.evaluate("S.time=S.time.map(c=>Object.assign(c,{lv:75,pd:3}));if(S.time.length<6)S.time.push(...['tatumbo3','ararajo3'].map(i=>Object.assign(novo(i,75),{pd:3})));for(const k in LENDARIOS)S.len[k]=1;S.eq=Object.keys(LENDARIOS);for(const q of GENTE)for(const k of[].concat(q.precisa||[]))S.f[k]=1;0")
         r=g.evaluate("(()=>{const f=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if('.,=f'.includes(cel(x,y))&&!quem(x,y)&&!caminho(x,y))f.push([x,y,cel(x,y)]);for(const q of GENTE)if(!DIRS.some(([a,b])=>caminho(q.x+a,q.y+b)))f.push(q.id);return f})()")
         ok(f'{m}: tudo alcançável antes do chefe',not [x for x in r if not (isinstance(x,list) and x[1]<=2)],r)
-        for q in g.evaluate("GENTE.filter(q=>!q.lenda).sort((a,b)=>!!a.bicho-!!b.bicho).map(q=>[q.id,!!q.time,!!q.loja])"):
+        for q in g.evaluate("GENTE.filter(q=>!q.lenda&&!q.junto&&!q.modo&&!q.cerco).sort((a,b)=>!!a.bicho-!!b.bicho).map(q=>[q.id,!!q.time,!!q.loja])"):
             f=False
             for n in range(12):
                 g.evaluate("q=>{for(const c of S.time)c.hp=vidaMax(c);void conversa(GENTE.find(g=>g.id===q))}",q[0])
@@ -34,6 +36,7 @@ try:
                 f=g.evaluate("q=>!!S.f[q]",q[0])
                 if f:break
             ok(f'{m}: {q[0]}',f,f'{n+1} tentativas' if q[1] else '')
+        if m=='brasilia':g.evaluate('S.f.acordao=1;0')
         l=g.evaluate("GENTE.find(q=>q.lenda)?.id");le=g.evaluate("GENTE.find(q=>q.lenda)?.bicho||GENTE.find(q=>q.lenda)?.b||null")
         if l:
             r=g.evaluate('''async()=>{const L=GENTE.find(q=>q.lenda),A=GENTE.find(q=>q.agiota),q=()=>new Promise(r=>setTimeout(r,120)),o=[],din=S.din,F=S.f;
@@ -49,7 +52,7 @@ try:
                 if n and pagou is None:pagou=g.evaluate("S.din<=__d0-100+200")
                 if f:break
             ok(f'{m}: lendário capturado',f,f'{n+1} tentativas');ok(f'{m}: lendário some do mapa depois da luta',not g.evaluate("GENTE.filter(aVista).some(q=>q.lenda)"))
-            g.evaluate("void conversa(GENTE.find(q=>q.agiota))");g.wait_for_timeout(200);ok(f'{m}: Agiota não vende o que já é seu','já está com você' in g.evaluate("cx2.innerText"));ate(g);g.evaluate("window.__cap=0;S.time=S.time.slice(0,4);0")
+            g.evaluate("void conversa(GENTE.find(q=>q.agiota))");g.wait_for_timeout(200);ok(f'{m}: Agiota não vende o que já é seu','já está com você' in g.evaluate("cx2.innerText"));ate(g);g.evaluate("window.__cap=0;S.time=S.time.slice(0,S.m==='caatinga'?6:4);0")
         ok(f'{m}: código de salvamento e recarga',g.evaluate("(()=>{salva();const a=leCodigo(geraCodigo(S)),b=carrega();return a.m===S.m&&b.m===S.m&&a.din===S.din&&Object.keys(a.f).length===Object.keys(S.f).length&&JSON.stringify(a.len)===JSON.stringify(S.len)&&b.time.length===S.time.length})()"))
         if m!=ms[-1]:g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)");g.wait_for_timeout(1300);ate(g)
         if m=='pampa':

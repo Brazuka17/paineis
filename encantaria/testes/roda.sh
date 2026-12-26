@@ -11,6 +11,7 @@ t python3 caneta.py
 t python3 som.py
 t python3 tela.py ${SEG:-60}
 t python3 mapas.py
+t python3 historia.py
 t python3 graficos.py
 t python3 conexao.py
 t python3 dupla.py

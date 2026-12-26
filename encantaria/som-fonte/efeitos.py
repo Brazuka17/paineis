@@ -176,13 +176,18 @@ def voz(tp,p,s): # p: tom (1 = normal), s: estágio 1..3 (4 = chefe)
     elif tp=='boiuna':x=mix((0,rosna(58,40,1.9,13,((130,1),(340,1),(900,.4))),1.6),(.1,filt(ruido(1.7),2500,8000)*np.sin(np.pi*T(1.7)/1.7),.8))
     elif tp=='monstro':x=mix((0,rosna(95*q*2,55*q*2,1.4,21,((240,1),(620,.9),(1700,.4))),1.6),(.1,rosna(140*q*2,80*q*2,1.1,33),.8))
     elif tp=='teini':x=mix((0,rosna(300,170,.9,28),.8),*[(i*.09,sino(f,.9),.2) for i,f in enumerate((880,1319,1760,2637))],(.3,filt(ruido(.9),3000,8000)*np.sin(np.pi*T(.9)/.9),.7))
+    elif tp=='bode':x=mix((0,form(tom(420*q,380*q,D*1.2,'saw',1,.02,.16,13),((700,1),(1500,.8),(2600,.4)))*1.6,.95))
+    elif tp=='gente':x=mix(*[(i*.16,form(tom(260*p*(1-.06*i),200*p*(1-.05*i),.15,'saw',2,.01,.02,6),((750,1),(1250,.8),(2600,.35)))*1.6,.9) for i in range(5)],(.0,assombro(1),.35))
+    elif tp=='polvo':x=mix((0,rosna(80,52,1.6,11,((200,1),(520,.9),(1300,.3))),1.4),*[(i*.12,tom(180+60*i,420+90*i,.12,'sin',3),.35) for i in range(8)],(.2,filt(ruido(1.2),200,900)*np.sin(np.pi*T(1.2)/1.2),1.4))
+    elif tp=='peixao':x=mix((0,rosna(240,120,1.1,38,((500,1),(1200,.9),(2600,.6))),1.1),(.05,sum(np.sin(2*np.pi*f*T(.8))*a for f,a in((1480,.5),(2890,.4),(4100,.3)))*env(.8,.002,5),.4))
+    elif tp=='acordo':x=mix((0,rosna(66,42,1.9,13,((170,1),(430,1),(1100,.5))),1.6),(.1,rosna(210,110,1.4,37),.8),*[(.3+i*.1,filt(ruido(.08),1500,7000)*env(.08,.002,5),.7,rg.uniform(-.7,.7)) for i in range(10)])
     else:raise Exception(tp)
     if s==4 or tp in('coruja',):x=eco(x,1,.3)
     else:x=eco(x,.25,.12)
     return x
-FAM=dict(brasito='cobra',boitara='cobra',botinho='boto',botarel='boto',curupinho='curupira',currupai='curupira',tatuira='tatu',tatumbo='tatu',redemunho='redemunho',guaralume='cacho',capibrejo='capi',jaguareu='felino',ararajo='arara',jacarumbo='jacare',tamanduque='tamandua',ipezim='planta',murucuta='coruja',mulabrasa='cavalo',tuiuvento='ave',piranhim='peixe',preguim='preguica',saporim='sapo',ariranim='lontra',garrotim='boi',quatim='roedor',guaiamim='caranguejo',bugim='bugio',beijim='beija',seriemim='canto',cupinzim='inseto',pequinho='planta',chimarrim='planta',tuquim='roedor',crioulim='cavalo')
-TOM=dict(chimarrim=.8,tuquim=.75,pequinho=1.2,quatim=1.1,crioulim=.9,boitara=.95,ararajo=1,seriemim=1)
-SOLO=dict(micodourado=('mico',1,2),cuca=('cuca',1,4),emaceleste=('ema',1,3),barao=('serra',1,4),cervopan=('cervo',1,3),minhocao=('verme',1,4),fullnayz=('monstro',.8,3),mapingor=('monstro',.55,4),queroquero=('quero',1,2),teiniagua=('teini',1,4),oncapintada=('felino',.72,3),boiuna=('boiuna',1,4))
+FAM=dict(brasito='cobra',boitara='cobra',botinho='boto',botarel='boto',curupinho='curupira',currupai='curupira',tatuira='tatu',tatumbo='tatu',redemunho='redemunho',guaralume='cacho',capibrejo='capi',jaguareu='felino',ararajo='arara',jacarumbo='jacare',tamanduque='tamandua',ipezim='planta',murucuta='coruja',mulabrasa='cavalo',tuiuvento='ave',piranhim='peixe',preguim='preguica',saporim='sapo',ariranim='lontra',garrotim='boi',quatim='roedor',guaiamim='caranguejo',bugim='bugio',beijim='beija',seriemim='canto',cupinzim='inseto',pequinho='planta',chimarrim='planta',tuquim='roedor',crioulim='cavalo',mandacarim='planta',calanguim='cobra',bodim='bode')
+TOM=dict(mandacarim=.7,calanguim=1.35,chimarrim=.8,tuquim=.75,pequinho=1.2,quatim=1.1,crioulim=.9,boitara=.95,ararajo=1,seriemim=1)
+SOLO=dict(micodourado=('mico',1,2),cuca=('cuca',1,4),emaceleste=('ema',1,3),barao=('serra',1,4),cervopan=('cervo',1,3),minhocao=('verme',1,4),fullnayz=('monstro',.8,3),mapingor=('monstro',.55,4),queroquero=('quero',1,2),teiniagua=('teini',1,4),oncapintada=('felino',.72,3),boiuna=('boiuna',1,4),ararinha=('arara',1.35,2),harpia=('ave',.62,3),lampiao=('gente',.8,4),mariabonita=('gente',1.5,4),calamar=('polvo',1,4),espadarte=('peixao',1,4),acordao=('acordo',1,4))
 if __name__=='__main__':
     ids=json.load(open('ids.json'));VZ={}
     dois={'brasito':1,'boitara':2,'boitara3':3,'botinho':1,'botarel':2,'botarel3':3,'curupinho':1,'currupai':2,'currupai3':3,'tatuira':1,'tatumbo':2,'tatumbo3':3}

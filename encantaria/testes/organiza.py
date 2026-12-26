@@ -31,7 +31,7 @@ try:
         ok(f'{n}: itens no código e na recarga',g.evaluate("[leCodigo(geraCodigo(S)),carrega()].every(q=>q.eq.join()===S.eq.join())"))
         ok(f'{n}: jogo salvo antigo continua valendo',g.evaluate("(()=>{const o=JSON.parse(JSON.stringify(S));o.eq='pequi';const a=limpa(o);o.eq=null;const c=limpa(o);o.eq=['x',3,'cuca'];return a.eq.join()==='pequi'&&!c.eq.length&&!limpa(o).eq.length})()"))
         g.click('[data-v=x]');g.wait_for_timeout(1500);g.evaluate("()=>{GL.render=window.__r||GL.render}");g.screenshot(path=f'/tmp/org-{w}-4.png')
-        g.evaluate("void lutar({foes:[novo('tuquim',20)],selvagem:true,bioma:'mata'})");g.wait_for_timeout(3500);ok(f'{n}: ficha da luta mostra quantos itens',g.evaluate("$('#hudM').innerText.includes('7 itens')"));g.screenshot(path=f'/tmp/org-{w}-5.png')
+        g.evaluate("void lutar({foes:[novo('tuquim',20)],selvagem:true,bioma:'mata'})");g.wait_for_timeout(3500);ok(f'{n}: ficha da luta mostra quantos itens',g.evaluate("$('#hudM').innerText.includes(Object.keys(LENDARIOS).length+' itens')"));g.screenshot(path=f'/tmp/org-{w}-5.png')
         g.click('body',position={'x':5,'y':5}) if False else None;g.context.close()
     b.close()
 except Exception as e:ok('teste chegou ao fim',False,str(e)[:400]);import traceback;print(traceback.format_exc()[-400:])

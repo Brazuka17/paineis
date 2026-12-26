@@ -9,11 +9,17 @@ try:
     def quedas(t):
         if CAI and time.time()-q[0]>CAI:
             q[0]=time.time();q[1]+=1;g=random.choice([A,B]);g.evaluate("SALA?.R?.fios.forEach(f=>f.derruba?.())")
+    so=os.environ.get('SO','').split()
     for m,gs in seq:
+        if so and m not in so:continue
         for g in(A,B):g.evaluate("m=>{if(S.m!==m){S.m=m;S.x=5;S.y=19;ANDA.t=1;brilhos=[];explora();MU.mapa=null}}",m)
+        if m in('caatinga','brasilia'):
+            for g in(A,B):g.evaluate("()=>{for(const k of['maraca','muiraquita','berrante','pequi','caldeirao','poncho'])S.len[k]=1;S.eq=listaItens(Object.keys(S.len));salva();SALA?.mandaEu?.()}") # quem chega aqui já tem os itens dos chefes
         A.wait_for_timeout(1200);pronto(A,B)
         for id,ch,lv in sorted(gs,key=lambda z:z[1]):
             for k,g in enumerate((A,B)):g.evaluate("([lv,k])=>{S.time.forEach((c,i)=>{const n=novo(formaNoNivel(BASES[(k*3+i)%BASES.length],lv),lv);if(!k&&ehFinal(n.id))n.pd=1;Object.assign(c,n)});salva()}",[lv+1,k])
+            for g in(A,B):g.evaluate("id=>{for(const k of[].concat(GENTE.find(q=>q.id===id).precisa||[]))S.f[k]=1;salva()}",id) # as provas de antes do chefe são de cada um
+            f=[False,False]
             for i in range(12):
                 if i and i%3==0:
                     for g in(A,B):g.evaluate("()=>{S.time.forEach(c=>{c.lv=Math.min(NIVEL_MAX,c.lv+2);c.hp=vidaMax(c)});salva()}") # perdeu três vezes: treina um pouco

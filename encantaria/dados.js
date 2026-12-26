@@ -68,7 +68,7 @@ const DIFICULDADES={
   normal:{n:'Normal',txt:'Equilibrado, com alguma recuperação após vencer',rec:.92,dano:1,def:1,pix:1,cura:.15,burro:.1},
   dificil:{n:'Difícil',txt:'Regras iguais para os dois lados',rec:1,dano:1,def:0,pix:0,cura:0,burro:0}
 };
-const NIVEL_MAX=60;
+const NIVEL_MAX=75;
 // quanto maior, mais rápido o time sobe de nível
 const RITMO_XP=2,XP_RESERVA=.75;
 const COND={
@@ -129,6 +129,16 @@ const BICHOS={
   crioulim:{n:'Crioulim',t:'vento',at:[4,2,5,3,2],cd:4,g:[[1,'rajada'],[1,'mordida'],[5,'rodopio'],[8,'vendaval']],x:'Nasceu correndo. O vento é que tenta acompanhar.'},
   queroquero:{n:'Quero-quero (Lendário)',t:'vento',at:[5,5,7,4,5],cd:12,lenda:1,vigia:1,g:[[1,'rajada'],[1,'bote'],[1,'susto'],[1,'vendaval']],x:'A sentinela do Pampa. Nunca dorme, nunca se distrai e já viu você chegando.'},
   teiniagua:{n:'Teiniaguá',t:'nenhum',at:[8,6,6,8,8],cd:99,chefe:1,encanta:1,desp:'fogo',g:[[1,'mordida'],[1,'carbunculo'],[1,'visagem'],[1,'tremor']],x:'Princesa encantada em salamandra. A pedra na testa dela já cegou muito ganancioso.'},
+  mandacarim:{n:'Mandacarim',t:'mata',at:[3,4,2,4,3],cd:4,g:[[1,'cipoada'],[1,'casca'],[5,'cipo'],[8,'seiva']],x:'Guarda água para o ano inteiro e não empresta. Abrace com cuidado.'},
+  calanguim:{n:'Calanguim',t:'fogo',at:[4,2,5,2,3],cd:4,g:[[1,'fagulha'],[1,'mordida'],[5,'ginga'],[8,'coivara']],x:'Fica no sol até virar brasa. Depois balança a cabeça, concordando com tudo.'},
+  bodim:{n:'Bodim',t:'terra',at:[4,4,3,3,2],cd:4,g:[[1,'pedrada'],[1,'tropeco'],[5,'tremor'],[8,'soterrar']],x:'Come capim, cerca, placa e contrato. Principalmente contrato.'},
+  ararinha:{n:'Ararinha-azul (Lendário)',t:'agua',at:[5,5,7,4,5],cd:12,lenda:1,brota:1,g:[[1,'jato'],[1,'rodopio'],[1,'cantiga'],[1,'pororoca']],x:'Sumiu do céu do sertão por vinte anos. Voltou, e onde ela canta, chove.'},
+  harpia:{n:'Harpia (Lendário)',t:'vento',at:[7,5,7,6,5],cd:13,lenda:1,danca:1,g:[[1,'rajada'],[1,'bote'],[1,'galhada'],[1,'vendaval']],x:'A maior águia do mundo. Viu a mata inteira cair e a mata inteira voltar.'},
+  calamar:{n:'Calamar Gigante',t:'nenhum',at:[8,8,5,8,8],cd:99,chefe:1,vm:1.5,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'pororoca'],[1,'remanso'],[1,'acalanto']],x:'A fera do Seu Cachaceiro. Tem oito braços, e todos estão no bolso de alguém.'},
+  espadarte:{n:'Peixe-espada',t:'nenhum',at:[9,6,8,7,6],cd:99,chefe:1,vm:1.3,fc:1.2,g:[[1,'bote'],[1,'jato'],[1,'susto'],[1,'pororoca']],x:'A fera do Seu Pistolinha. Aponta para tudo e raramente acerta o assunto.'},
+  acordao:{n:'Acordão',t:'nenhum',at:[10,8,7,9,8],cd:99,chefe:1,vm:2.6,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'bote'],[1,'pesadelo'],[1,'pororoca'],[1,'motosserra']],x:'As duas feras viraram uma, amarradas em fita, papel e carimbo. Ninguém leu as letras miúdas.'},
+  lampiao:{n:'Lampião',t:'nenhum',at:[8,7,6,7,7],cd:99,chefe:1,vm:1.25,fc:1.2,desp:'fogo',g:[[1,'queimada'],[1,'bote'],[1,'visagem'],[1,'tremor']],x:'Assombração de estrela na testa. O fogo azul do lampião dele nunca apagou.'},
+  mariabonita:{n:'Maria Bonita',t:'nenhum',at:[7,6,8,6,8],cd:99,chefe:1,vm:1.05,fc:1.1,g:[[1,'vendaval'],[1,'cantiga'],[1,'acalanto'],[1,'bote']],x:'Dança com leques de fita, e cada passo é um golpe. Ninguém a chamou de Bonita por acaso.'},
   oncapintada:{n:'Onça-pintada (Lendário)',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
   boiuna:{n:'Boiúna',t:'nenhum',at:[6,5,3,7,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'remanso'],[1,'abraco'],[1,'pororoca']],x:'A Cobra Grande. De noite, os olhos dela parecem as luzes de um barco.'},
   mapingor:{n:'Fullnay',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
@@ -151,9 +161,15 @@ const COMBOS={
   'assombro+terra':{af:0,n:'Cova Aberta',d:[2,8],alvo:['enredado'],txt:'O chão se abre e segura'},
   'assombro+vento':{af:2,n:'Assovio da Meia-Noite',d:[2,8],alvo:['exposto'],txt:'Um assovio que gela a espinha'}
 };
-const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
+const comboDe=(a,b)=>a==='nenhum'&&b==='nenhum'?{af:3,n:'Golpe Casado',d:[2,8],txt:'Os dois chefes atacam no mesmo passo'}:COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 // Evoluções: toda linha tem 3 formas. [origem, id, nome, nível, soma nos atributos, descrição]
 const FORMAS=[
+  ['mandacarim','mandacarim2','Mandacaruço',8,[1,1,0,1,1],'Quando ele aponta para cima, é porque vem chuva. Ou briga.'],
+  ['mandacarim2','mandacarim3','Mandacarei',16,[1,1,1,2,1],'Floresce uma noite por ano. Nessa noite, até a lua desce para ver.'],
+  ['calanguim','calanguim2','Calangaço',8,[1,1,1,1,1],'Corre em duas pernas quando o chão esquenta. O chão esquenta por causa dele.'],
+  ['calanguim2','calanguim3','Calangotauro',16,[2,1,1,1,1],'O último dos grandes lagartos do sertão. Os outros viraram história, ele não quis.'],
+  ['bodim','bodim2','Bodarrão',8,[1,1,0,1,1],'Usa gibão de couro por cima do próprio couro. Estilo é estilo.'],
+  ['bodim2','bodim3','Bodezão',16,[1,2,1,1,1],'Deu uma cabeçada na serra e a serra pediu desculpa.'],
   ['chimarrim','chimarrim2','Chimarraço',8,[1,1,0,1,1],'Já serve a vizinhança inteira. Ai de quem disser obrigado antes da hora.'],
   ['chimarrim2','chimarrim3','Chimarrei',16,[1,1,1,1,2],'Rei da roda. A água nunca esfria e a erva nunca lava.'],
   ['tuquim','tuquim2','Tucotaço',8,[1,1,0,1,1],'O túnel dele começa no Pampa. Ninguém achou o outro lado.'],
@@ -246,7 +262,9 @@ const LENDARIOS={
   pequi:{n:'Semente de Pequi',de:'Barão da Serra Elétrica',txt:'Uma vez por luta, quem levaria o golpe fatal fica com 1 de vida.'},
   caldeirao:{n:'Caldeirão da Cuca',de:'Cuca',txt:'As condições que seu time aplica duram uma rodada a mais e são mais difíceis de resistir.'},
   poncho:{n:'Poncho do Minuano',de:'Teiniaguá',txt:'Quem tem pedra já entra na luta com metade da carga do Despertar. E ninguém do seu time fica exposto.'},
-  caneta:{n:'Caneta do Prefeito',de:'Dalva',txt:'Você carrega 6 monstros no time, em vez de 4. Se guardar a caneta, os que sobram vão para o refúgio.'}
+  caneta:{n:'Caneta do Prefeito',de:'Dalva',txt:'Você carrega 6 monstros no time, em vez de 4. Se guardar a caneta, os que sobram vão para o refúgio.'},
+  chapeu:{n:'Chapéu Estrelado',de:'Lampião e Maria Bonita',txt:'Seu time faz crítico com 19 ou 20 no dado, e cada crítico enche 1 ponto da carga do Despertar.'},
+  semente:{n:'Semente do Brasil',de:'os dois vilões',txt:'No fim de cada rodada, quem está em campo no seu time recupera 5% da vida.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},

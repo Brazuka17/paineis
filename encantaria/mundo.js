@@ -131,6 +131,50 @@ T.HHH==.f...==..TT
 T....===========.T
 TT..f...==..f..TTT
 TTTTTTTTGGTTTTTTTT`.split('\n');
+const CAATINGA=`TTTTTTTTGGTTTTTTTT
+TT......==......TT
+T......====......T
+T..,,..====..,,..T
+T.,,,...==...,,,.T
+T.,,,...==...,,,.T
+T..,,...==....,..T
+TT......==......TT
+T##.###.==.###.##T
+T.....======.....T
+T.,,..======..,,.T
+T,,,,..====..,,,.T
+T,,,,.==..==.,,,.T
+T.,,..==TTT.==,,.T
+T.....==TTT.==~~.T
+T..f..==TTT.==~~~T
+T....========....T
+T.HHH==.VVV.==ff.T
+T.HHH==.f...==..TT
+T....===========.T
+TT..f...==..f..TTT
+TTTTTTTTGGTTTTTTTT`.split('\n');
+const BRASILIA=`TTTTTTTTTTTTTTTTTT
+TT..f..====..f..TT
+T......====......T
+T.,,.f.====.f.,,.T
+T.,,...====...,,.T
+THHHH..====..HHHHT
+THHHH..====..HHHHT
+T.==...====...==.T
+T.=============..T
+T.,,...====.HHHH.T
+T.,,...====.HHHH.T
+T.~~...====..==..T
+T~~~~..=========.T
+T~~~..==TTT.==,,.T
+T.~~..==TTT.==,,,T
+T..f..==TTT.==,,.T
+T....========....T
+T.HHH==.VVV.==ff.T
+T.HHH==.f...==..TT
+T....===========.T
+TT..f...==..f..TTT
+TTTTTTTTGGTTTTTTTT`.split('\n');
 // quem acha a caneta na mata. Não mora em mapa nenhum: vem até você
 const DALVA={id:'dalva',n:'Dalva',cor:['#d868b8','#2f9aa6','#a8714a']};
 const MW=18,MH=22,Q=16;
@@ -213,6 +257,37 @@ const GENTE_PAMPA=[
     vitoria:['A pedra esfria, e o canto vira só vento.','Teiniaguá: Eu fui princesa. Uma jura me prendeu nesta pele, e eu guardei o cerro por trezentos anos.','Teiniaguá: Dois homens me prometeram quebrar o encanto. Um chorava, o outro gritava. Em troca, eu devia cegar quem viesse defender a terra.','Teiniaguá: Encantado foi quem acreditou neles. Levaram a coxilha e deixaram um espelho.','Sexta pista! Ela tira das costas o Poncho do Minuano e põe nas suas. Ele já fica equipado.','Um grito corta o campo: quero-quero! Alguém viu tudo, lá do mato da direita.']},
   {id:'quero1',x:13,y:6,n:'Quero-quero',bicho:'queroquero',lenda:51,depois:'teiniagua',diz:'O Quero-quero abre as asas, mostra os esporões e não pisca. Aqui, quem chega se apresenta.'}
 ];
+const GENTE_CAATINGA=[
+  {id:'agiota7',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
+  {id:'severina',cura:1,x:4,y:19,n:'Dona Severina',cor:['#e8783a','#fff6e4','#a8714b'],diz:'Dona Severina: Água aqui é contada, mas café nunca faltou. Pronto, meu filho, todos com a vida cheia.'},
+  {id:'damiao',loja:1,x:9,y:18,n:'Seu Damião',cor:['#3a8a6a','#f3e3b4','#b88058']},
+  {id:'raimundo',x:12,y:10,n:'Raimundo',cor:['#b8743c','#7a4420','#8a5a3a'],time:[['bodim',50],['calanguim',50],['garrotim',50]],pr:860,diz:'Vaqueiro corre atrás de boi no meio do espinho. De gibão, sem medo. Quero ver a sua coragem.',fim:'Couro bom não é o que não rasga. É o que rasga e continua andando.'},
+  {id:'otilia',x:4,y:9,n:'Otília',cor:['#d8304a','#fff6d8','#c89468'],time:[['mandacarim',51],['calanguim',51],['cupinzim',51]],pr:900,diz:'Eu escrevo cordel. Já tenho o começo do seu: chegou um menino de cocar... Falta saber se ele ganha.',fim:'No Cerco do Cangaço, entre uma luta e outra, você escolhe um cordel. Escolha com calma: ele vale até o fim.'},
+  {id:'biu',x:10,y:7,n:'Biu',cor:['#4a7ad0','#f0c860','#7a4c2c'],time:[['mandacarim',53],['bodim',53],['calanguim',53],['seriemim',53]],pr:960,diz:'Sou repentista: rimo na hora e brigo no compasso. Se perder para mim, viro verso. Se ganhar, vira você.',fim:'Lampião e Maria Bonita lutam juntos. Se um cair, o outro bate mais forte. Derrubem os dois por igual.'},
+  {id:'placa7',x:7,y:18,n:'Placa',placa:1,diz:'Caatinga. Mato alto: nível 47 ou mais, e cresce com o seu time. Ao norte, o acampamento do cangaço. Só passa quem aguenta o Cerco.'},
+  {id:'cerco',x:7,y:7,n:'Zé Estrelado',cor:['#8a5028','#d8303a','#a8714a'],cerco:1},
+  {id:'lampiao',x:7,y:2,n:'Lampião e Maria Bonita',bicho:'lampiao',duo:1,precisa:'cerco',item:'chapeu',time:[['lampiao',55],['mariabonita',55]],pr:1600,diz:'Dois lampiões azuis acendem na noite clara. Um chapéu de estrela, um leque de fita. A sanfona para.',dica:'Um cuida do outro: ela canta e cura, ele queima. A cada 4 turnos, Lampião Desperta.',
+    vitoria:['O fogo azul baixa, e os dois tiram o chapéu.','Maria Bonita: Faz tempo que ninguém dança assim comigo.','Lampião: Dois doutores de colarinho vieram aqui. Um chorava, o outro gritava. Me ofereceram perdão no papel, com carimbo e tudo.','Lampião: Em troca, era para barrar o menino de cocar. Disseram que você vinha secar o açude.','Maria Bonita: O açude já estava seco, homem. Quem secou foi o cano deles.','Lampião: Pois o papel está aqui, e eu não preciso de perdão de ladrão. Sétima pista! O endereço é um palácio, em Brasília.','Ele põe o Chapéu Estrelado na sua cabeça. Já fica equipado.','No céu passa um risco azul, cantando. A primeira gota de chuva cai no seu nariz.']},
+  {id:'maria1',x:9,y:2,n:'Maria Bonita',bicho:'mariabonita',junto:'lampiao'},
+  {id:'ararinha1',x:14,y:5,n:'Ararinha-azul',bicho:'ararinha',lenda:56,depois:'lampiao',diz:'A Ararinha-azul pousa no galho seco, e o galho brota. Ela olha para você de lado, desconfiada, e com toda a razão.'}
+];
+const ZONAS_CAATINGA=[{x0:1,y0:3,x1:5,y1:7,lv:[47,51],sobe:1,b:['mandacarim','calanguim','bodim','cupinzim'],raro:'mulabrasa',n:4},{x0:12,y0:3,x1:17,y1:7,lv:[47,51],sobe:1,b:['calanguim','bodim','mandacarim','seriemim'],raro:'guaralume',n:4},{x0:1,y0:10,x1:6,y1:14,lv:[46,49],sobe:1,b:['bodim','calanguim','tatuira'],raro:'redemunho',n:3},{x0:13,y0:10,x1:17,y1:14,lv:[46,49],sobe:1,b:['mandacarim','bodim','pequinho'],raro:'murucuta',n:3}];
+const GENTE_BRASILIA=[
+  {id:'agiota8',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
+  {id:'dirce',cura:1,x:4,y:19,n:'Dona Dirce',cor:['#ffb03a','#fff6e4','#a8714c'],diz:'Dona Dirce: Eu ajudei a levantar esta cidade tijolo por tijolo. Café para quem veio consertar! Todos com a vida cheia.'},
+  {id:'genesio',loja:1,x:9,y:18,n:'Seu Genésio',cor:['#4fb85c','#f0c860','#8a5a3b']},
+  {id:'placa8',x:7,y:18,n:'Placa',placa:1,diz:'Brasília. Três palácios guardam a porta: o das Injustiças, o das Regras e o das Ações. Vença os três, e o caminho do norte se abre.'},
+  {id:'espelho',x:3,y:7,n:'Juiz Espelho',cor:['#f4f0fa','#4a2a5a','#e8c4a0'],modo:'injusticas'},
+  {id:'regra',x:14,y:7,n:'Dona Regra',cor:['#5a4a6a','#2a5a8a','#d8a884'],modo:'regras'},
+  {id:'carimbo',x:13,y:11,n:'Doutor Carimbo',cor:['#2c1a26','#5a3a4a','#c08d63'],modo:'acoes'},
+  {id:'viloes',x:7,y:2,n:'Seu Cachaceiro e Seu Pistolinha',bicho:'calamar',gente:1,cor:['#d86a2a','#33304a','#d8a078'],duo:1,precisa:['espelho','regra','carimbo'],barra:'Uma fita vermelha fecha a passagem. Nela está escrito: "Volte depois de passar pelos três palácios".',item:'semente',time:[['calamar',60],['espadarte',60]],pr:2400,
+    diz:'Seu Cachaceiro: Snif... Olha ele aí. O menino que não deixa a gente trabalhar. Seu Pistolinha: TRABALHAR! E ele ainda trouxe os BICHOS!',dica:'O Calamar prende e se cura, o Peixe-espada bate muito forte. O Calamar Desperta a cada 4 turnos.',
+    vitoria:['Seu Cachaceiro: Snif... Eu chorei em oito biomas. Oito! E ninguém nunca perguntou o que eu fazia com o lenço.','Seu Pistolinha: A CULPA É DELE! Eu só gritava! Quem assinava era ELE!','Seu Cachaceiro: Assinava com a SUA caneta! A que a gente perdeu na mata!','Curumim levanta a Caneta do Prefeito. Os dois ficam brancos.','Seu Pistolinha: ...Então só tem um jeito. O ACORDO.','Os dois apertam as mãos. As duas feras gritam, e o papel começa a enrolar as duas juntas.']},
+  {id:'pisto1',x:10,y:2,n:'Seu Pistolinha',cor:['#2fa08a','#6a2a4a','#e8b48c'],junto:'viloes'},
+  {id:'acordao',x:8,y:2,n:'Acordão',bicho:'acordao',modo:'final',depois:'viloes'},
+  {id:'harpia1',x:3,y:4,n:'Harpia',bicho:'harpia',lenda:64,depois:'acordao',diz:'A Harpia desce em silêncio, e a sombra dela cobre o palácio inteiro. Ela abaixa a cabeça para você. Só um pouco.'}
+];
+const ZONAS_BRASILIA=[{x0:2,y0:3,x1:4,y1:5,lv:[54,58],sobe:1,b:['guaralume','tamanduque','seriemim','garrotim'],raro:'mulabrasa',n:2},{x0:14,y0:3,x1:16,y1:5,lv:[54,58],sobe:1,b:['ararajo','capibrejo','ipezim','jacarumbo'],raro:'jaguareu',n:2},{x0:2,y0:9,x1:4,y1:11,lv:[53,56],sobe:1,b:['mandacarim','chimarrim','bugim','preguim'],raro:'murucuta',n:2},{x0:14,y0:13,x1:17,y1:16,lv:[53,56],sobe:1,b:['calanguim','crioulim','beijim','saporim'],raro:'boitara',n:3}];
 const ZONAS_PAMPA=[{x0:1,y0:3,x1:6,y1:7,lv:[41,45],sobe:1,b:['crioulim','tuquim','chimarrim','garrotim'],raro:'guaralume',n:4},{x0:12,y0:3,x1:17,y1:7,lv:[41,45],sobe:1,b:['chimarrim','crioulim','tuquim','seriemim'],raro:'murucuta',n:4},{x0:1,y0:10,x1:6,y1:14,lv:[40,43],sobe:1,b:['tuquim','chimarrim','capibrejo'],raro:'jacarumbo',n:3},{x0:13,y0:12,x1:17,y1:16,lv:[40,43],sobe:1,b:['crioulim','tuquim','piranhim'],raro:'mulabrasa',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
 const MAPAS={
@@ -230,9 +305,15 @@ const MAPAS={
   atlantica:{nome:'Mata Atlântica',l:ATLANTICA,gente:GENTE_ATLANTICA,zonas:ZONAS_ATLANTICA,chefe:'cuca',sul:'cerrado',norte:'pampa',dia:'atlantica',noite:'covil',treinador:'Treinador da Mata Atlântica',
     grama:['#86d880','#48a464','#1c6248'],trilha:['#dccca4','#b4a47c','#746c4c'],agua:['#3a8ab0','#b0e8f0','#205878'],
     chegada:['Mata Atlântica. A neblina desce da serra, e o verde tem mais tons do que nomes.','Vó Nair: Fale baixo, Curumim. Metade da vila dorme e não acorda, e não é cansaço.','Vó Nair: Quando o povo dorme, a cerca anda. Alguém canta lá em cima. Vá, mas não preste atenção na letra.']},
-  pampa:{nome:'Pampa',l:PAMPA,gente:GENTE_PAMPA,zonas:ZONAS_PAMPA,chefe:'teiniagua',sul:'atlantica',dia:'pampa',noite:'jarau',treinador:'Treinador do Pampa',pedra:1,
+  pampa:{nome:'Pampa',l:PAMPA,gente:GENTE_PAMPA,zonas:ZONAS_PAMPA,chefe:'teiniagua',sul:'atlantica',norte:'caatinga',dia:'pampa',noite:'jarau',treinador:'Treinador do Pampa',pedra:1,
     grama:['#cfe07a','#9cbc48','#5e8428'],trilha:['#f0dcb0','#d4b47c','#96784c'],agua:['#4a90c8','#c4ecf8','#2c5c8c'],
-    chegada:['Pampa. O campo é tão aberto que dá para ver o vento chegando.','Dona Eulália: Te achega, Curumim! O Quero-quero avisou faz meia hora que tu vinhas.','Dona Eulália: Os bichos daqui guardam pedras preciosas. Com a pedra certa, um monstro na forma final desperta.','Dona Eulália: E repara no cerro do Jarau, lá no norte. A luz vermelha voltou. Quem cercou a coxilha fez trato com ela.']}
+    chegada:['Pampa. O campo é tão aberto que dá para ver o vento chegando.','Dona Eulália: Te achega, Curumim! O Quero-quero avisou faz meia hora que tu vinhas.','Dona Eulália: Os bichos daqui guardam pedras preciosas. Com a pedra certa, um monstro na forma final desperta.','Dona Eulália: E repara no cerro do Jarau, lá no norte. A luz vermelha voltou. Quem cercou a coxilha fez trato com ela.']},
+  caatinga:{nome:'Caatinga',l:CAATINGA,gente:GENTE_CAATINGA,zonas:ZONAS_CAATINGA,chefe:'lampiao',sul:'pampa',norte:'brasilia',dia:'caatinga',noite:'cangaco',treinador:'Treinador da Caatinga',pedra:1,
+    grama:['#e8d490','#c8ac60','#8a7034'],trilha:['#f4dcb0','#dcb884','#a8804c'],agua:['#5aa0b0','#c4ecec','#38707c'],
+    chegada:['Caatinga. O sol bate no chão e volta. Tudo parece seco, e tudo está vivo, esperando.','Dona Severina: Entre, menino, que esse sol não pede licença. O senhor é o tal do Curumim?','Dona Severina: O açude secou de um dia para o outro. Não foi a seca, que essa a gente conhece pelo nome.','Dona Severina: De noite, no norte, tem luz azul e sanfona. Dizem que Lampião voltou, e que alguém pagou a passagem.']},
+  brasilia:{nome:'Brasília',l:BRASILIA,gente:GENTE_BRASILIA,zonas:ZONAS_BRASILIA,chefe:'viloes',sul:'caatinga',dia:'brasilia',noite:'plenario',treinador:'Gente de Brasília',pedra:1,
+    grama:['#b8dc78','#7cb850','#3f7a34'],trilha:['#f4e8dc','#dccab8','#a89884'],agua:['#3a78c8','#b0dcf8','#24508c'],
+    chegada:['Brasília. Tudo é branco, largo e reto. O eco dos seus pés chega antes de você.','Dona Dirce: Ô, meu filho! De cocar no meio desse terno todo? Já gostei.','Dona Dirce: Os dois moram lá no fundo. Um chora na janela, o outro grita na varanda. Mas ninguém chega neles sem passar pelos três palácios.','Dona Dirce: Cada palácio tem uma prova, e nenhuma é justa. Foi por isso que eu parei de ir. Você vai.']}
 };
 let MP=MAPAS.clareira,GENTE=MP.gente,ZONAS=MP.zonas,LIMA=MP.grama,CLARO=MP.trilha;
 // um mapa abre quando o chefe do anterior cai
@@ -243,7 +324,7 @@ function usaMapa(k){const m=MAPAS[k]||MAPAS.clareira;if(m===MP)return;MP=m;GENTE
 const aberta=(m,y)=>y>9?!!m.sul:!!m.norte&&!!S?.f[m.chefe];
 const cel=(x,y)=>{const c=MP.l[y]?.[x]||'T';return c==='G'?aberta(MP,y)?'=':'T':c==='P'?aberta(MP,0)?'=':'~':c};
 // quem está à vista: chefe some depois de vencido; lendário só aparece depois do chefe e até ser capturado
-const aVista=g=>g.lenda?!!S?.f[g.depois]&&!S.tem[g.bicho]&&!S.f[g.id]:!(g.bicho&&S?.f[g.id]);
+const aVista=g=>g.junto?!S?.f[g.junto]:g.modo&&g.depois?!!S?.f[g.depois]&&!S.f[g.id]:g.lenda?!!S?.f[g.depois]&&!S.tem[g.bicho]&&!S.f[g.id]:!(g.bicho&&S?.f[g.id]);
 let brilhos=[],chao=null;
 const sorteia=a=>a[Math.random()*a.length|0];
 function nasce(z){for(let i=0;i<60;i++){const x=z.x0+(Math.random()*(z.x1-z.x0)|0),y=z.y0+(Math.random()*(z.y1-z.y0)|0);if(cel(x,y)!==','||brilhos.some(b=>b.x===x&&b.y===y)||(S&&S.x===x&&S.y===y))continue;
