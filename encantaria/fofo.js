@@ -573,6 +573,15 @@ teiniagua(c){const l=[];l.push([T([[262,330],[340,344],[372,280],[338,226],[354,
 Object.assign(UNIP,{queroquero:mk('#a89888','#ffffff',{preto:'#2c2834',perna:'#f0506a',bico:'#ff5a5a',iris:'#ff2a4a',iris2:'#ffc0c8'}),teiniagua:mk('#4a2f58','#e8c4a0',{brasa:'#ff8a2a',joia:'#ff2a4a',joia2:'#b01038',rosa:'#ffb0b8',iris:'#ffd23d'})});
 ITEM_F.poncho=[[B([152,250],[200,242],[248,250],[300,316],[286,334],[238,340],[200,350],[162,340],[114,334],[100,316]),'poA'],[P([136,284],[264,284],[276,298],[124,298]),'poB',{n:1}],[P([118,306],[282,306],[290,317],[110,317]),'poC',{n:1}],[P([182,250],[218,250],[200,276]),'poB'],...[118,142,166,190,214,238,262,284].map(x=>[L([x,328],[x-2,344]),'poF',{t:4}])];
 Object.assign(PAL.heroi,{poA:'#b82a3a',poB:'#fff0d0',poC:'#2f9aa6',poF:'#fff0d0'});lins.poF=1;
+
+// Caneta do Prefeito: presa na faixa do cocar, como uma pena a mais
+ITEM_F.caneta=[[T([[104,156],[78,92],[56,32]],[10,12,9]),'pen'],[T([[56,32],[50,14]],[8,5]),'ouro'],[T([[90,122],[84,107]],[13,13]),'ouro'],[L([70,84],[56,46]),'penL',{t:5}],[P([92,152],[116,146],[120,182]),'claroB'],[L([106,154],[117,174]),'traco',{t:2.6}],[T([[82,58],[98,96]],[3.5,3.5]),'ouro']];
+Object.assign(PAL.heroi,{pen:'#2c3c8c',penL:'#9fb0ff'});lins.penL=1;
+GENTE_F.dalva=c=>gente({costas:c,saia:1,sob:5,cabAtras:[[B([92,160],[112,106],[200,84],[288,106],[308,160],[318,238],[280,276],[120,276],[82,238]),'cabelo']],
+  cabelo:[franja([100,192],[102,138],[146,104],[210,96],[262,108],[298,144],[300,192],[284,156],[236,122],[186,150],[134,158],[116,166])],cabC:[[L([140,140],[136,230]),'traco',{t:3,a:.35}],[L([200,130],[200,240]),'traco',{t:3,a:.35}],[L([260,140],[264,230]),'traco',{t:3,a:.35}]],
+  corpo:[[P([176,254],[200,280],[224,254]),'claro',{n:1}],[L([150,322],[200,330],[250,322]),'barra',{t:7}],...[[164,300],[190,312],[222,306],[244,296]].map(([x,y])=>[E(x,y,5),'flor',{n:1}])],corpoC:[[L([150,322],[200,330],[250,322]),'barra',{t:7}]],
+  frente:[...flor(120,128,30),[T([[262,262],[214,300],[168,330]],[4,4,4]),'fita'],[B([128,316],[186,316],[192,350],[180,362],[134,362],[122,350]),'bolsa'],[L([126,330],[188,330]),'traco',{t:3}],[E(157,332,5),'chama2',{n:1}]]});
+PG.dalva={...BP,pele:'#a8714a',cabelo:'#3a2230',sobr:'#3a2230',roupa:'#2f9aa6',barra:'#ffe27a',claro:'#d8f4f0',flor:'#ff7fb0',flor2:'#ffc0d8',fita:'#7a4a2a',bolsa:'#b5753c',calca:'#a8714a',sapato:'#7a3a4a'};
 /* ---------- liga os desenhos ao jogo ---------- */
 const S1={peca:cel(8,4,()=>'#33204d',4),linha:'#33204d'},REC='-28 -46 456 456';
 const svgF=(pe,pal,borda)=>`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${REC}">${defs}${pinta(pe.map(([p,k,o={}])=>lins[k]||k==='aro'?[p,'traco',{...o,t:o.t||5,c:k==='aro'?'#5a3a6a':pal[k]}]:[p,k,o]),pal,{...S1,grupo:`filter="url(#${borda?'adesivo':'contorno'})"`})}</svg>`;
@@ -614,16 +623,16 @@ function generica(q,i){const[ch,ro,pe]=q.cor,velha=/^(Dona|Vó|Seu)/.test(q.n),m
   return[gente(o),P]}
 const P0=(...p)=>B(...p);
 // Curumim com um ou mais itens. Cada combinação é desenhada uma vez, quando aparece
-const ORDEM=['poncho','muiraquita','berrante','pequi','caldeirao','maraca'],MONTA={};
+const ORDEM=['caneta','poncho','muiraquita','berrante','pequi','caldeirao','maraca'],MONTA={};
 const montaItens=e=>{const ch=chaveItens(e);return MONTA[ch]||=(async()=>{const cu=GENTE_F.curumim,ks=ORDEM.filter(k=>ch.split('+').includes(k)),junto=ks.length>1,vira=l=>l.map(([p,q,o])=>[esp(p),q,o]),P=k=>ITEM_F[k]||[];
   const frente=(fu)=>[...(junto&&ks.includes('berrante')?vira(P('berrante')):[]),...cu(0),...ks.filter(k=>!junto||k!=='berrante').flatMap(k=>fu?P(k):semFumo(P(k)))];
-  const costas=[...cu(1),...ks.flatMap(k=>k==='berrante'?junto?P(k):vira(P(k)):k==='caldeirao'||k==='poncho'||k==='pequi'?vira(semFumo(P(k))):[])];
+  const costas=[...cu(1),...ks.flatMap(k=>k==='berrante'?junto?P(k):vira(P(k)):k==='caldeirao'||k==='poncho'||k==='pequi'||k==='caneta'?vira(semFumo(P(k))):[])];
   HER[ch]={f:await boneca(frente(0),PAL.heroi,64),k:await boneca(costas,PAL.heroi,64),a:(await telaSvg(svgF(frente(1),PAL.heroi,1),220)).toDataURL('image/webp',.92)};return HER[ch]})().catch(e=>{console.error(e);delete MONTA[ch]})};
 window.prontoItens=montaItens;
 async function prepara(){
   await montaItens('');await montaItens(S?.eq||null);
   const cafe=CAFE_F().filter(q=>q[1]!=='fumo');for(const[n,dy]of[[1,44],[2,0],[3,-14]]){const base=FOFO.heroi().length-1,corpo=cafe.slice(0,base),mug=cafe.slice(base);HER['cafe'+n]={f:await boneca([...(n===3?corpo.filter(q=>!q[2]?.olho).concat(...[152,248].map(x=>[L([x-22,184],[x,194],[x+22,184]),'traco',{t:6}]).map(q=>[q])):corpo),...TF(mug,1,0,dy)],PAL.heroi,64)};HER['cafe'+n].k=HER['cafe'+n].f}
-  let i=0;for(const g of Object.values(MAPAS).flatMap(m=>m.gente)){if(g.bicho||g.placa)continue;const[pe,pal]=GENTE_F[g.id]?[GENTE_F[g.id](0),PG[g.id]]:generica(g,i++);GEN[g.cor]=await boneca(pe,pal,56)}}
+  let i=0;for(const g of[...Object.values(MAPAS).flatMap(m=>m.gente),DALVA]){if(g.bicho||g.placa)continue;const[pe,pal]=GENTE_F[g.id]?[GENTE_F[g.id](0),PG[g.id]]:generica(g,i++);GEN[g.cor]=await boneca(pe,pal,56)}}
 // ---------- mundo no mesmo traço ----------
 const jun=ps=>{const P=[],Nn=[],Co=[],c=new T3.Color();for(const[g0,x,y,z,sx,sy,sz,c1,c2]of ps){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=g.attributes.normal,a=new T3.Color(c1),b=new T3.Color(c2||c1);for(let i=0;i<p.count;i++){P.push(p.getX(i)*sx+x,p.getY(i)*sy+y,p.getZ(i)*sz+z);Nn.push(n.getX(i),n.getY(i),n.getZ(i));c.copy(b).lerp(a,Math.max(0,Math.min(1,n.getY(i)*.6+.5)));Co.push(c.r,c.g,c.b)}}
   const g=new T3.BufferGeometry();for(const[k,v]of[['position',P],['normal',Nn],['color',Co]])g.setAttribute(k,new T3.Float32BufferAttribute(v,3));return g};

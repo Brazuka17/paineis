@@ -131,6 +131,8 @@ T.HHH==.f...==..TT
 T....===========.T
 TT..f...==..f..TTT
 TTTTTTTTGGTTTTTTTT`.split('\n');
+// quem acha a caneta na mata. Não mora em mapa nenhum: vem até você
+const DALVA={id:'dalva',n:'Dalva',cor:['#d868b8','#2f9aa6','#a8714a']};
 const MW=18,MH=22,Q=16;
 // NPCs: rastreadores desafiam quem fala com eles
 const GENTE_CLAREIRA=[

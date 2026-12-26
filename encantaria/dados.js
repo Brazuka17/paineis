@@ -245,7 +245,8 @@ const LENDARIOS={
   berrante:{n:'Berrante da Boiada',de:'Minhocão',txt:'Seu time age primeiro na rodada e começa toda luta com 2 de Inspiração.'},
   pequi:{n:'Semente de Pequi',de:'Barão da Serra Elétrica',txt:'Uma vez por luta, quem levaria o golpe fatal fica com 1 de vida.'},
   caldeirao:{n:'Caldeirão da Cuca',de:'Cuca',txt:'As condições que seu time aplica duram uma rodada a mais e são mais difíceis de resistir.'},
-  poncho:{n:'Poncho do Minuano',de:'Teiniaguá',txt:'Quem tem pedra já entra na luta com metade da carga do Despertar. E ninguém do seu time fica exposto.'}
+  poncho:{n:'Poncho do Minuano',de:'Teiniaguá',txt:'Quem tem pedra já entra na luta com metade da carga do Despertar. E ninguém do seu time fica exposto.'},
+  caneta:{n:'Caneta do Prefeito',de:'Dalva',txt:'Você carrega 6 monstros no time, em vez de 4. Se guardar a caneta, os que sobram vão para o refúgio.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},

@@ -170,11 +170,12 @@ function itemNoHeroi(g,X,Y,dir,f,k){const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRe
     else if(dir===1){R('#d02818',10,10,2,1);R(o,1,9,12,7);R('#5c3b2c',11,10,1,1);R('#a86838',9,10,2,2);R('#e0b878',6,11,4,3);R('#f8ecc8',2,11,5,4);R('#fffce8',2,11,1,4)}
     else{R(o,7,10,9,6);R('#a86838',8,11,2,2);R('#e0b878',10,11,3,3);R('#f8ecc8',12,12,3,3);R('#fffce8',14,12,1,3)}}
   else if(k==='pequi'){const x=!dir?-1:L?0:12;R(o,x,11,5,5);R('#f8c820',x+1,12,3,3);R('#fff8a0',x+1,12,2,1);R('#c08010',x+3,14,1,1);R(o,x+1,9,3,2);R('#58b028',x+2,10,1,1)}
+  else if(k==='caneta'){const x=dir===1?13:L?9:0;R(o,x,-1,3,9);R('#2c3c8c',x+1,0,1,5);R('#8fa0f0',x+1,0,1,1);R('#ffc82e',x+1,5,1,1);R('#fff3d0',x+1,6,1,1)}
   else if(k==='poncho'){R(o,2,9,12,8);R('#b82a3a',3,10,10,6);R('#fff0d0',3,12,10,1);R('#2f9aa6',3,14,10,1);for(let x=3;x<13;x+=2)R('#fff0d0',x,16,1,1);if(!dir){R('#b8683c',7,10,2,1)}}
   else if(k==='caldeirao'){const x=!dir?10:L?-2:-1;R(o,x,11,8,2);R('#5af0a0',x+1,11,6,1);R('#c8ffd8',x+2,11,1,1);R(o,x+1,12,6,6);R('#4a4458',x+2,13,4,4);R('#8a84a0',x+2,13,1,2);R(o,x,17,2,2);R(o,x+6,17,2,2)}}
 const TEXH={};
 // vários itens juntos: o poncho fica por baixo, e o berrante passa para o outro lado para não brigar com o caldeirão
-const CAMADA=['poncho','muiraquita','berrante','pequi','caldeirao','maraca'];
+const CAMADA=['caneta','poncho','muiraquita','berrante','pequi','caldeirao','maraca'];
 function texHeroi(k){const c=/^cafe[123]$/.test(k)?k:chaveItens(listaItens(String(chaveItens(k)).split('+'))),ks=/^cafe/.test(c)?[c]:c?CAMADA.filter(q=>c.split('+').includes(q)):[];if(TEXH[c])return TEXH[c];const t=texDe(tela(80,96,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++){g.save();g.beginPath();g.rect(f*20,d*24,20,24);g.clip();const X=f*20+2,Y=d*24+3;heroi(g,X,Y,d,f);for(const q of ks){g.save();if(q==='berrante'&&ks.length>1&&d<2){g.translate(X*2+16,0);g.scale(-1,1)}itemNoHeroi(g,X,Y,d,f,q);g.restore()}g.restore()}}));t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return TEXH[c]=t}
 const RETR={};
 // Curumim de frente, para o menu
@@ -186,6 +187,7 @@ function auraItem(k,x,z,dir,dt,anda,e=1){if(!k||calmo)return;if(Array.isArray(k)
   else if(k==='muiraquita'){if(em(200))po((r()-.5)*.9,.35+r()*.6,sorteia(['#5af08c','#c8ffd8','#30b860']),{vy:.007,s:.055*e,m:44})}
   else if(k==='berrante'){if(anda&&em(80))po((r()-.5)*.5,.06,sorteia(['#dcae7e','#f0d8a8','#b88850']),{vy:.013,g:.0005,s:.09*e,m:32});if(em(1800))for(let i=0;i<6;i++)po((s||.5)*.6,.65,'#fff0b0',{vx:(s||1)*(.012+i*.004),vy:(i-2.5)*.004,s:.06*e,m:26})}
   else if(k==='pequi'){if(em(150))po(s?s*.55:dir?.4:-.5,.6,sorteia(['#ffe060','#fff8c0','#f8b820']),{vx:(r()-.5)*.012,vy:.009+r()*.006,s:.055*e,m:48})}
+  else if(k==='caneta'){if(em(420))po(s?s*.2:dir?.45:-.45,1.5+r()*.25,sorteia(['#ffe27a','#fff8d0']),{vy:-.004,s:.045*e,m:40})}
   else if(k==='poncho'){if(em(anda?60:120))po(-.7,.4+r()*.8,sorteia(['#ffffff','#d8f4ff','#a8e8f4']),{vx:.022+r()*.012,vy:(r()-.5)*.004,s:.05*e,m:46})}
   else if(k==='caldeirao'){if(em(110))po(s?s*.55:dir?-.45:.45,.8,sorteia(['#5af0a0','#a8ffd0','#b070f0']),{vx:(r()-.5)*.008,vy:.012+r()*.007,s:(.06+r()*.05)*e,m:46})}}
 function heroi3d(){
