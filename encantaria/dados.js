@@ -115,7 +115,7 @@ const BICHOS={
   bugim:{n:'Bugim',t:'fogo',at:[4,2,3,3,2],cd:4,g:[[1,'fagulha'],[1,'mordida'],[5,'labareda'],[8,'coivara']],x:'Grita às cinco da manhã. Todos os dias. Inclusive domingo.'},
   beijim:{n:'Beijim',t:'vento',at:[3,1,6,1,3],cd:5,g:[[1,'rajada'],[1,'rodopio'],[5,'ginga'],[8,'vendaval']],x:'Bate as asas tão rápido que chega antes do próprio zumbido.'},
   micodourado:{n:'Mico-leão-dourado (Lendário)',t:'mata',at:[5,3,6,4,5],cd:12,lenda:1,g:[[1,'cipoada'],[1,'copia'],[1,'ginga'],[1,'seiva']],x:'Quase sumiu do mundo e voltou. Hoje imita quem duvidou dele.'},
-  cuca:{n:'Cuca',t:'nenhum',at:[8,7,5,8,7],cd:99,chefe:1,enfeitica:1,g:[[1,'susto'],[1,'visagem'],[1,'acalanto'],[1,'pesadelo']],x:'Bruxa-mariposa que embala quem não devia dormir. Mexe o caldeirão com a unha.'},
+  cuca:{n:'Cuca',fc:1.5,t:'nenhum',at:[8,7,5,8,7],cd:99,chefe:1,enfeitica:1,g:[[1,'susto'],[1,'visagem'],[1,'acalanto'],[1,'pesadelo']],x:'Bruxa-mariposa que embala quem não devia dormir. Mexe o caldeirão com a unha.'},
   seriemim:{n:'Seriemim',t:'vento',at:[3,2,5,2,2],cd:4,g:[[1,'rajada'],[1,'mordida'],[5,'rodopio'],[8,'vendaval']],x:'Canta tão alto que o eco pede para ela parar.'},
   cupinzim:{n:'Cupinzim',t:'assombro',at:[2,5,1,4,3],cd:4,g:[[1,'susto'],[1,'casca'],[5,'visagem'],[8,'pesadelo']],x:'Um cupinzeiro que acende de noite. Mil luzinhas, uma vontade só.'},
   pequinho:{n:'Pequinho',t:'mata',at:[3,4,2,3,3],cd:3,g:[[1,'cipoada'],[1,'cipo'],[5,'casca'],[8,'seiva']],x:'Cheiroso por fora, espinhoso por dentro. Não morda.'},

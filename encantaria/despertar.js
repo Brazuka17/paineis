@@ -279,7 +279,10 @@ const CENAS=(()=>{
   // desenha um quadro: parte 'abre' ou 'golpe'
   function quadro(cv,parte,k,o){const w=cv.width,h=cv.height,G=cv.getContext('2d');g=G;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,w,h);const e=h/500;hw=w/2/e;g.setTransform(e,0,0,e,w/2,0);C={t:o.t0,m:o.m,e:o.e};
     g.save();if(parte==='abre')abre(k,o);else(F[o.id]||F.boitara3)(k);g.restore()}
-  return{F,quadro,imgPedra,CG}
+  // o mesmo pincel, para os golpes: y vai de 0 a 500 e x=0 é o meio da tela
+  const gota=(x,y,r,cor)=>forma(()=>{g.moveTo(x,y-r*1.7);g.quadraticCurveTo(x+r*1.3,y-r*.1,x+r*.8,y+r*.5);g.arc(x,y+r*.3,r*.85,.2,PI-.2);g.quadraticCurveTo(x-r*1.3,y-r*.1,x,y-r*1.7)},cor,3);
+  const pincel=(ctx,w,h,t)=>{g=ctx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,w,h);const e=h/500;hw=w/2/e;g.setTransform(e,0,0,e,w/2,0);C={t,e:[],m:null};return{g,forma:(f,...o)=>forma(()=>f(g),...o),poli,linha,bola,anel,luz,clar,com,estrela,tri,chama,folha,olho,pedacos,chuva,raio,gota}};
+  return{F,quadro,imgPedra,CG,pincel,conta:{R,S,sai,ent,vai,mis}}
 })();
 // imagem da criatura num quadro só, para desenhar depressa
 const RETRATO={};
@@ -292,6 +295,6 @@ async function cenaDespertar(id,alvos,{lado=0,pd=1,rapido=false}={}){
   if(o.t==='nenhum')o.t='assombro';
   c.width=Math.max(60,Math.round(r.width*q));c.height=Math.max(60,Math.round(r.height*q));c.hidden=false;let pulou=false;const pula=()=>{pulou=true};c.onclick=pula;const t0=performance.now();
   const parte=(p,ms)=>new Promise(ok=>{let v=-1;anima(calmo?ms*.5:ms,k=>{if(v>=1)return;if(pulou)k=1;v=k;o.t0=performance.now()-t0;CENAS.quadro(c,p,calmo?Math.min(.8,k):k,o);if(k>=1)ok()})});
-  try{som('desperta');navigator.vibrate?.([60,40,120]);await parte('abre',rapido?1100:2100);if(!pulou){som('cena_'+o.t);await parte('golpe',3400)}som('estouro');navigator.vibrate?.(200)}
+  try{abaixa((rapido?1.1:2.1)+3.2,.1);som('desperta');voz(id,{d:rapido?.4:1.1,v:1.3});navigator.vibrate?.([60,40,120]);await parte('abre',rapido?1100:2100);if(!pulou){som('cena_'+o.t);await parte('golpe',3400)}som('estouro');navigator.vibrate?.(200)}
   finally{c.onclick=null;c.hidden=true;c.width=c.height=1}
   if(!calmo)$('#clarao').animate([{opacity:.9},{opacity:0}],{duration:420})}

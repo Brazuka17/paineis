@@ -8,6 +8,7 @@ t node regras.js
 t python3 despertar.py
 t python3 organiza.py
 t python3 caneta.py
+t python3 som.py
 t python3 tela.py ${SEG:-60}
 t python3 mapas.py
 t python3 graficos.py

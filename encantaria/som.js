@@ -1,10 +1,67 @@
-// Sons e música feitos na hora, sem arquivos. Baião simples: zabumba, triângulo e uma sanfoninha quadrada.
-let AC=null,mudo=false,semMusica=false,faixa=null,passo=0,prox=0;
-function liga(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{}if(AC?.state==='suspended')AC.resume()}
-function nota(f,t,dur,tipo='square',vol=.05,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+// Som do jogo. Música, efeitos e vozes vêm prontos da pasta audio (compostos em som/, instrumentos FluidR3, licença MIT).
+// Se um arquivo não abrir, o jogo usa a versão simples feita na hora, no fim deste arquivo.
+let AC=null,mudo=false,semMusica=false,faixa=null,saiMus,saiSom,abafo;
+function liga(){
+  if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)();
+    const fim=AC.createDynamicsCompressor();fim.threshold.value=-9;fim.knee.value=8;fim.ratio.value=8;fim.attack.value=.003;fim.release.value=.18;fim.connect(AC.destination);
+    saiMus=AC.createGain();saiMus.gain.value=VOL_MUS;abafo=AC.createBiquadFilter();abafo.type='lowpass';abafo.frequency.value=20000;saiMus.connect(abafo).connect(fim);saiSom=AC.createGain();saiSom.gain.value=VOL_SOM;saiSom.connect(fim);
+    abreEfeitos();if(faixa){const f=faixa;faixa=null;musica(f)}}catch{AC=null}
+  if(AC?.state==='suspended'&&!document.hidden)AC.resume()}
+let VOL_MUS=.8,VOL_SOM=1;
+// volumes de 0 a 3 escolhidos em START
+function volumes(m,s){VOL_MUS=[0,.3,.55,.8][m]??.8;VOL_SOM=[0,.4,.7,1][s]??1;semMusica=!m;mudo=!s;if(!AC)return;saiMus.gain.setTargetAtTime(VOL_MUS,AC.currentTime,.05);saiSom.gain.setTargetAtTime(VOL_SOM,AC.currentTime,.05);if(semMusica)paraTudo();else if(faixa&&!TOCA){const f=faixa;faixa=null;musica(f)}}
+document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+document.addEventListener('pointerdown',liga,true);document.addEventListener('keydown',liga,true);
+
+/* ---------- arquivos ---------- */
+const DUR={"titulo":86.4,"clareira":80.0,"amazonia":83.0769,"pantanal":92.9032,"cerrado":85.7143,"atlantica":93.913,"pampa":101.5385,"selvagem":48.6957,"treinador":51.8919,"dupla":58.1818,"chefe":57.931,"lenda":38.6842,"venda":43.6364,"refugio":53.3333},LACO={"amazonia":0.113417,"atlantica":0.106104,"cerrado":0.114646,"chefe-q":0.117438,"chefe":0.065917,"clareira":0.086083,"dupla-q":0.105313,"dupla":0.097854,"lenda-q":0.09,"lenda":0.071208,"pampa":0.090104,"pantanal":0.094,"refugio":0.076438,"selvagem-q":0.101542,"selvagem":0.204479,"titulo":0.088042,"treinador-q":0.116646,"treinador":0.113021,"venda":0.080917},COM_CALOR=['selvagem','treinador','dupla','chefe','lenda'];
+const EFEITOS={"toque":[0.05,0.065],"volta":[0.175,0.08],"dado":[0.315,0.022],"cai":[0.397,0.11],"bom":[0.567,0.343],"ruim":[0.97,0.47],"moeda":[1.5,0.33],"passo":[1.89,0.05],"gole":[2.0,0.4],"flauta":[2.46,1.147],"golpe":[3.667,0.22],"forte":[3.947,0.45],"erra":[4.457,0.26],"esquiva":[4.777,0.304],"bloqueio":[5.14,0.37],"bloqueou":[5.571,0.739],"cura":[6.369,1.015],"melhora":[7.445,0.597],"piora":[8.101,0.699],"cai2":[8.86,1.135],"entra":[10.055,0.495],"carga":[10.611,0.85],"estouro":[11.521,1.019],"critico":[12.6,0.799],"sorte20":[13.458,0.869],"tropeca":[14.388,0.516],"inspira":[14.964,0.785],"cond":[15.809,0.188],"sono":[16.057,1.068],"pronto":[17.185,1.005],"golpe_fogo":[18.25,0.5],"forte_fogo":[18.81,1.0],"golpe_agua":[19.87,0.45],"forte_agua":[20.38,1.015],"golpe_mata":[21.456,0.38],"forte_mata":[21.896,0.769],"golpe_terra":[22.725,0.572],"forte_terra":[23.357,1.041],"golpe_vento":[24.459,0.65],"forte_vento":[25.169,1.191],"golpe_assombro":[26.42,1.125],"forte_assombro":[27.604,1.458],"golpe_fera":[29.122,0.231],"forte_fera":[29.413,0.5],"tiro_fogo":[29.973,0.4],"tiro_agua":[30.433,0.35],"tiro_mata":[30.843,0.29],"tiro_terra":[31.193,0.4],"tiro_vento":[31.653,0.4],"tiro_assombro":[32.113,0.42],"pix":[32.593,0.471],"pixgira":[33.124,0.13],"combo":[33.314,0.951],"desperta":[34.324,2.729],"cena_fogo":[37.113,3.768],"cena_agua":[40.941,3.802],"cena_mata":[44.803,3.559],"cena_terra":[48.422,3.807],"cena_vento":[52.29,3.616],"cena_assombro":[55.965,4.032],"fusao_luz":[60.057,2.418],"vitoria":[62.536,6.406],"vitoria2":[69.002,10.821],"derrota":[79.882,9.516],"nivel":[89.459,3.483],"evolui":[93.002,11.937],"item":[104.999,7.342],"captura":[112.401,4.264],"perigo":[116.725,0.85],"chefao":[117.635,5.246],"duelo":[122.942,3.967],"encontro":[126.968,3.912]},VOZES={"brasito":[0.05,0.57],"boitara":[0.68,0.737],"botinho":[1.477,0.558],"botarel":[2.095,0.653],"curupinho":[2.808,0.507],"currupai":[3.375,0.626],"tatuira":[4.061,0.521],"tatumbo":[4.642,0.655],"redemunho":[5.357,0.578],"guaralume":[5.995,0.627],"capibrejo":[6.681,0.525],"jaguareu":[7.266,0.492],"ararajo":[7.818,0.467],"jacarumbo":[8.345,0.623],"tamanduque":[9.028,0.541],"ipezim":[9.629,0.525],"murucuta":[10.214,1.106],"mulabrasa":[11.38,0.614],"tuiuvento":[12.054,0.45],"piranhim":[12.564,0.527],"preguim":[13.151,0.775],"saporim":[13.986,0.459],"ariranim":[14.506,0.488],"garrotim":[15.053,0.612],"quatim":[15.725,0.518],"guaiamim":[16.303,0.415],"bugim":[16.778,0.641],"beijim":[17.479,0.483],"micodourado":[18.022,0.608],"cuca":[18.689,2.262],"seriemim":[21.012,0.545],"cupinzim":[21.617,0.583],"pequinho":[22.26,0.507],"emaceleste":[22.827,0.997],"barao":[23.884,2.112],"cervopan":[26.056,0.937],"minhocao":[27.053,2.184],"fullnayz":[29.297,1.475],"chimarrim":[30.832,0.498],"tuquim":[31.389,0.506],"crioulim":[31.955,0.622],"queroquero":[32.637,0.692],"teiniagua":[33.389,1.792],"oncapintada":[35.241,0.878],"boiuna":[36.178,2.277],"mapingor":[38.516,1.776],"chimarrim2":[40.352,0.604],"chimarrim3":[41.016,0.736],"tuquim2":[41.812,0.63],"tuquim3":[42.502,0.822],"crioulim2":[43.384,0.797],"crioulim3":[44.241,1.069],"guaiamim2":[45.37,0.475],"guaiamim3":[45.905,0.6],"bugim2":[46.565,0.827],"bugim3":[47.451,1.105],"beijim2":[48.616,0.613],"beijim3":[49.289,0.806],"seriemim2":[50.155,0.663],"seriemim3":[50.879,0.847],"cupinzim2":[51.785,0.733],"cupinzim3":[52.578,0.936],"pequinho2":[53.574,0.635],"pequinho3":[54.269,0.728],"ariranim2":[55.057,0.619],"ariranim3":[55.736,0.781],"garrotim2":[56.577,0.794],"garrotim3":[57.432,1.073],"quatim2":[58.565,0.638],"quatim3":[59.263,0.822],"piranhim2":[60.145,0.671],"piranhim3":[60.876,0.87],"preguim2":[61.807,1.013],"preguim3":[62.879,1.378],"saporim2":[64.317,0.546],"saporim3":[64.923,0.676],"boitara3":[65.659,0.987],"botarel3":[66.706,0.793],"currupai3":[67.558,0.798],"tatumbo3":[68.416,0.831],"redemunho2":[69.308,0.738],"redemunho3":[70.106,0.96],"guaralume2":[71.126,0.799],"guaralume3":[71.985,1.062],"capibrejo2":[73.107,0.635],"capibrejo3":[73.802,0.805],"jaguareu2":[74.667,0.646],"jaguareu3":[75.373,0.851],"ararajo2":[76.284,0.561],"ararajo3":[76.905,0.708],"jacarumbo2":[77.672,0.774],"jacarumbo3":[78.507,1.064],"tamanduque2":[79.63,0.691],"tamanduque3":[80.382,0.931],"ipezim2":[81.373,0.601],"ipezim3":[82.034,0.722],"murucuta2":[82.816,1.284],"murucuta3":[84.161,1.398],"mulabrasa2":[85.619,0.803],"mulabrasa3":[86.482,1.076],"tuiuvento2":[87.618,0.556],"tuiuvento3":[88.234,0.709]};
+const PRONTO=new Map(),BAIXANDO=new Map();
+const abre=n=>PRONTO.has(n)?Promise.resolve(PRONTO.get(n)):BAIXANDO.get(n)||(BAIXANDO.set(n,fetch(`audio/${n}.ogg`).then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(b=>{PRONTO.set(n,b);return b}).catch(()=>null).finally(()=>BAIXANDO.delete(n))),BAIXANDO.get(n));
+const abreEfeitos=()=>{abre('efeitos');abre('vozes')};
+// guarda na memória só o que está em uso: a música do lugar e a da luta
+const VIVAS=[];
+function usa(n){const i=VIVAS.indexOf(n);if(i>=0)VIVAS.splice(i,1);VIVAS.push(n);while(VIVAS.length>3){const v=VIVAS.shift();PRONTO.delete(v);PRONTO.delete(v+'-q')}}
+
+/* ---------- efeitos e vozes ---------- */
+// variação leve de tom: o mesmo golpe nunca soa idêntico duas vezes
+const VARIA=/^(dado|cai|golpe|forte|tiro|passo|erra|esquiva|bloque|toque)/;
+function toca(arq,p,{v=1,tom=1,d=0}={}){const b=PRONTO.get(arq);if(!b||!p)return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=tom;g.gain.value=v;s.connect(g).connect(saiSom);s.start(AC.currentTime+d,p[0],p[1]);return true}
+const som=(n,o={})=>{if(mudo||!AC||AC.state==='suspended')return;const tom=(o.tom||1)*(VARIA.test(n)?.95+Math.random()*.1:1);if(!toca('efeitos',EFEITOS[n],{...o,tom})){const q=SONS[n]||SONS[n.replace(/_.*/,'')];q&&q(AC.currentTime+.005+(o.d||0))}if(SOLENE[n])abaixa(EFEITOS[n]?.[1]||1)};
+// voz da criatura: a mesma sempre, um pouco mais grave quando cai
+const voz=(id,o={})=>{if(!mudo&&AC&&AC.state!=='suspended')toca('vozes',VOZES[id],o)};
+// vinhetas importantes: a música abre espaço
+const SOLENE={vitoria:1,vitoria2:1,derrota:1,evolui:1,item:1,captura:1,nivel:1};
+let baixo=0;
+function abaixa(s,v=.12){if(!AC)return;const t=AC.currentTime,g=saiMus.gain;baixo=Math.max(baixo,t+s);g.cancelScheduledValues(t);g.setTargetAtTime(VOL_MUS*v,t,.04);g.setTargetAtTime(VOL_MUS,baixo-.25,.35)}
+// menu aberto: a música continua, como se viesse do outro lado da parede
+function abafa(on){if(AC)abafo.frequency.setTargetAtTime(on?650:20000,AC.currentTime,on?.08:.15)}
+
+/* ---------- música ---------- */
+let TOCA=null,vez=0;const ONDE={};
+function solta(q,s=.5){if(!q)return;const t=AC.currentTime;if(!COM_CALOR.includes(q.n))ONDE[q.n]=(Math.max(0,t-q.t0)+q.o)%q.d;for(const[f,g]of q.f){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,s/3);f.stop(t+s*1.6)}}
+function paraTudo(s=.3){vez++;if(TOCA)solta(TOCA,s);TOCA=null}
+// troca de música com passagem suave. A do bioma volta de onde parou. "depois": segundos de espera (vinheta tocando)
+async function musica(n,{depois=0,corta=.5}={}){
+  if(faixa===n)return;faixa=n;if(!AC||semMusica)return;const eu=++vez,t1=AC.currentTime+depois;if(TOCA){solta(TOCA,corta);TOCA=null}
+  if(!n)return;passo=0;prox=0;simples=null;usa(n);const q=COM_CALOR.includes(n),[a,b]=await Promise.all([abre(n),q?abre(n+'-q'):null]);if(eu!==vez)return;
+  if(!a){simples=n;return}
+  const t=Math.max(AC.currentTime+.03,t1),d=DUR[n],o=q?0:ONDE[n]||0,r={n,t0:t,o,d,f:[],calor:0};
+  for(const[buf,v,k]of[[a,1,n],[b,0,n+'-q']]){if(!buf)continue;const c=LACO[k]||.12;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;s.loop=true;s.loopStart=c;s.loopEnd=c+d;g.gain.setValueAtTime(q||!v?v:0,t);if(!q)g.gain.setTargetAtTime(v,t,.25);s.connect(g).connect(saiMus);s.start(t,.12+o);r.f.push([s,g])}
+  TOCA=r}
+// camada quente das batalhas: metais, guitarra e percussão extra entram quando a luta aperta
+function calor(v){if(!AC||!TOCA||!TOCA.f[1]||TOCA.calor===v)return;TOCA.calor=v;TOCA.f[1][1].gain.setTargetAtTime(v,Math.max(AC.currentTime,TOCA.t0),v?.35:.8)}
+const temaLuta=B=>{const e=B.times[1].map(l=>BICHOS[l.c.id]);return e.some(b=>b.chefe)?'chefe':e.some(b=>b.lenda)?'lenda':B.op.coop?'dupla':B.op.selvagem?'selvagem':'treinador'};
+const temaLugar=()=>musica(typeof S==='object'&&S&&DUR[S.m]?S.m:'clareira');
+// depois que o jogo abre, guarda o resto para funcionar sem internet
+addEventListener('load',()=>setTimeout(async()=>{if(!navigator.serviceWorker?.controller||navigator.connection?.saveData)return;for(const n of['efeitos','vozes',...Object.keys(DUR),...COM_CALOR.map(q=>q+'-q')])try{await fetch(`audio/${n}.ogg`)}catch{return}},9000));
+
+/* ---------- reserva: sons simples, feitos na hora ---------- */
+let passo=0,prox=0,simples=null;
+function nota(f,t,dur,tipo='square',vol=.05,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(saiSom);o.start(t);o.stop(t+dur+.02)}
 let ruidoBuf;
 function ruido(t,dur,vol=.05,fq=2000,tipo='bandpass'){if(!AC)return;if(!ruidoBuf){ruidoBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=ruidoBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=ruidoBuf;f.type=tipo;f.frequency.value=fq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+dur)}
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=ruidoBuf;f.type=tipo;f.frequency.value=fq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(saiSom);s.start(t);s.stop(t+dur)}
 const SONS={
   toque:t=>nota(620,t,.05,'square',.03),dado:t=>ruido(t,.03,.12,2600+Math.random()*1600),cai:t=>{ruido(t,.08,.16,900);nota(180,t,.08,'triangle',.12,90)},
   bom:t=>{nota(660,t,.09);nota(880,t+.08,.14)},ruim:t=>nota(220,t,.22,'square',.05,110),critico:t=>[523,659,784,1047].forEach((f,i)=>nota(f,t+i*.06,.16,'square',.06)),
@@ -23,16 +80,13 @@ const SONS={
   cura:t=>[523,659,880].forEach((f,i)=>nota(f,t+i*.08,.18,'triangle',.09)),combo:t=>{[262,330,392,523,659,784].forEach((f,i)=>nota(f,t+i*.045,.2,'sawtooth',.045));ruido(t+.25,.4,.15,1200)},
   nivel:t=>[523,523,659,784,1047].forEach((f,i)=>nota(f,t+[0,.1,.2,.3,.42][i],.2,'square',.055)),flauta:t=>[587,740,880,740,988].forEach((f,i)=>nota(f,t+i*.13,.17,'sine',.12)),cai2:t=>nota(400,t,.5,'square',.06,60),passo:t=>ruido(t,.03,.018,900),gole:t=>[0,.17].forEach(d=>nota(210,t+d,.1,'sine',.2,120))
 };
-const som=n=>{if(mudo||!AC)return;SONS[n](AC.currentTime+.005)};
 const MUS={
   mundo:{bpm:98,mel:[69,0,73,76,0,74,73,0,71,0,74,78,0,76,74,0,73,0,76,81,0,79,76,0,74,73,71,0,69,0,0,0],bx:[45,40,50,45]},
   luta:{bpm:132,mel:[64,0,64,67,0,69,70,0,69,67,0,64,0,62,64,0,64,0,67,71,0,70,69,0,67,0,66,67,0,64,0,0],bx:[40,43,45,38]},
   chefe:{bpm:146,mel:[52,0,53,52,0,59,58,0,57,0,53,52,0,50,52,0,64,63,0,59,0,58,57,0,53,0,52,0,51,52,0,0],bx:[28,29,33,27]}
 };
 const hz=m=>440*2**((m-69)/12);
-function musica(n){if(faixa===n)return;faixa=n;passo=0;prox=0}
-setInterval(()=>{if(!AC||mudo||semMusica||!faixa||document.hidden)return;const M=MUS[faixa],dt=60/M.bpm/4;if(prox<AC.currentTime)prox=AC.currentTime+.05;
+setInterval(()=>{if(!AC||semMusica||!simples||document.hidden)return;const M=MUS[simples]||MUS[COM_CALOR.includes(simples)?simples==='chefe'||simples==='lenda'?'chefe':'luta':'mundo'],dt=60/M.bpm/4;if(prox<AC.currentTime)prox=AC.currentTime+.05;
   while(prox<AC.currentTime+.25){const i=passo%32,p=i%8,r=M.bx[(passo>>4)%M.bx.length],n=M.mel[i];
     if(p===0||p===3)nota(hz(r+12),prox,.16,'triangle',.11,hz(r));if(p===6)ruido(prox,.05,.04,1500);ruido(prox,.025,i%2?.008:.016,8000,'highpass');
     if(n&&(passo>>5)%4!==3)nota(hz(n),prox,dt*1.7,'square',.017);prox+=dt;passo++}},90);
-document.addEventListener('pointerdown',liga,true);document.addEventListener('keydown',liga,true);

@@ -33,7 +33,11 @@ const dadosDesp=l=>[6,8+2*(l.c.da||0)];
 const bAtq=(l,g)=>at(l.c)[0]+prof(l.c.lv)+(g?.h||0);
 const bEsq=l=>at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.furia?2:0);
 const bBlo=l=>at(l.c)[1]+prof(l.c.lv)+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.furia?2:0);
-const danoFixo=l=>at(l.c)[0]+Math.floor(l.c.lv/2);
+// a força cresce mais depressa depois do nível 12, para a luta não ficar arrastada quando a vida aumenta
+const garra=l=>Math.floor(Math.max(0,l.c.lv-12)*.8);
+const danoFixo=l=>at(l.c)[0]+Math.floor(l.c.lv/2)+garra(l);
+// chefes dos biomas finais batem mais forte na campanha
+const forcaChefe=l=>BICHOS[l.c.id].chefe?(BICHOS[l.c.id].fc||1)+Math.min(.5,Math.max(0,l.c.lv-28)*.025):1;
 const cdRes=l=>8+prof(l.c.lv)+at(l.c)[0];
 const BLO_OK=1/3,BLO_FALHA=3/4; // parte do dano que passa no bloqueio
 // vantagens e desvantagens se cancelam
@@ -52,7 +56,7 @@ const BAGUNCA=['espirro','tropeco','mordida','susto','fagulha','jato','rajada','
 const mDef=l=>(l.c.dd?(dadoDef(l.c)+1)/2:0)+lenda(l)*3.5;
 const danoMedio=(a,b,g)=>{const[n,f]=dados(a,g);return(n*(f+1)/2+fixoDe(a,g))*(g.v?1:efic(g.t,tipo(b)))};
 // golpe verdadeiro: só os dados e 1/3 do nível, sem contas de defesa
-const fixoDe=(l,g)=>g.v?Math.floor(l.c.lv/3):danoFixo(l);
+const fixoDe=(l,g)=>g.v?Math.floor(l.c.lv/3)+garra(l):danoFixo(l);
 // chefe é duro na queda: segura parte até do dano verdadeiro
 const DURO=.7,duroDe=l=>BICHOS[l.c.id].chefe?DURO:1;
 const passa=(a,b,g)=>{if(g.v)return duroDe(b);const e=10.5+sAtq(a,b)*3.3+bAtq(a,g);
@@ -115,6 +119,7 @@ async function batalha(op){
   const poe=async(l,c,n)=>{if(c==='exposto'&&firme(l))return;l.cond[c]=n;await ui.cond(B,l,c)};
 
   // item lendário equipado por quem controla a criatura
+  const dmDe=l=>l.lado?dif.rec*(op.coop?1:forcaChefe(l)):dif.dano;
   const temItem=(l,k)=>!l.lado&&[].concat((op.coop?op.lends[l.dono]:op.lendario)||[]).includes(k);
   const iniDe=l=>rola(20)+at(l.c)[2]+(temItem(l,'berrante')?30:0);
   async function furia(b){
@@ -132,7 +137,7 @@ async function batalha(op){
     const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a)+(temItem(a,'caldeirao')?3:0);
     if(t<cd){await poe(b,c,(c==='exposto'?2:3)+(temItem(a,'caldeirao')?1:0));if(c==='dormindo')b.plano=null;await ui.diz(`${nome(b)} ficou ${COND[c].n.toLowerCase()}: ${COND[c].txt}.`,B)}}
   async function verdadeiro(a,b,g,leve){
-    const[n,f]=dados(a,g),ds=rolaL(n,f),fx=fixoDe(a,g),dm=a.lado?dif.rec:dif.dano;let dn=Math.max(1,Math.floor((somaL(ds)+fx)*dm*duroDe(b)));
+    const[n,f]=dados(a,g),ds=rolaL(n,f),fx=fixoDe(a,g),dm=dmDe(a);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*dm*duroDe(b)));
     if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1);
     await ui.verdadeiro?.(B,a,b,g);
     await ui.rola(B,{papel:'dano',verd:1,l:b,ds,fx,faces:`${n}d${f}`,x:1,passou:1,duro:duroDe(b),leve:leve&&!a.lado,dm,tot:dn});await ui.limpa(B);
@@ -141,7 +146,7 @@ async function batalha(op){
     await furia(b);await cachimbo(a,b);await aflige(a,b,g.c)}
   // Despertar: em quem estiver em campo. Sozinho contra um só, dobra. Nunca derruba os seus de uma vez
   async function desperta(a){
-    const todos=B.vivos(1-a.lado),vs=todos.filter(v=>!v.cond.submerso),so=todos.length===1,t=tipo(a)==='nenhum'?BICHOS[a.c.id].desp:tipo(a),g={n:BICHOS[a.c.id].n,t,v:4},q=QUALI[a.c.pd]||QUALI[1],dm=a.lado?dif.rec:dif.dano;
+    const todos=B.vivos(1-a.lado),vs=todos.filter(v=>!v.cond.submerso),so=todos.length===1,t=tipo(a)==='nenhum'?BICHOS[a.c.id].desp:tipo(a),g={n:BICHOS[a.c.id].n,t,v:4},q=QUALI[a.c.pd]||QUALI[1],dm=dmDe(a);
     a.cg=0;await ui.despertar?.(B,a,vs);
     const[n,f]=dadosDesp(a),ds=rolaL(n,f),fx=danoFixo(a);let tot=0;
     for(const v of vs){const x=Math.max(1,efic(t,tipo(v))),du=duroDe(v);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*x*q.x*(so?2:1)*dm*du));if(a.lado)dn=Math.min(dn,Math.ceil(vidaMax(v.c)*.7));
@@ -189,10 +194,10 @@ async function batalha(op){
       let x=efic(g.t,tipo(b)),ds=rolaL(qd,f),fx=danoFixo(a),faces=`${qd}d${f}`,txt=`${qd}d${f}+${danoFixo(a)}`;
       if(cb&&ql){x=Math.max(x,efic(tipo(par),tipo(b)));const[p,q]=cb.d,v=[0,0,1,1][ql];const mais=[...rolaL(1,8+2*(par.c.da||0)),...rolaL(p*v,q)];ds=[...ds,...mais];fx+=danoFixo(par);faces=`${ds.length} dados`;txt=v?`dupla + ${p*v}d${q}`:'dupla'}
       const bruto=somaL(ds)+fx,cp=cb&&ql===3?2:1; // combo perfeito: dano em dobro
-      let dn=Math.max(1,Math.floor(bruto*x*passou*cp*(a.lado?dif.rec:dif.dano)));
+      let dn=Math.max(1,Math.floor(bruto*x*passou*cp*(dmDe(a))));
       if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1); // golpe leve nunca derruba
       // terceira rolagem: quanto de vida o golpe tira
-      await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,cp,leve:leve&&!a.lado,dm:a.lado?dif.rec:dif.dano,tot:dn});await ui.limpa(B);
+      await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,cp,leve:leve&&!a.lado,dm:dmDe(a),tot:dn});await ui.limpa(B);
       if(crit)await ui.critico?.(B,a,b,g);
       await ui.efeito(B,a,b,g,crit||!!(cb&&ql),ql?par:null);
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});await devolve(a,b,dn);
@@ -210,7 +215,7 @@ async function batalha(op){
     if(cuida&&b.c.hp>0)await cura(b,rola(6)+Math.floor(b.c.lv/4));
     // 20 natural na defesa: contra-ataque imediato
     if(q.v===20&&b.c.hp>0){await ui.diz(`20 natural na defesa! ${nome(b)} contra-ataca.`,B);
-      await ui.efeito(B,b,a,{t:tipo(b)});await fere(a,Math.max(1,Math.round((rola(8)+danoFixo(b))*(b.lado?dif.rec:dif.dano))),{x:1,g:{t:tipo(b)}});await furia(a)}
+      await ui.efeito(B,b,a,{t:tipo(b)});await fere(a,Math.max(1,Math.round((rola(8)+danoFixo(b))*(dmDe(b)))),{x:1,g:{t:tipo(b)}});await furia(a)}
   }
   async function entra(s,i,l){const v=B.campo[s][i];if(v&&v.c.hp>0&&!v.pego)await ui.sai(B,v);B.campo[s][i]=l;l.cond={};l.agiu=true;l.ini=iniDe(l);if(!s)B.parts.add(l.c);await ui.entra(B,l,i)}
   // tira os caídos, chama reservas e diz se acabou

@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=29,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=30,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -135,7 +135,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
     else if(['ini','ui','perg','aviso','fim'].includes(m.t))fila=fila.then(()=>X.fim?0:passo(m)).catch(e=>{console.error(e)})}catch(e){console.error(e)}}
   /* convidado: repete na tela o que as regras fizeram no outro celular */
   async function passo(m){
-    if(m.t==='ini'){if(X.anda&&!X.topei){while((ocupado||modo!=='mundo')&&!X.fim)await new Promise(r=>setTimeout(r,250));if(X.fim)return;ocupado=true;X.solta=true}X.luta=true;fecha();musica(Object.values(MAPAS).some(q=>q.noite===m.op.bioma)?'chefe':'luta');for(const q of m.f.t[1])S.visto[q.c.id]=1;
+    if(m.t==='ini'){if(X.anda&&!X.topei){while((ocupado||modo!=='mundo')&&!X.fim)await new Promise(r=>setTimeout(r,250));if(X.fim)return;ocupado=true;X.solta=true}X.luta=true;fecha();for(const q of m.f.t[1])S.visto[q.c.id]=1;
       const op={...m.op,coop:1,tam:2,mochila:S.itens,nomes:[limpaNome(m.op.nomes?.[0]),limpaNome(m.op.nomes?.[1])],difn:Object.hasOwn(DIFICULDADES,m.op.difn)?m.op.difn:'facil'};B=BAT=espelho(op,m.f);return TELA.comeca(B)}
     if(!B)return;
     if(m.t==='aviso')return conta(m.x);
@@ -150,7 +150,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
       c.hp=vidaMax(c);await desfecho(m.hist,m.fim);X.fimLuta?.();if(X.solta){X.solta=false;ocupado=false}}}
   // história em dupla: chamar, atender e o que acontece depois da luta
   const desistiu=new Set(),premio=(id,pr)=>{const g=TODOS.find(q=>q.id===id);return g?Math.round(g.pr*(S.f[id]?.5:1)):pr};
-  async function desfecho(id,fim){const g=TODOS.find(q=>q.id===id);if(g&&fim==='venceu')S.f[g.id]=1;if(X.anda&&fim==='perdeu'){S.x=5;S.y=19;ANDA.t=1;ANDA.dir=0}X.luta=false;salva();musica('mundo');mandaEu();
+  async function desfecho(id,fim){const g=TODOS.find(q=>q.id===id);if(g&&fim==='venceu')S.f[g.id]=1;if(X.anda&&fim==='perdeu'){S.x=5;S.y=19;ANDA.t=1;ANDA.dir=0}X.luta=false;salva();temaLugar();mandaEu();
     if(!X.anda)return desenha();explora();etiqueta();if(g&&fim==='venceu')await fala(...(g.vitoria||[`${g.n}: ${g.fim}`]))}
   const meuMonstro=()=>new Promise(ok=>{const todos=[...S.time,...S.ref];folha.innerHTML=cabec('Seu monstro','<button data-i="x">Voltar</button>')+`<div class="corpo"><div class="grade">${todos.map((c,i)=>`<button data-i="${i}" class="${c===X.eu.c?'on':''}">${img(c.id)}${BICHOS[c.id].n}<br>nv ${c.lv} ${tag(BICHOS[c.id].t)}</button>`).join('')}</div></div>`;folha.hidden=false;folha.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{som('toque');if(b.dataset.i!=='x'){X.eu.c=todos[+b.dataset.i];mandaEu()}ok()})});
   const parDaLuta=()=>`<div class="dupla">${cartao(X.eu.nome+' (você)',X.eu)}<div class="af">+</div>${cartao(X.par.nome,X.par)}</div>`;
@@ -180,7 +180,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
   /* anfitrião: roda a batalha de verdade */
   async function luta(hist){
     X.luta=true;X.caidos=[];fecha();const a=X.eu.c,b={...X.par.c,g:[...X.par.c.g]};a.hp=vidaMax(a);b.hp=vidaMax(b);
-    const M=montaLuta(hist||X.adv,a,b,!!hist);for(const f of M.foes)S.visto[f.id]=1;musica(M.item?'chefe':'luta');
+    const M=montaLuta(hist||X.adv,a,b,!!hist);for(const f of M.foes)S.visto[f.id]=1;
     const op={coop:1,tam:2,time:[a,b],foes:M.foes,esperto:1,bioma:M.bioma,nome:M.nome,nomes:[X.eu.nome,X.par.nome],difn:S.dif,dif:DIFICULDADES[S.dif],bolsas:[S.itens,{...X.par.it}],lends:[S.eq,X.par.len],mochila:S.itens};
     const r=await batalha({...op,ui:uiDupla(X,op)});BAT=null;if(X.fim)return;
     X.C?.manda({t:'fim',fim:r.fim,caidos:X.caidos,hp:b.hp,pr:M.pr,item:M.item,hist});a.hp=Math.max(1,a.hp);
