@@ -106,17 +106,17 @@ async function batalha(op){
   // com o golpe leve ligado, nada seu derruba a criatura selvagem: nem fogo, nem contra-ataque
   const fere=async(l,n,o)=>{if(op.selvagem&&l.lado&&B.leve)n=Math.min(n,l.c.hp-1);
     // Semente de Pequi: segura o primeiro golpe fatal da luta
-    if(n>=l.c.hp&&itemDe(l)==='pequi'&&!B.pequi[l.dono||0]){B.pequi[l.dono||0]=1;n=l.c.hp-1;await ui.diz(`A Semente de Pequi segura ${nome(l)} de pé!`,B);if(n<=0)return}
+    if(n>=l.c.hp&&temItem(l,'pequi')&&!B.pequi[l.dono||0]){B.pequi[l.dono||0]=1;n=l.c.hp-1;await ui.diz(`A Semente de Pequi segura ${nome(l)} de pé!`,B);if(n<=0)return}
     if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
   const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
-  const firme=l=>itemDe(l)==='poncho'||!!BICHOS[l.c.id].vigia; // Poncho e Quero-quero: nada de exposto, e a carga já vem pela metade
+  const firme=l=>temItem(l,'poncho')||!!BICHOS[l.c.id].vigia; // Poncho e Quero-quero: nada de exposto, e a carga já vem pela metade
   // encantado: metade do dano volta como cura para quem encantou
   const devolve=async(a,b,n)=>{if(a.cond.encantado&&BICHOS[b.c.id].encanta&&b.c.hp>0){await ui.diz(`${nome(a)} está sob encanto!`,B);await cura(b,Math.ceil(n/2))}};
   const poe=async(l,c,n)=>{if(c==='exposto'&&firme(l))return;l.cond[c]=n;await ui.cond(B,l,c)};
 
   // item lendário equipado por quem controla a criatura
-  const itemDe=l=>l.lado?null:op.coop?op.lends[l.dono]:op.lendario;
-  const iniDe=l=>rola(20)+at(l.c)[2]+(itemDe(l)==='berrante'?30:0);
+  const temItem=(l,k)=>!l.lado&&[].concat((op.coop?op.lends[l.dono]:op.lendario)||[]).includes(k);
+  const iniDe=l=>rola(20)+at(l.c)[2]+(temItem(l,'berrante')?30:0);
   async function furia(b){
     if(b.c.hp>0&&BICHOS[b.c.id].chefe&&!b.cond.furia&&b.c.hp<vidaMax(b.c)/2){
       b.cond={};b.rec={};await poe(b,'furia',99);await ui.diz(`${nome(b)} entrou em fúria! Bate mais forte, mas abriu a guarda.`,B)}
@@ -124,13 +124,13 @@ async function batalha(op){
   // depois de emergir, o tremor também machuca quem está na reserva, sem derrubar ninguém
   async function tremeReserva(a){for(const l of B.reserva(1-a.lado)){const n=Math.min(l.c.hp-1,rola(8)+Math.floor(a.c.lv/5));if(n>0){l.c.hp-=n;await ui.diz(`O chão treme: ${BICHOS[l.c.id].n} perde ${n} de vida na reserva.`,B)}}}
   // Cachimbo da Paz: 1d4 a cada acerto
-  async function cachimbo(a,b){if(a.lado||itemDe(a)!=='maraca'||b.c.hp<=0||b.cond.dormindo)return;
+  async function cachimbo(a,b){if(a.lado||!temItem(a,'maraca')||b.c.hp<=0||b.cond.dormindo)return;
     const v=rola(4);await ui.rola(B,{papel:'lend',l:b,de:a,v,ok:v===4});await ui.limpa(B);
     if(v===4){await poe(b,'dormindo',1);b.plano=null;await ui.diz(`A fumaça do cachimbo envolve ${nome(b)}, que pega no sono!`,B)}}
   // Efeito do golpe: o alvo ainda pode resistir com d20
   async function aflige(a,b,c){if(!c||b.c.hp<=0||b.cond[c]||c==='dormindo'&&b.acordou>=B.rodada-1)return;
-    const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a)+(itemDe(a)==='caldeirao'?3:0);
-    if(t<cd){await poe(b,c,(c==='exposto'?2:3)+(itemDe(a)==='caldeirao'?1:0));if(c==='dormindo')b.plano=null;await ui.diz(`${nome(b)} ficou ${COND[c].n.toLowerCase()}: ${COND[c].txt}.`,B)}}
+    const t=rola(20)+at(b.c)[4]+prof(b.c.lv),cd=cdRes(a)+(temItem(a,'caldeirao')?3:0);
+    if(t<cd){await poe(b,c,(c==='exposto'?2:3)+(temItem(a,'caldeirao')?1:0));if(c==='dormindo')b.plano=null;await ui.diz(`${nome(b)} ficou ${COND[c].n.toLowerCase()}: ${COND[c].txt}.`,B)}}
   async function verdadeiro(a,b,g,leve){
     const[n,f]=dados(a,g),ds=rolaL(n,f),fx=fixoDe(a,g),dm=a.lado?dif.rec:dif.dano;let dn=Math.max(1,Math.floor((somaL(ds)+fx)*dm*duroDe(b)));
     if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1);
@@ -180,18 +180,19 @@ async function batalha(op){
     const esq=df.m==='esq',q=roll20(esq?sEsq(b,df.insp):df.insp?1:0),dm=esq?bEsq(b):bBlo(b),ex=(b.c.dd?rola(dadoDef(b.c)):0)+(lenda(b)?rola(6):0),dt=q.v+dm+ex,ok=q.v===20||(q.v!==1&&dt>=tot);
     await ui.rola(B,{papel:'def',l:b,r:q,m:dm,ex,exd:dadoDef(b.c),tot:dt,alvo:tot,ok,crit:q.v===20,modo:df.m});
     let passou=1,cuida=false,brota=false,danca=false;
-    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=itemDe(b)==='muiraquita';brota=esq&&!!BICHOS[b.c.id].brota;danca=esq&&!!BICHOS[b.c.id].danca}else if(!esq)passou=BLO_FALHA;
+    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=temItem(b,'muiraquita');brota=esq&&!!BICHOS[b.c.id].brota;danca=esq&&!!BICHOS[b.c.id].danca}else if(!esq)passou=BLO_FALHA;
     if(crit)await inspira(a,'Crítico');
     await ui.limpa(B);
     if(!passou)await ui.erra(B,a,b,g);
     else{
       const[n,f]=dados(a,g),qd=crit?n*2:n;
       let x=efic(g.t,tipo(b)),ds=rolaL(qd,f),fx=danoFixo(a),faces=`${qd}d${f}`,txt=`${qd}d${f}+${danoFixo(a)}`;
-      if(cb&&ql){x=Math.max(x,efic(tipo(par),tipo(b)));const[p,q]=cb.d,v=[0,0,1,2][ql];const mais=[...rolaL(1,8+2*(par.c.da||0)),...rolaL(p*v,q)];ds=[...ds,...mais];fx+=danoFixo(par);faces=`${ds.length} dados`;txt=v?`dupla + ${p*v}d${q}`:'dupla'}
-      const bruto=somaL(ds)+fx;let dn=Math.max(1,Math.floor(bruto*x*passou*(a.lado?dif.rec:dif.dano)));
+      if(cb&&ql){x=Math.max(x,efic(tipo(par),tipo(b)));const[p,q]=cb.d,v=[0,0,1,1][ql];const mais=[...rolaL(1,8+2*(par.c.da||0)),...rolaL(p*v,q)];ds=[...ds,...mais];fx+=danoFixo(par);faces=`${ds.length} dados`;txt=v?`dupla + ${p*v}d${q}`:'dupla'}
+      const bruto=somaL(ds)+fx,cp=cb&&ql===3?2:1; // combo perfeito: dano em dobro
+      let dn=Math.max(1,Math.floor(bruto*x*passou*cp*(a.lado?dif.rec:dif.dano)));
       if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1); // golpe leve nunca derruba
       // terceira rolagem: quanto de vida o golpe tira
-      await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,leve:leve&&!a.lado,dm:a.lado?dif.rec:dif.dano,tot:dn});await ui.limpa(B);
+      await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,cp,leve:leve&&!a.lado,dm:a.lado?dif.rec:dif.dano,tot:dn});await ui.limpa(B);
       if(crit)await ui.critico?.(B,a,b,g);
       await ui.efeito(B,a,b,g,crit||!!(cb&&ql),ql?par:null);
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});await devolve(a,b,dn);
@@ -200,7 +201,7 @@ async function batalha(op){
       await cachimbo(a,b);
     }
     if(cb){if(ql>1){
-      if(b.c.hp>0)for(const c of cb.alvo||[])await poe(b,c,(c==='exposto'?2:3)+(itemDe(a)==='caldeirao'?1:0));
+      if(b.c.hp>0)for(const c of cb.alvo||[])await poe(b,c,(c==='exposto'?2:3)+(temItem(a,'caldeirao')?1:0));
       if(cb.eu)for(const l of[a,par])await poe(l,cb.eu,cb.eu==='focado'?3:2);
       if(cb.cura)for(const l of[a,par])await cura(l,rolaN(...cb.cura)+l.c.lv);
     }}else if(passou&&!ok)await aflige(a,b,g.c);
@@ -226,7 +227,7 @@ async function batalha(op){
   B.tam=[Math.min(TAM,meus.length),B.campo[1].length];
   await ui.comeca(B);
   for(const s of[0,1])for(const l of B.campo[s])l.ini=iniDe(l);
-  if(B.campo[0].some(l=>itemDe(l)==='berrante'))B.insp[0]=Math.max(2,B.insp[0]);
+  if(B.campo[0].some(l=>temItem(l,'berrante')))B.insp[0]=Math.max(2,B.insp[0]);
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
   ordena();await ui.inic(B);
   const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);if(f.cond.dormindo){f.plano=null;continue}

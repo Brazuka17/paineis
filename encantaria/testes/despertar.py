@@ -7,7 +7,7 @@ try:
         n=f'{w}x{h}';g=pag(b,'Rafa',30,['boitara3','oncapintada','capibrejo','tatumbo3'],w=w,h=h)
         g.evaluate("()=>{for(const k in MAPAS)S.dicas[k]=1;S.dicas.verdade=S.dicas.pedras=1;S.itens.pix=9;salva()}");g.click('#cont');g.wait_for_timeout(400)
         # achar pedra: sorte zero nunca passa do limite
-        r=g.evaluate("()=>{const q=Math.random;Math.random=()=>.99;const l=[];for(let i=0;i<PEDRA_CERTA;i++)l.push(achaPedra({id:'brasito'}));Math.random=q;return[l.slice(0,-1).every(x=>!x),l.at(-1)]}");ok(f'{n}: pedra certa no limite',r==[True,'fogo1'],r)
+        r=g.evaluate("()=>{const q=Math.random;Math.random=()=>.99;const l=[];for(let i=0;i<PEDRA_CERTA;i++)l.push(achaPedra({id:'brasito'}));Math.random=q;return[l.slice(0,-1).every(x=>!x),l.at(-1)]}");ok(f'{n}: pedra certa no limite',r==[True,'fogo1'] and g.evaluate('PEDRA_CERTA')==3,r)
         g.evaluate("()=>{S.pd={fogo1:7,assombro2:1,agua1:1};salva()}")
         g.evaluate("void menu('mochila')");g.wait_for_timeout(200);g.click('[data-v="pdr:fogo1"]');g.wait_for_timeout(200);ok(f'{n}: 3 brutas viram 1 polida',g.evaluate("S.pd.fogo1===4&&S.pd.fogo2===1"));ok(f'{n}: não junta sem 3',g.is_disabled('[data-v="pdr:assombro2"]'));g.click('[data-v="@time"]');g.wait_for_timeout(150)
         g.click('[data-v=t0]');g.wait_for_timeout(200);ok(f'{n}: ficha oferece as pedras do elemento',g.evaluate("[...folha.querySelectorAll('.pdb')].map(b=>b.dataset.v).join()")=='pd:2,pd:1');g.click('[data-v="pd:1"]');g.wait_for_timeout(200);g.click('[data-v="pd:2"]');g.wait_for_timeout(200);ok(f'{n}: trocar devolve a anterior',g.evaluate("S.time[0].pd===2&&S.pd.fogo1===4&&S.pd.fogo2===0"))

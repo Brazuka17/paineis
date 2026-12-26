@@ -173,12 +173,14 @@ function itemNoHeroi(g,X,Y,dir,f,k){const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRe
   else if(k==='poncho'){R(o,2,9,12,8);R('#b82a3a',3,10,10,6);R('#fff0d0',3,12,10,1);R('#2f9aa6',3,14,10,1);for(let x=3;x<13;x+=2)R('#fff0d0',x,16,1,1);if(!dir){R('#b8683c',7,10,2,1)}}
   else if(k==='caldeirao'){const x=!dir?10:L?-2:-1;R(o,x,11,8,2);R('#5af0a0',x+1,11,6,1);R('#c8ffd8',x+2,11,1,1);R(o,x+1,12,6,6);R('#4a4458',x+2,13,4,4);R('#8a84a0',x+2,13,1,2);R(o,x,17,2,2);R(o,x+6,17,2,2)}}
 const TEXH={};
-function texHeroi(k){const c=Object.hasOwn(LENDARIOS,k||'')||/^cafe[123]$/.test(k)?k:'';if(TEXH[c])return TEXH[c];const t=texDe(tela(80,96,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++){g.save();g.beginPath();g.rect(f*20,d*24,20,24);g.clip();const X=f*20+2,Y=d*24+3;heroi(g,X,Y,d,f);if(c)itemNoHeroi(g,X,Y,d,f,c);g.restore()}}));t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return TEXH[c]=t}
+// vários itens juntos: o poncho fica por baixo, e o berrante passa para o outro lado para não brigar com o caldeirão
+const CAMADA=['poncho','muiraquita','berrante','pequi','caldeirao','maraca'];
+function texHeroi(k){const c=/^cafe[123]$/.test(k)?k:chaveItens(listaItens(String(chaveItens(k)).split('+'))),ks=/^cafe/.test(c)?[c]:c?CAMADA.filter(q=>c.split('+').includes(q)):[];if(TEXH[c])return TEXH[c];const t=texDe(tela(80,96,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++){g.save();g.beginPath();g.rect(f*20,d*24,20,24);g.clip();const X=f*20+2,Y=d*24+3;heroi(g,X,Y,d,f);for(const q of ks){g.save();if(q==='berrante'&&ks.length>1&&d<2){g.translate(X*2+16,0);g.scale(-1,1)}itemNoHeroi(g,X,Y,d,f,q);g.restore()}g.restore()}}));t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return TEXH[c]=t}
 const RETR={};
 // Curumim de frente, para o menu
-function retrato(k){return RETR[k||'']||(RETR[k||'']=tela(20,24,g=>g.drawImage(texHeroi(k).image,0,0,20,24,0,0,20,24)).toDataURL())}
+function retrato(k){k=chaveItens(k);return RETR[k||'']||(RETR[k||'']=tela(20,24,g=>g.drawImage(texHeroi(k).image,0,0,20,24,0,0,20,24)).toDataURL())}
 // o que cada item solta no ar: fumaça, brilho verde, poeira de boiada, luz do pequi, bolhas do caldeirão
-function auraItem(k,x,z,dir,dt,anda,e=1){if(!k||calmo)return;const r=Math.random,s=dir===2?-1:dir===3?1:0,po=(X,Y,c,q)=>pts.push({x:x+X*e,y:Y*e,z:z+(dir===1?-.14:.14)*e,v:0,c,vx:(r()-.5)*.006,vy:.006,vz:(r()-.5)*.004,g:0,s:.07*e,m:60,...q}),em=ms=>r()<dt/ms;
+function auraItem(k,x,z,dir,dt,anda,e=1){if(!k||calmo)return;if(Array.isArray(k)){for(const q of k)auraItem(q,x,z,dir,dt,anda,e);return}const r=Math.random,s=dir===2?-1:dir===3?1:0,po=(X,Y,c,q)=>pts.push({x:x+X*e,y:Y*e,z:z+(dir===1?-.14:.14)*e,v:0,c,vx:(r()-.5)*.006,vy:.006,vz:(r()-.5)*.004,g:0,s:.07*e,m:60,...q}),em=ms=>r()<dt/ms;
   if(k==='cafe'){if(em(60))po((r()-.5)*.25,.85,sorteia(['#ffffff','#f4e8dc']),{vy:.012,s:.07*e,m:42});return}
   if(k==='maraca'){const X=s?s*.63:dir?.3:.38;if(em(anda?70:130))po(X,1.32,sorteia(['#ffffff','#e4e8f4','#c4cbe0']),{vy:.011+r()*.006,vx:.003+(r()-.5)*.007,g:-.00006,s:(.08+r()*.08)*e,m:90+r()*50});if(!anda&&em(1500))for(let i=0;i<9;i++)po(X+Math.cos(i*.7)*.09,1.24,'#ffffff',{vx:Math.cos(i*.7)*.006,vy:.012+Math.sin(i*.7)*.003,s:.09*e,m:95})}
   else if(k==='muiraquita'){if(em(200))po((r()-.5)*.9,.35+r()*.6,sorteia(['#5af08c','#c8ffd8','#30b860']),{vy:.007,s:.055*e,m:44})}
@@ -190,7 +192,7 @@ function heroi3d(){
   // textura própria: um clone dividiria a imagem com todos os outros heróis
   const t=texDe(texHeroi('').image);t.minFilter=T3.NearestFilter;t.generateMipmaps=false;t.repeat.set(1/4,1/4);
   const m=new T3.Mesh(new T3.PlaneGeometry(1.4,1.68),new T3.MeshLambertMaterial({map:t,alphaTest:.5,side:T3.DoubleSide,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.18}));m.castShadow=true;m.position.y=.77;m.rotation.x=-.12;
-  const g=new T3.Group();let it='';g.add(m);g.quadro=(d,f)=>t.offset.set(f/4,(3-d)/4);g.item=k=>{k=k||'';if(k===it)return;it=k;t.image=texHeroi(k).image;t.needsUpdate=true};g.quadro(0,0);return g}
+  const g=new T3.Group();let it='';g.add(m);g.quadro=(d,f)=>t.offset.set(f/4,(3-d)/4);g.item=k=>{k=chaveItens(k);if(k===it)return;it=k;t.image=texHeroi(k).image;t.needsUpdate=true};g.quadro(0,0);return g}
 function gente3d(cor){
   const at=tela(64,72,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++)boneco(g,f*16,d*18,d,f,cor)}),t=texDe(at);t.repeat.set(1/4,1/4);t.minFilter=T3.NearestFilter;t.generateMipmaps=false;
   const m=new T3.Mesh(new T3.PlaneGeometry(1.12,1.26),new T3.MeshLambertMaterial({map:t,alphaTest:.5,side:T3.DoubleSide,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.18}));m.castShadow=true;m.position.y=.63;m.rotation.x=-.12;

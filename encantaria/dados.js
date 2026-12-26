@@ -234,11 +234,11 @@ const QUALIDADE=[
   {n:'Desandou',txt:'só o golpe de quem puxou, e o parceiro fica exposto'},
   {n:'Combo simples',txt:'os dois batem, sem o bônus'},
   {n:'Combo bom',txt:'bônus e efeitos completos'},
-  {n:'Combo perfeito!',txt:'bônus em dobro e 1 de Inspiração de volta'}
+  {n:'Combo perfeito!',txt:'o dano inteiro sai em dobro, e volta 1 de Inspiração'}
 ];
 const qualidade=(v,af)=>v===1?0:v===20?3:v+af<=4?0:v+af<=10?1:v+af<=17?2:3;
 const chancesCombo=af=>{const c=[0,0,0,0];for(let v=1;v<=20;v++)c[qualidade(v,af)]+=5;return c};
-// Itens lendários: cada chefe derruba um. Só um pode ficar equipado.
+// Itens lendários: cada chefe derruba um. Todos podem ficar equipados ao mesmo tempo
 const LENDARIOS={
   maraca:{n:'Cachimbo da Paz',de:'Fullnay',txt:'Cada acerto do seu time rola 1d4. Deu 4, o rival fica em paz com o mundo, dorme e perde a próxima vez.'},
   muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'},
@@ -298,5 +298,7 @@ const PEDRAS={fogo:{n:'Rubi',m:1},agua:{n:'Safira'},mata:{n:'Esmeralda'},terra:{
 const QUALI=[null,{n:'Bruta',m:'Bruto',x:1},{n:'Polida',m:'Polido',x:1.2},{n:'Lapidada',m:'Lapidado',x:1.4}];
 const nomePedra=(t,q)=>`${PEDRAS[t].n} ${PEDRAS[t].m?QUALI[q].m:QUALI[q].n}`;
 const ehFinal=id=>!BICHOS[id].ev&&!BICHOS[id].chefe;
-const CARGA=4,PEDRA_CHANCE=.12,PEDRA_CERTA=12; // turnos para encher; chance por selvagem vencido; no máximo tantas lutas sem achar
+const CARGA=4,PEDRA_CHANCE=.3,PEDRA_CERTA=3; // turnos para encher; chance por selvagem vencido; a 3ª luta sem achar é certa
 const EF_DESP={fogo:'queimando',agua:'enredado',mata:'enredado',terra:'exposto',vento:'exposto',assombro:'dormindo'};
+// itens equipados viram lista limpa e uma chave curta, sempre na mesma ordem
+const listaItens=e=>Object.keys(LENDARIOS).filter(k=>[].concat(e||[]).includes(k)),chaveItens=e=>typeof e==='string'?e:listaItens(e).join('+');

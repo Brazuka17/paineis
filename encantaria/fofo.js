@@ -613,9 +613,15 @@ function generica(q,i){const[ch,ro,pe]=q.cor,velha=/^(Dona|Vó|Seu)/.test(q.n),m
   if(i%4===1&&!mul)o.chapeu=palhaC.map(([p,k,z])=>[p,k,z]);else if(!mul)o.chapeu=[[B([98,146],[108,92],[150,64],[200,57],[250,64],[292,92],[302,146],[200,130]),'bone'],[B([114,138],[200,122],[286,138],[306,156],[200,144],[94,156]),'bone2']];
   return[gente(o),P]}
 const P0=(...p)=>B(...p);
+// Curumim com um ou mais itens. Cada combinação é desenhada uma vez, quando aparece
+const ORDEM=['poncho','muiraquita','berrante','pequi','caldeirao','maraca'],MONTA={};
+const montaItens=e=>{const ch=chaveItens(e);return MONTA[ch]||=(async()=>{const cu=GENTE_F.curumim,ks=ORDEM.filter(k=>ch.split('+').includes(k)),junto=ks.length>1,vira=l=>l.map(([p,q,o])=>[esp(p),q,o]),P=k=>ITEM_F[k]||[];
+  const frente=(fu)=>[...(junto&&ks.includes('berrante')?vira(P('berrante')):[]),...cu(0),...ks.filter(k=>!junto||k!=='berrante').flatMap(k=>fu?P(k):semFumo(P(k)))];
+  const costas=[...cu(1),...ks.flatMap(k=>k==='berrante'?junto?P(k):vira(P(k)):k==='caldeirao'||k==='poncho'||k==='pequi'?vira(semFumo(P(k))):[])];
+  HER[ch]={f:await boneca(frente(0),PAL.heroi,64),k:await boneca(costas,PAL.heroi,64),a:(await telaSvg(svgF(frente(1),PAL.heroi,1),220)).toDataURL('image/webp',.92)};return HER[ch]})().catch(e=>{console.error(e);delete MONTA[ch]})};
+window.prontoItens=montaItens;
 async function prepara(){
-  const cu=GENTE_F.curumim;for(const k of['',...Object.keys(LENDARIOS)]){const it=semFumo(ITEM_F[k]||[]);HER[k]={f:await boneca([...cu(0),...it],PAL.heroi,64),a:(await telaSvg(svgF([...cu(0),...(ITEM_F[k]||[])],PAL.heroi,1),220)).toDataURL('image/webp',.92)};
-    const at=k==='berrante'||k==='caldeirao'||k==='poncho'?it.map(([p,q,o])=>[esp(p),q,o]):[];HER[k].k=await boneca([...cu(1),...at],PAL.heroi,64)}
+  await montaItens('');await montaItens(S?.eq||null);
   const cafe=CAFE_F().filter(q=>q[1]!=='fumo');for(const[n,dy]of[[1,44],[2,0],[3,-14]]){const base=FOFO.heroi().length-1,corpo=cafe.slice(0,base),mug=cafe.slice(base);HER['cafe'+n]={f:await boneca([...(n===3?corpo.filter(q=>!q[2]?.olho).concat(...[152,248].map(x=>[L([x-22,184],[x,194],[x+22,184]),'traco',{t:6}]).map(q=>[q])):corpo),...TF(mug,1,0,dy)],PAL.heroi,64)};HER['cafe'+n].k=HER['cafe'+n].f}
   let i=0;for(const g of Object.values(MAPAS).flatMap(m=>m.gente)){if(g.bicho||g.placa)continue;const[pe,pal]=GENTE_F[g.id]?[GENTE_F[g.id](0),PG[g.id]]:generica(g,i++);GEN[g.cor]=await boneca(pe,pal,56)}}
 // ---------- mundo no mesmo traço ----------
@@ -658,9 +664,9 @@ function instala(){
   const pa=poeAtor;poeAtor=(ch,id,lado,i,e=1)=>{const a=pa(ch,id,lado,i,e*(BICHOS[id].chefe?1.05:lado?1.2:1.1));a.m.rotation.set(-.2,lado?-.06:LU.b==='capa'?0:.16,0);a.m.userData.pronto=()=>{a.alt=a.m.geometry.boundingBox.max.y*a.base};return a};
   miniBicho=(id,e)=>{const m=bicho3d(id,false);m.scale.setScalar(.56*porte(id));m.rotation.x=-.2;return m};
   // de lado, o boneco gira; de costas, usa o outro desenho
-  heroi3d=()=>{const m=new T3.Mesh(HER[''].f.g,matL(HER[''].f.t)),g=new T3.Group();m.castShadow=true;m.scale.setScalar(.82);g.add(m);let it='',d=0;const v=()=>{const q=HER[it][d===1?'k':'f'];if(m.geometry!==q.g){m.geometry=q.g;m.material.map=q.t}};g.quadro=(D,f)=>{d=D;v();m.rotation.set(-.14,D===2?-.62:D===3?.62:0,f===1?.07:f===3?-.07:0);m.position.y=f?.04:0};g.item=k=>{it=HER[k||'']?k||'':'';v()};g.quadro(0,0);return g};
+  heroi3d=()=>{const m=new T3.Mesh(HER[''].f.g,matL(HER[''].f.t)),g=new T3.Group();m.castShadow=true;m.scale.setScalar(.82);g.add(m);let it='',d=0;const v=()=>{const q=HER[it][d===1?'k':'f'];if(m.geometry!==q.g){m.geometry=q.g;m.material.map=q.t}};g.quadro=(D,f)=>{d=D;v();m.rotation.set(-.14,D===2?-.62:D===3?.62:0,f===1?.07:f===3?-.07:0);m.position.y=f?.04:0};g.item=k=>{const c=chaveItens(k);if(HER[c])it=c;else montaItens(k);v()};g.quadro(0,0);return g};
   gente3d=cor=>{const q=GEN[cor],m=new T3.Mesh(q.g,matL(q.t)),g=new T3.Group();m.castShadow=true;m.scale.setScalar(.74);g.add(m);g.quadro=d=>m.rotation.set(-.14,d===2?-.6:d===3?.6:0,0);g.quadro(0);return g};
-  retrato=k=>HER[k||''].a;
+  retrato=k=>(HER[chaveItens(k)]||HER['']).a;
   mundoLiso();const mm=montaMundo;montaMundo=()=>{mm();suaviza(MU.c);MU.ta.forEach(t=>{t.magFilter=T3.LinearFilter;t.needsUpdate=true})};const cl=cenaLuta;cenaLuta=b=>{const n=!LU.cenas[b],c=cl(b);if(n)suaviza(c.c);return c};
   for(const k in CENARIOS)delete CENARIOS[k];for(const k in LU.cenas)delete LU.cenas[k];MU=null;if(modo==='capa'&&folha.hidden)capa()}
 const espVez=()=>new Promise(r=>{const t=setInterval(()=>{if(modo!=='luta'){clearInterval(t);r()}},300)});
