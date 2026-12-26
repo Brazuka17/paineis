@@ -30,7 +30,7 @@ try:
         px=g.evaluate("JSON.stringify([S.itens,S.pd])");g.evaluate("void conversa(GENTE.find(q=>q.id==='chefe'))");vai(g);ok(f'{n}: vencer de novo dá presente, e ele vai embora',g.evaluate("px=>!S.bv.chefe&&!aVista(GENTE.find(q=>q.id==='chefe'))&&JSON.stringify([S.itens,S.pd])!==px",px))
         g.evaluate("S.din=700;S.usd=0;void conversa(GENTE.find(q=>q.doleiro))");g.wait_for_timeout(200);g.click('[data-v=cchefe]');g.wait_for_timeout(200);vai(g);ok(f'{n}: troca na hora e traz o chefe com 700 reais',g.evaluate("S.din===0&&S.usd===0&&!!S.bv.chefe"));g.evaluate("S.bv={};0")
         # saída para o segundo jogo: Imposto de Renda de 30%, uma vez só
-        g.evaluate("S.m='brasilia';S.x=8;S.y=1;S.din=1000;S.usd=10;ANDA.t=1;ANDA.dir=1;explora();S.y=0;void chegou()");t=time.time()
+        g.evaluate("for(const k of PAISES)delete S.f[MAPAS[k].chefe];S.m='brasilia';S.x=8;S.y=1;S.din=1000;S.usd=10;ANDA.t=1;ANDA.dir=1;explora();S.y=0;void chegou()");t=time.time()
         while time.time()-t<20 and not g.evaluate("!!folha.querySelector('[data-v=n]')"):g.evaluate("cx2.hidden?!folha.hidden&&folha.querySelector('[data-v=k],[data-v=r0]')?.click():cx2.click()");g.wait_for_timeout(30)
         ok(f'{n}: guichê do Imposto de Renda','BRL 300 e USD 3' in g.evaluate("folha.innerText"));g.screenshot(path=f'/tmp/ir-{w}.png');g.click('[data-v=n]');g.wait_for_timeout(100);vai(g);ok(f'{n}: sem pagar não sai',g.evaluate("!S.ir&&S.din===1000&&S.y===1&&modo==='mundo'"))
         g.evaluate("S.y=0;void chegou()");g.wait_for_selector('[data-v=s]');g.click('[data-v=s]');t=time.time()

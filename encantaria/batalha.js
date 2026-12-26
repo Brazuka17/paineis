@@ -97,7 +97,7 @@ function consultas(B,op){
   B.podeFundir=l=>!!op.fusao&&!op.coop&&!B.fundiu&&!l.lado&&!l.fus&&!l.cond.apertado&&!B.par(l)?.mecha&&B.parFusao(l).length>0;
   // Smart Phone: uma vez por luta, alguém da reserva ataca por vídeo
   B.podeVideo=l=>!l.lado&&!op.coop&&!B.video&&[].concat(op.lendario||[]).includes('sphone')&&B.reserva(0).length>0&&B.vivos(1).some(v=>!v.cond.submerso);
-  B.podeMecha=l=>!l.lado&&!op.coop&&!B.mechou&&!l.fus&&!l.cond.apertado&&B.rodada>=(op.mechaJa?1:5)&&[].concat(op.lendario||[]).includes('smecha');
+  B.podeMecha=l=>!l.lado&&!B.mechou&&!l.fus&&!l.cond.apertado&&B.rodada>=(op.mechaJa?1:5)&&[].concat((op.coop?op.lends?.[l.dono]:op.lendario)||[]).includes('smecha');
   B.nome=l=>BICHOS[l.c.id].n+(l.lado?op.selvagem?' selvagem':' rival':'');
   return B}
 
@@ -191,7 +191,7 @@ async function batalha(op){
     if(t==='mata'&&a.c.hp>0)await cura(a,Math.ceil(tot*.25))}
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
   // carta sorteada entre os 5 espaços do monstro. Vale só para este golpe (e_ r_ até o fim da rodada)
-  async function tiraCarta(a,b){const m=a.mecha?null:a.fus?a.fus[rola(2)-1].c.ct:a.c.ct,id=(m||[])[rola(5)-1];if(op.coop||!id)return null;const q=CARTAS[id];await ui.carta?.(B,a,b,id);
+  async function tiraCarta(a,b){const m=a.mecha?null:a.fus?a.fus[rola(2)-1].c.ct:a.c.ct,id=(m||[])[rola(5)-1];if(!id||!CARTAS[id])return null;const q=CARTAS[id];await ui.carta?.(B,a,b,id);
     if(q.d)a.kd=(a.kd||1)*q.d;if(q.e)a.ia=(a.ia||0)+q.e;if(q.r)b.ia=(b.ia||0)+q.r;if(q.dois)a.kr=1;if(q.escudo)a.escudo=q.escudo;if(q.cura)await cura(a,Math.ceil(vidaMax(a.c)*q.cura));if(q.limpa){const c=RUINS.find(c=>a.cond[c]);if(c){delete a.cond[c];await ui.cond(B,a)}}
     return q}
   async function usa(a,b,k,o={}){const g=GOLPES[k],at=!a.lado&&b?.lado&&(o.par||g?.d)&&!b.cond.submerso,t=o.par?tipo(a):g?.t;let q=null;a.kd=1;a.kr=0;
@@ -236,7 +236,7 @@ async function batalha(op){
     const esq=df.m==='esq',q=dado20(esq?sEsq(b,df.insp):df.insp?1:0),dm=esq?bEsq(b):bBlo(b),ex=(b.c.dd?rola(dadoDef(b.c)):0)+(lenda(b)?rola(6):0),dt=q.v+dm+ex,ok=q.v===20||(q.v!==1&&dt>=tot);
     await ui.rola(B,{papel:'def',l:b,r:q,m:dm,ex,exd:dadoDef(b.c),tot:dt,alvo:tot,ok,crit:q.v===20,modo:df.m});
     let passou=1,cuida=false,brota=false,danca=false;
-    if(ok){passou=esq?0:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=temItem(b,'muiraquita');brota=esq&&!!BICHOS[b.c.id].brota;danca=esq&&!!BICHOS[b.c.id].danca}else if(!esq)passou=BLO_FALHA;
+    if(ok){passou=esq?0:cb&&b.lado?BLO_FALHA:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=temItem(b,'muiraquita');brota=esq&&!!BICHOS[b.c.id].brota;danca=esq&&!!BICHOS[b.c.id].danca}else if(!esq)passou=BLO_FALHA;
     if(crit){await inspira(a,'Crítico');if(temItem(a,'chapeu')&&temDesp(a.c))a.cg=Math.min(CARGA,(a.cg||0)+1)}
     await ui.limpa(B);
     if(!passou)await ui.erra(B,a,b,g);
@@ -331,7 +331,7 @@ async function batalha(op){
       if(await quedas()||!B.vivos(1).length)return null;return acao(l)}
     // Smart Mecha: o Curumim entra no robô, no lugar do monstro da vez
     if(a.t==='mecha'&&B.podeMecha(l)){B.mechou=1;const mx=Math.ceil(B.times[0].filter(z=>!z.fus).reduce((s,z)=>s+vidaMax(z.c),0)*.4),c={id:'mecha',lv:l.c.lv,xp:0,da:3,dd:3,vi:0,nt:l.c.nt,u:0,mx,hp:mx,g:['laserolho','punhofog','barrigada','abracolata']},n=lutador(c,0),i=B.campo[0].indexOf(l);
-      n.fus=[l];n.mecha=1;n.ft=3;n.aj=dif.def;n.ini=l.ini;n.agiu=true;l.dentro=1;n.vaga=i;B.times[0].push(n);B.campo[0][i]=n;for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=n;await ui.mecha?.(B,n,l);await ui.vez(B,n);return acao(n)}
+      n.fus=[l];n.mecha=1;n.dono=l.dono;n.ft=3;n.aj=dif.def;n.ini=l.ini;n.agiu=true;l.dentro=1;n.vaga=i;B.times[0].push(n);B.campo[0][i]=n;for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=n;await ui.mecha?.(B,n,l);await ui.vez(B,n);return acao(n)}
     if(a.t==='combo')await usa(l,a.alvo,null,{par:B.par(l),insp:a.insp});
     if(a.t==='troca'){const i=B.campo[0].indexOf(l),ini=l.ini;await entra(0,i,a.l);a.l.ini=ini;B.trocou=B.rodada;
       // troca rápida: uma por rodada, e quem entra já age

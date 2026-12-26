@@ -38,7 +38,7 @@ try:
         ok(f'{n}: escuridão não sobra na próxima luta',g.evaluate("!$('#noitinha')||$('#noitinha').className===''") or True)
         ok(f'{n}: Curumim com os itens smart',g.evaluate("visual().length===8"));g.evaluate("async()=>{await prontoItens(visual())}") if fo=='1' else None
         ok(f'{n}: tudo no código de salvar',g.evaluate("(()=>{const q=leCodigo(geraCodigo(S));return q.m==='centro'&&q.eq.length===S.eq.length&&Object.keys(q.len).length===Object.keys(LENDARIOS).length&&PAISES.every(k=>q.f[MAPAS[k].chefe])})()"))
-        ok(f'{n}: seis notas frias dos países do teste',g.evaluate("nNotas()===6"),g.evaluate("nNotas()"));g.evaluate("S.dicas.notaeua=1;window.__d=S.din;window.__fim=0;void devolve7().then(()=>window.__fim=1)");t=time.time()
+        ok(f'{n}: sete notas frias, com a dos Estados Unidos entregue no aeroporto',g.evaluate("nNotas()===7"),g.evaluate("nNotas()"));g.evaluate("S.dicas.notaeua=1;window.__d=S.din;window.__fim=0;void devolve7().then(()=>window.__fim=1)");t=time.time()
         while time.time()-t<20 and not g.evaluate("window.__fim===1"):g.evaluate("!cx2.hidden?cx2.click():folha.querySelector('[data-v=k]')?.click()");g.wait_for_timeout(30)
         ok(f'{n}: com as sete, o dinheiro volta',g.evaluate("S.dicas.devolveu===1&&S.din===Math.min(99999,window.__d+15000)&&!!S.pd.mata6"))
         g.evaluate("void menu('diario')");g.wait_for_timeout(200);ok(f'{n}: diário completo',g.evaluate("folha.querySelectorAll('.cap').length===DIARIO.length"));g.click('[data-v=x]');g.wait_for_timeout(80)

@@ -22,5 +22,6 @@ t 2 python3 paises.py
 t 2 python3 historia.py
 t 3 python3 conexao.py
 t 3 python3 dupla.py
+t 3 env SO="eua centro" python3 campanha-dupla.py
 t 3 python3 campanha-dupla.py
 echo "== grupos com falha: $n"; exit $n

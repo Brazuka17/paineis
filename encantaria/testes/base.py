@@ -26,6 +26,7 @@ BOT="""()=>{const v=e=>e&&!e.disabled&&e.offsetParent!==null,q=s=>[...document.q
  const a=q('.op [data-v=s]');if(a.length){(window.__ac=(window.__ac||0)+1);r(q('.op [data-v]')).click();return 'aceita'}
  const cb0=q('[data-gj],[data-u]');if(cb0.length){r(cb0).click();return 'chefe do mundo'}
  const d=q('.dfs [data-m]');if(d.length){window.__d=(window.__d||0)+1;r(d).click();return 'def'}
+ const mb=q('.bmec');if(mb.length&&Math.random()<.6){mb[0].click();return 'mecha'}
  if(q('.gp').length){window.__g=(window.__g||0)+1;const dp=q('.bdsp.on');if(dp.length&&Math.random()<.8){dp[0].click();window.__dsp=(window.__dsp||0)+1;return 'despertar'}const c=q('[data-a=combo]');if(c.length&&Math.random()<.5){c[0].click();return 'combo'}
   if(Math.random()<.1){q('[data-a=item]')[0].click();const o=q('.op button');if(!o.length){$('#vt').click();return 'it'}r(o).click();const z=q('.op button');z.length?r(z).click():$('#vt').click();return 'item'}
   r(q('.gp button'))?.click();return 'golpe'}
@@ -51,7 +52,7 @@ def pag(b,nome,lv,ids,queda=45000,w=411,h=803):
     c=b.new_context(viewport={'width':w,'height':h},bypass_csp=True);c.add_init_script(INI%queda);g=c.new_page();g.set_default_timeout(30000)
     g.on('pageerror',lambda e:(errs.append(nome+': '+str(e)[:200]),print('ERRO',nome,str(e)[:300])))
     g.goto(U);g.wait_for_timeout(500)
-    g.evaluate("([ids,lv,nome])=>{window.__r=GL.render.bind(GL);GL.render=()=>{};S=zero();for(const k of['aula','historia','ficha','golpes','insp','leve','pix','alvo','combo','defesa'])S.dicas[k]=1;S.time=ids.map(i=>novo(i,lv));S.dif='normal';salva();localStorage.setItem('encantaria-nome',nome);capa()}",[ids,lv,nome]);return g
+    g.evaluate("([ids,lv,nome])=>{window.__r=GL.render.bind(GL);GL.render=()=>{};S=zero();for(const k of['fusao','mecha','video','aula','historia','ficha','golpes','insp','leve','pix','alvo','combo','defesa'])S.dicas[k]=1;S.time=ids.map(i=>novo(i,lv));S.dif='normal';salva();localStorage.setItem('encantaria-nome',nome);capa()}",[ids,lv,nome]);return g
 def conecta(A,B):
     A.click('#dupla');A.wait_for_selector('#cria');A.click('#cria');A.wait_for_selector('.cods');A.wait_for_function("document.querySelector('.lig').innerText.includes('Esperando')");cod=A.inner_text('.cods')
     B.click('#dupla');B.fill('#cd',cod.lower());B.click('#entra')
