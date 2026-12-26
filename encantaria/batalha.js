@@ -104,6 +104,16 @@ function consultas(B,op){
 const semL=n=>n.replace(/ \(.*/,'').split(/[ -]/).sort((a,b)=>b.length-a.length)[0];
 function nomeFusao(a,b){const x=semL(a),y=semL(b),V=/[aeiouáéíóúâêôãõAEIOUÁÉÍÓÚ]/;let i=Math.max(2,Math.ceil(x.length*.5)),j=Math.floor(y.length*.45);while(i<x.length&&!V.test(x[i-1]))i++;while(j<y.length-2&&V.test(y[j]))j++;const n=x.slice(0,i)+y.slice(j).toLowerCase();return n[0].toUpperCase()+n.slice(1)}
 // espécie criada na hora. Fica fora das listas (álbum, sorteios), mas funciona como qualquer outra
+// tudo o que os dois sabem, do mais forte para o mais fraco
+// valor médio de um golpe na mão da fusão: dano de verdade, já contando que o comum às vezes erra
+const forcaGolpe=(k,c)=>{const g=GOLPES[k];if(!g.d)return-1;const l=lutador(c,0),[n,q]=dados(l,g);return(n*(q+1)/2+fixoDe(l,g))*(g.v?1:.75)*(g.suga?1.12:1)+(g.c?4:0)};
+const baseFusao=(a,b)=>({id:criaFusao(a.id,b.id),lv:Math.max(a.lv,b.lv),xp:0,da:Math.max(a.da||0,b.da||0),dd:Math.max(a.dd||0,b.dd||0),vi:0,nt:a.nt,u:0,pd:Math.max(a.pd||0,b.pd||0,2),mx:vidaMax(a)+vidaMax(b),hp:a.hp+b.hp});
+const golpesFusao=(a,b)=>[...new Set([...sabe(a),...a.g,...sabe(b),...b.g])].filter(k=>Object.hasOwn(GOLPES,k)).map(k=>[k,forcaGolpe(k,baseFusao(a,b))]).sort((x,y)=>y[1]-x[1]).map(q=>q[0]);
+// pelo menos um ataque que não recarrega, para nunca ficar sem o que fazer
+const serveFusao=(g,tds)=>Array.isArray(g)&&g.length>0&&g.length<=4&&new Set(g).size===g.length&&g.every(k=>tds.includes(k))&&g.some(k=>GOLPES[k].d&&!GOLPES[k].r);
+const melhoresFusao=tds=>{const s=tds.find(k=>GOLPES[k].d&&!GOLPES[k].r),r=tds.filter(k=>k!==s).slice(0,s?3:4);return[...r,...(s?[s]:[])]};
+// o corpo da fusão: soma as vidas e fica com o melhor de cada um
+function corpoFusao(a,b,g){const tds=golpesFusao(a,b);return{...baseFusao(a,b),g:serveFusao(g,tds)?[...g]:melhoresFusao(tds)}}
 function criaFusao(a,b){const id=`fus_${a}_${b}`;if(!BICHOS[id]){const A=BICHOS[a],Z=BICHOS[b];Object.defineProperty(BICHOS,id,{value:{n:nomeFusao(A.n,Z.n),t:A.t,at:A.at.map((v,i)=>Math.max(v,Z.at[i])+3),cd:99,fase:3,linha:[id],fus:[a,b],g:[],x:'Dois corações, um passo só.'},enumerable:false})}return id}
 async function batalha(op){
   const{time,foes,ui}=op,meus=time.map(c=>lutador(c,0)),deles=foes.map(c=>lutador(c,1)),dif=op.dif||DIFICULDADES.dificil;
@@ -258,8 +268,8 @@ async function batalha(op){
     // dupla rival com inspiração prepara combo no primeiro a agir
     const f=B.ordem.find(l=>l.lado);if(f&&!f.cond.dormindo&&!B.par(f)?.cond.dormindo&&f.plano?.k!=='despertar'&&B.par(f)?.plano?.k!=='despertar'&&B.podeCombo(f)&&B.afin(f,B.par(f)).t>=2&&Math.random()<.75){const p=B.par(f);f.plano={combo:p,alvo:B.vivos(0).includes(f.plano.alvo)?f.plano.alvo:B.vivos(0)[0]};p.plano={junto:f,alvo:f.plano.alvo}}};
   // junta os dois num só: soma as vidas, fica com o melhor de cada um e já chega carregado
-  const funde=async(l,p,sempre)=>{B.fundiu=1;const id=criaFusao(l.c.id,p.c.id),forca=k=>GOLPES[k].d?GOLPES[k].d[0]*(GOLPES[k].d[1]+1)*(GOLPES[k].r?.8:1):-1,q=c=>[...c.g].sort((x,y)=>forca(y)-forca(x)).slice(0,2);
-    const c={id,lv:Math.max(l.c.lv,p.c.lv),xp:0,da:Math.max(l.c.da||0,p.c.da||0),dd:Math.max(l.c.dd||0,p.c.dd||0),vi:0,nt:l.c.nt,u:0,g:[...new Set([...q(l.c),...q(p.c)])],pd:Math.max(l.c.pd||0,p.c.pd||0,2),mx:vidaMax(l.c)+vidaMax(p.c),hp:l.c.hp+p.c.hp};if(!c.g.some(k=>!GOLPES[k].r))c.g[c.g.length-1]='bote';
+  // os golpes são os que o jogador escolheu entre todos os que os dois sabem; sem escolha, os mais fortes
+  const funde=async(l,p,sempre,g)=>{B.fundiu=1;g=g||(sempre?await ui.golpesFusao?.(B,l,p):null);const c=corpoFusao(l.c,p.c,g);
     const n=lutador(c,0),i=B.campo[0].indexOf(l),j=B.campo[0].indexOf(p);n.fus=[l,p];n.ft=sempre?99:3;n.cg=CARGA;n.aj=dif.def;n.ini=l.ini;n.agiu=true;l.dentro=p.dentro=1;n.vaga=[i,j];B.tamA=B.tam[0];B.times[0].push(n);B.campo[0]=[n];B.tam[0]=1;
     for(const f of B.vivos(1))if(f.plano&&(f.plano.alvo===l||f.plano.alvo===p))f.plano.alvo=n;B.parts.add(l.c);B.parts.add(p.c);B.mira=B.vivos(1)[0];await ui.fundir?.(B,n,l,p);return n};
   // separa: cada um leva a sua parte da vida. Se a fusão caiu, os dois voltam por um fio
@@ -270,7 +280,7 @@ async function batalha(op){
     if(a.t==='golpe')B.leve=!!a.leve;
     if(a.t==='golpe')await usa(l,a.alvo,a.k,{insp:a.insp,leve:a.leve&&op.selvagem});
     if(a.t==='despertar'&&B.podeDesp(l)){B.leve=!!a.leve;await desperta(l)}
-    if(a.t==='fusao'&&B.podeFundir(l)&&B.parFusao(l).includes(a.p)){const n=await funde(l,a.p);await ui.vez(B,n);return acao(n)}
+    if(a.t==='fusao'&&B.podeFundir(l)&&B.parFusao(l).includes(a.p)){const n=await funde(l,a.p,false,a.g);await ui.vez(B,n);return acao(n)}
     if(a.t==='combo')await usa(l,a.alvo,null,{par:B.par(l),insp:a.insp});
     if(a.t==='troca'){const i=B.campo[0].indexOf(l),ini=l.ini;await entra(0,i,a.l);a.l.ini=ini;B.trocou=B.rodada;
       // troca rápida: uma por rodada, e quem entra já age

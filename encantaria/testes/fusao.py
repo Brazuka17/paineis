@@ -12,6 +12,10 @@ try:
     ok('desenho cabe inteiro e pisa no chão',not ruim,ruim[:6])
     r=g.evaluate("(()=>{const falta=PARADAS.filter(q=>!MUNDI.some(m=>m[0]===q[0])||!PONTOS[q[0]]);const c=document.createElement('canvas');const x=c.getContext('2d');const fora=Object.keys(PONTOS).filter(k=>!x.isPointInPath(new Path2D(MUNDI.find(m=>m[0]===k)[2]),...PONTOS[k]));const larg=MUNDI.filter(m=>m[2].split(/[Ml z]/).some(v=>Math.abs(+v)>1700&&0));return[falta.length,fora,MUNDI.length]})()");ok('mapa-múndi: cada ponto cai dentro do seu país',r[0]==0 and not r[1] and r[2]>170,r)
     r=g.evaluate("(()=>{const c=document.createElement('canvas');c.width=411;c.height=690;const T=[];for(let t=0;t<11000;t+=250){const a=performance.now();cenaLivre('',mapaMundo).d(c,1,{t0:t});T.push(performance.now()-a)}return Math.max(...T)})()");ok('mapa-múndi desenha do começo ao fim',r<400,round(r))
+    # visual de pixels: criaturas novas em todas, e a fusão com cabeça de um e corpo do outro
+    c=b.new_context(viewport={'width':411,'height':803});c.add_init_script("localStorage.setItem('encantaria-fofo','0')");h=c.new_page();h.on('pageerror',lambda e:errs.append(str(e)[:200]));h.goto(U);h.wait_for_timeout(1200)
+    r=h.evaluate("Object.keys(BICHOS).filter(i=>!ART[i]?.q||paint(ART[i]).length!==9216||paint(ART[i]).filter(Boolean).length<900)");ok('pixels: todas as criaturas com o desenho novo',not r and not h.evaluate("FOFO_ON"),r)
+    r=h.evaluate("async()=>{const o=[];for(const[a,b]of[['oncapintada','cervopan'],['tuiuvento3','capibrejo3'],['fullnayz','jaguareu3']]){const i=criaFusao(a,b),j=criaFusao(b,a);await prontaFusao(i);await prontaFusao(j);const s=x=>paint(ART[x]).map(p=>p?p.join():'').join('|');o.push(!!ART[i].q&&s(i)!==s(a)&&s(i)!==s(b)&&s(i)!==s(j)&&s(i).length>9216)}return o}");ok('pixels: a fusão tem desenho próprio, e a ordem muda',all(r),r)
     b.close()
 except Exception as e:ok('teste chegou ao fim',False,str(e)[:400])
 fim()

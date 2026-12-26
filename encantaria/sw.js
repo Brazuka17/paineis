@@ -1,7 +1,7 @@
 /* Guarda o jogo inteiro para abrir sem internet. Só mexe nos caches que começam com "encantaria-". */
 // músicas e efeitos ficam num cache próprio: só baixam de novo quando AUDIO muda
 const AUDIO = "encantaria-audio-2";
-const VERSION = "encantaria-v32";
+const VERSION = "encantaria-v33";
 const SHELL = ["./", "estilo.css", "texto.woff2", "titulo.woff2", "sprites.js", "arte.js", "arte2.js", "dados.js", "batalha.js", "som.js", "three.min.js", "tela.js", "mundo.js", "cena3d.js", "despertar.js", "golpes.js", "rede.js", "dupla.js", "lugares.js", "mundi.js", "modos.js", "jogo.js", "fofo.js", "manifest.webmanifest", "icons/encantaria-192.png", "icons/encantaria-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("encantaria-") && k !== VERSION && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim())));

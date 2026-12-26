@@ -10,7 +10,7 @@ def vai(g,lim=120,forca=True,visto=None):
             if visto is not None:visto.add(g.evaluate("$('#historia3 p').innerText"))
             g.wait_for_timeout(380);g.evaluate("$('#historia3')?.click()");continue
         if visto is not None and g.evaluate("!!BAT?.op.inverte&&!!document.querySelector('.dd .ct')?.innerText.includes('21 − dado')"):visto.add('INVERTE')
-        if visto is not None and g.evaluate("!!BAT?.campo[0][0]?.fus"):visto.add('FUSAO '+g.evaluate("BICHOS[BAT.campo[0][0].c.id].n"))
+        if visto is not None and (fz:=g.evaluate("BAT?.campo[0][0]?.fus?BICHOS[BAT.campo[0][0].c.id].n:''")):visto.add('FUSAO '+fz)
         if forca:g.evaluate(FORCA)
         s=g.evaluate(AUTO);k=k+1 if s=='livre' else 0
         if k>14:return True
@@ -44,7 +44,11 @@ try:
         g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)");g.wait_for_timeout(1300);vai(g);ok(f'{n}: chegou a Brasília',g.evaluate("S.m")=='brasilia');g.evaluate("S.x=8;S.y=12;0")
         g.evaluate(f"void conversa({N('viloes')})");g.wait_for_timeout(200);ok(f'{n}: fita fecha a passagem','fita' in g.evaluate("cx2.innerText"));vai(g);v=set()
         for i in('espelho','regra','carimbo'):
-            g.evaluate(f"void conversa({N(i)})");ok(f'{n}: palácio {i}',vai(g,170,visto=v) and g.evaluate(f"!!S.f.{i}"))
+            r=[]
+            for z in range(4): # o robô joga ao acaso: pode perder uma maratona, mas não pode travar
+                g.evaluate(f"window.__lut=[];clearInterval(window.__iv);window.__iv=setInterval(()=>{{if(BAT){{const q=BAT.times[1][0].c.id+' '+BAT.times[0].filter(l=>l.c.hp>0).length;__lut.at(-1)!==q&&__lut.push(q)}}}},3);void conversa({N(i)})");livre=vai(g,170,visto=v);r.append(g.evaluate("__lut.slice(-3)"))
+                if not livre or g.evaluate(f"!!S.f.{i}"):break
+            ok(f'{n}: palácio {i}',livre and g.evaluate(f"!!S.f.{i}"),r if len(r)>1 else '')
         ok(f'{n}: dado ao contrário aparece na conta','INVERTE' in v)
         g.evaluate(f"void conversa({N('viloes')})");ok(f'{n}: ato 1, os dois vilões',vai(g) and g.evaluate("!!S.f.viloes&&S.eq.includes('semente')&&aVista(GENTE.find(q=>q.id==='acordao'))&&!aVista(GENTE.find(q=>q.id==='pisto1'))"))
         ok(f'{n}: Fusão ainda trancada',g.evaluate("!S.f.acordao"));v=set();g.evaluate(f"void conversa({N('acordao')})");fm=vai(g,200,visto=v);ok(f'{n}: atos 2 e 3 e os créditos',fm and g.evaluate("!!S.f.acordao") and len([x for x in v if 'Toque' in x])>=14 and any('O MUNDO' in x for x in v),len(v));ok(f'{n}: a Fusão aparece no ato 3',any(x.startswith('FUSAO') for x in v),[x for x in v if x.startswith('FUSAO')])
@@ -57,13 +61,23 @@ try:
                 g.evaluate("()=>{pulaFala?.();document.querySelector('.dfs [data-m=blo]')?.click()}");g.wait_for_timeout(30)
             ok(f'{n} {tam}x{tam}: botão Fusão e painel cabem',g.evaluate("!!document.querySelector('.bfus')&&cmd.scrollHeight<=cmd.clientHeight+2"),g.evaluate("[cmd.scrollHeight,cmd.clientHeight]"));g.screenshot(path=f'/tmp/fus-{w}-{tam}.png');g.click('.bfus');g.wait_for_timeout(150)
             if tam==1:g.screenshot(path=f'/tmp/fus-{w}-esc.png');g.click('.op [data-v="0"]')
+            g.wait_for_selector('#ok',timeout=20000);g.wait_for_timeout(150);g.screenshot(path=f'/tmp/fus-{w}-{tam}g.png')
+            q=g.evaluate("(()=>{const l=BAT.campo[0].concat(BAT.times[0]);const b=[...folha.querySelectorAll('[data-i]')];return[b.length,folha.querySelectorAll('.gf.on').length,BAT.fundiu||0]})()");ok(f'{n} {tam}x{tam}: mostra todos os golpes dos dois, com 4 marcados',q[0]>=9 and q[1]==4 and not q[2],q)
+            g.click('#cx');g.wait_for_timeout(150);ok(f'{n} {tam}x{tam}: voltar não gasta a fusão',g.evaluate("folha.hidden&&!BAT.fundiu&&!!document.querySelector('.bfus')"));g.click('.bfus');g.wait_for_timeout(100)
+            if tam==1:g.click('.op [data-v="0"]')
+            g.wait_for_selector('#ok',timeout=20000);g.evaluate("[...folha.querySelectorAll('.gf.on')].forEach((_,i)=>folha.querySelector('.gf.on').click())");ok(f'{n} {tam}x{tam}: sem golpe não deixa fundir',g.evaluate("$('#ok').disabled"))
+            esc=g.evaluate("(()=>{const N=folha.querySelectorAll('[data-i]').length;for(let i=N-1;i>=0&&folha.querySelectorAll('.gf.on').length<4;i--)folha.querySelector(`[data-i=\"${i}\"]`).click();folha.querySelector('.gf:not(.on)').click();return[folha.querySelectorAll('.gf.on').length,folha.innerText.includes('Já são 4'),[...folha.querySelectorAll('.gf.on b')].map(b=>b.firstChild.textContent),$('#ok').disabled]})()")
+            if esc[3]:g.evaluate("(()=>{folha.querySelector('.gf.on').click();const b=[...folha.querySelectorAll('.gf:not(.on)')].find(e=>/[0-9]d[0-9]/.test(e.innerText)&&!/ecarrega/.test(e.innerText));b.click()})()");esc[2]=g.evaluate("[...folha.querySelectorAll('.gf.on b')].map(b=>b.firstChild.textContent)")
+            ok(f'{n} {tam}x{tam}: 4 no máximo',esc[0]==4 and esc[1],esc);g.click('#ok')
             t=time.time()
             while time.time()-t<30 and not g.evaluate("!!BAT?.campo[0][0]?.fus&&$('#cena').hidden&&!!document.querySelector('.gp')"):g.wait_for_timeout(40)
             ok(f'{n} {tam}x{tam}: fundiu',g.evaluate("!!BAT.campo[0][0].fus&&BAT.campo[0].length===1&&!document.querySelector('.bfus')&&!!document.querySelector('.bdsp.on')"));g.evaluate("GL.render=__r||GL.render") if False else None;g.screenshot(path=f'/tmp/fus-{w}-{tam}b.png')
+            ok(f'{n} {tam}x{tam}: a fusão luta com os golpes escolhidos',g.evaluate("e=>{const q=BAT.campo[0][0].c;return q.g.length===4&&q.g.map(k=>GOLPES[k].n).sort().join()===[...e].sort().join()&&Object.values(carrega().fg).some(z=>z.join()===q.g.join())}",esc[2]),esc[2])
             t=time.time()
             while time.time()-t<40 and g.evaluate("!!BAT?.campo[0][0]?.fus"):g.evaluate("()=>{pulaFala?.();document.querySelector('.dfs [data-m=blo]')?.click();const b=[...document.querySelectorAll('.gp button:not(:disabled)')];b.length&&(b.find(x=>x.dataset.k==='ginga')||b[0]).click();if(BAT)for(const l of[...BAT.times[0],...BAT.times[1]])if(l.c.hp>0)l.c.hp=vidaMax(l.c)}");g.wait_for_timeout(25)
             ok(f'{n} {tam}x{tam}: separa depois de 3 turnos',g.evaluate("!!BAT&&BAT.campo[0].filter(Boolean).length===BAT.op.tam&&BAT.times[0].length===6"),g.evaluate("[BAT?.rodada,BAT?.campo[0].length]"));g.evaluate("BAT&&BAT.times[1].forEach(l=>l.c.hp=1);0");vai(g)
         g.context.close()
     b.close()
-except Exception as e:ok('teste chegou ao fim',False,str(e)[:400]);import traceback;print(traceback.format_exc()[-500:])
+except Exception as e:
+  import traceback;print(traceback.format_exc()[-900:]);ok('teste chegou ao fim',False,str(e)[:400]);import traceback;print(traceback.format_exc()[-500:])
 fim()

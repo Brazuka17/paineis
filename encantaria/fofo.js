@@ -1,7 +1,7 @@
 // GRÁFICOS NOVOS (estilo Fofo). São o padrão; na capa dá para voltar aos pixels.
 // Desenhos em vetor feitos para este jogo; cada peça é [caminho, papel, opções] e o papel escolhe a cor.
 (()=>{let ligado=true;try{ligado=localStorage.getItem('encantaria-fofo')!=='0'}catch{}
-window.FOFO_ON=ligado;if(!ligado||!GL)return;
+window.FOFO_ON=ligado;if(!GL)return;
 const f1=n=>(+n).toFixed(1);
 const cr=(p,fech)=>{const n=p.length,g=i=>fech?p[(i+n)%n]:p[Math.max(0,Math.min(n-1,i))];let s=`M${f1(p[0][0])} ${f1(p[0][1])}`;for(let i=0;i<(fech?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),d=g(i+2),k=6;s+=`C${f1(b[0]+(c[0]-a[0])/k)} ${f1(b[1]+(c[1]-a[1])/k)} ${f1(c[0]-(d[0]-b[0])/k)} ${f1(c[1]-(d[1]-b[1])/k)} ${f1(c[0])} ${f1(c[1])}`}return s+(fech?'Z':'')};
 const B=(...p)=>cr(p,true),L=(...p)=>cr(p,false),P=(...p)=>'M'+p.map(q=>q.map(f1).join(' ')).join('L')+'Z';
@@ -751,7 +751,7 @@ const FUS={},partesFus=(a,b)=>{const A=DES[a],Z=DES[b],[,ca,ba]=CABF[a],ct=CABF[
   return{k,x:nx-(ba[0]+ba[2]/2)*k,y:ny-(ba[1]+ba[3])*k,tras:pz.filter((_,i)=>i<=iz&&!st.has(i)),frente:pz.filter((_,i)=>i>iz&&!st.has(i)),cab:pa.filter((_,i)=>sa.has(i)),ct,pa:A.pal,pz:Z.pal}};
 // quem é cabeça e tronco numa peça só (boto, coruja) ganha um queixo arredondado
 const queixo=(s,y)=>s.replace(/(<g filter="url\(#contorno\)">)([\s\S]*)(<\/g><\/svg>)$/,`<clipPath id="qx"><path d="M-60 -80H460V${y-95}H330C318 ${y-28} 262 ${y} 200 ${y}C138 ${y} 82 ${y-28} 70 ${y-95}H-60Z"/></clipPath>$1<g clip-path="url(#qx)">$2</g>$3`);
-const telaFus=async(a,b,w)=>{const f=partesFus(a,b),W=w*2,nova=()=>{const c=document.createElement('canvas');c.width=c.height=W;return c},u=W/700; // folga em volta: crista alta e asa larga cabem inteiras
+const telaFus=async(a,b,w,liso)=>{const f=partesFus(a,b),W=w*2,nova=()=>{const c=document.createElement('canvas');c.width=c.height=W;return c},u=W/700; // folga em volta: crista alta e asa larga cabem inteiras
   const[t,h,r]=await Promise.all([[f.tras,f.pz],[f.cab,f.pa,f.ct],[f.frente,f.pz]].map(([l,p,ct])=>l.length?telaSvg(ct?queixo(svgF(l,p,0),ct):svgF(l,p,0),1024):null)),c=nova(),g=c.getContext('2d',{willReadFrequently:true}),ox=122,oy=200;
   const poe=(i,k,x,y)=>i&&g.drawImage(i,(ox+x-28*k+28)*u,(oy+y-46*k+46)*u,456*k*u,456*k*u);
   poe(t,1,0,0);
@@ -761,9 +761,29 @@ const telaFus=async(a,b,w)=>{const f=partesFus(a,b),W=w*2,nova=()=>{const c=docu
   // enquadra pelo que foi desenhado, com o pé no chão
   const d=g.getImageData(0,0,W,W).data;let x0=W,x1=0,y0=W,y1=0;for(let y=0;y<W;y+=2)for(let x=0;x<W;x+=2)if(d[(y*W+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   const e=Math.min(w*.93/Math.max(x1-x0,y1-y0),w/456/u*1.4),m=document.createElement('canvas');m.width=m.height=w;const q=m.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,x0,y0,x1-x0,y1-y0,(w-(x1-x0)*e)/2,w*.965-(y1-y0)*e,(x1-x0)*e,(y1-y0)*e);
+  if(liso)return m;
   // brilho da fusão em volta
   const o=document.createElement('canvas');o.width=o.height=w;const z=o.getContext('2d');for(let i=0;i<16;i++){const t=i/16*6.283;z.drawImage(m,Math.cos(t)*w*.009,Math.sin(t)*w*.009)}z.globalCompositeOperation='source-in';z.fillStyle='#ffe15c';z.fillRect(0,0,w,w);z.globalCompositeOperation='source-over';z.drawImage(m,0,0);return o};
-window.prontaFusao=id=>FUS[id]||(FUS[id]=(async()=>{const[a,b]=BICHOS[id].fus,c=await telaFus(a,b,512);ADE[id]={url:c.toDataURL('image/webp',.92),durl:c.toDataURL('image/webp',.5)};const g=infla(c,72);g.computeBoundingBox();LISO[id]=LISO[id+'<']={g,t:texL(c),ok:true,espera:Promise.resolve()};DES[id]={f:()=>[],k:null,pal:{}}})());
+// visual de pixels: o mesmo desenho, refeito em 96x96. Cada quadradinho fica com a cor que mais aparece ali (nada de borrão),
+// com poucas cores chapadas e contorno escuro de 1 pixel, como o resto do cenário antigo
+function pixela(c,cores=24){const W=c.width,d=c.getContext('2d').getImageData(0,0,W,W).data,al=(x,y)=>d[(y*W+x)*4+3];let x0=W,x1=0,y0=W,y1=0;for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(al(x,y)>130){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const e=Math.max(x1-x0+1,y1-y0+1)/93,L=Math.round((x1-x0+1)/e),A=Math.round((y1-y0+1)/e),ox=Math.floor((96-L)/2),oy=95-A;
+  // paleta: as cores mais usadas que sejam diferentes entre si
+  const h=new Map();for(let y=y0;y<=y1;y+=2)for(let x=x0;x<=x1;x+=2)if(al(x,y)>240){const i=(y*W+x)*4,k=(d[i]>>2)<<12|(d[i+1]>>2)<<6|d[i+2]>>2;h.set(k,(h.get(k)||0)+1)}
+  const cs=[...h].sort((a,b)=>b[1]-a[1]).map(([k,n])=>[(k>>12)*4+2,(k>>6&63)*4+2,(k&63)*4+2,n]),pal=[[27,16,38]],dist=(a,b)=>{const m=(a[0]+b[0])/512;return(2+m)*(a[0]-b[0])**2+4*(a[1]-b[1])**2+(3-m)*(a[2]-b[2])**2};
+  for(let lim=5200;pal.length<cores&&lim>500;lim*=.62)for(const q of cs){if(pal.length>=cores)break;if(q[3]>5&&pal.every(p=>dist(p,q)>lim))pal.push(q.slice(0,3))}
+  const perto=new Map(),qual=i=>{const k=d[i]<<16|d[i+1]<<8|d[i+2];let v=perto.get(k);if(v===undefined){let m=1e9;pal.forEach((p,j)=>{const z=dist(p,[d[i],d[i+1],d[i+2]]);if(z<m){m=z;v=j}});perto.set(k,v)}return v};
+  const P=new Int8Array(9216).fill(-1),luz=pal.map(p=>(p[0]*.3+p[1]*.59+p[2]*.11)/255);
+  for(let y=0;y<A;y++)for(let x=0;x<L;x++){const v=new Float32Array(pal.length);let t=0,n=0;for(let b=0;b<7;b++)for(let a=0;a<7;a++){const X=Math.min(W-1,Math.floor(x0+(x+(a+.5)/7)*e)),Y=Math.min(W-1,Math.floor(y0+(y+(b+.5)/7)*e));n++;if(al(X,Y)<130){t++;continue}const j=qual((Y*W+X)*4);v[j]+=luz[j]<.22?1.35:luz[j]>.93?1.25:1}
+    if(t<=n*.5){let m=0;for(let j=1;j<pal.length;j++)if(v[j]>v[m])m=j;P[(y+oy)*96+x+ox]=m}}
+  // contorno fechado; e pontinho solto vira a cor da vizinhança
+  const em=(x,y)=>x<0||y<0||x>95||y>95?-1:P[y*96+x];
+  for(let r=0;r<1;r++){const O=P.slice();for(let y=0;y<96;y++)for(let x=0;x<96;x++){const c=O[y*96+x];if(c<0)continue;const v=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].map(([a,b])=>x+a<0||y+b<0||x+a>95||y+b>95?-1:O[(y+b)*96+x+a]);if(!v.includes(c)&&luz[c]<.9){const q=v.filter(z=>z>=0),m=q.sort((a,b)=>q.filter(z=>z===b).length-q.filter(z=>z===a).length)[0];if(m!==undefined)P[y*96+x]=m}}}
+  const O=P.slice();for(let y=0;y<96;y++)for(let x=0;x<96;x++){if(O[y*96+x]<0)continue;if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>em(x+a,y+b)<0))O[y*96+x]=0}
+  let s='',k=0,n=0;const poe=()=>{if(n)s+=String.fromCharCode(65+k)+String.fromCharCode(48+n)};for(const v of O){if(v+1===k&&n<60)n++;else{poe();k=v+1;n=1}}poe();
+  return{q:pal.map(p=>p.map(v=>v.toString(16).padStart(2,'0')).join('')).join(''),d:s.replace(/\\/g,'~')}}
+window.PIXELA_=async id=>pixela(await telaSvg(svgF(DES[id].f(),DES[id].pal,0),930));
+window.prontaFusao=!ligado?id=>FUS[id]||(FUS[id]=(async()=>{const[a,b]=BICHOS[id].fus;ART[id]=pixela(await telaFus(a,b,620,1))})()):id=>FUS[id]||(FUS[id]=(async()=>{const[a,b]=BICHOS[id].fus,c=await telaFus(a,b,512);ADE[id]={url:c.toDataURL('image/webp',.92),durl:c.toDataURL('image/webp',.5)};const g=infla(c,72);g.computeBoundingBox();LISO[id]=LISO[id+'<']={g,t:texL(c),ok:true,espera:Promise.resolve()};DES[id]={f:()=>[],k:null,pal:{}}})());
 const boneca=async(pe,pal,G)=>{const c=await telaSvg(svgF(pe,pal));return{t:texL(c),g:infla(c,G)}};
 // desenho de cada criatura: função(costas) e paleta
 const DES={};{const p=(id,f,k,pal)=>DES[id]={f,k,pal};for(const[id,b]of[['brasito','cobra'],['boitara','cobra2'],['boitara3','cobra3'],['jaguareu','onca'],['capibrejo','capi'],['mapingor','fullnay']])p(id,()=>FOFO[b](),COSTAS[b]?()=>COSTAS[b]():null,PAL[b]);
@@ -793,7 +813,7 @@ const montaItens=e=>{const ch=chaveItens(e);return MONTA[ch]||=(async()=>{const 
   const frente=(fu)=>[...(junto&&ks.includes('berrante')?vira(P('berrante')):[]),...cu(0),...ks.filter(k=>!junto||k!=='berrante').flatMap(k=>fu?P(k):semFumo(P(k)))];
   const costas=[...cu(1),...ks.flatMap(k=>k==='berrante'?junto?P(k):vira(P(k)):k==='caldeirao'||k==='poncho'||k==='pequi'||k==='caneta'?vira(semFumo(P(k))):[])];
   HER[ch]={f:await boneca(frente(0),PAL.heroi,64),k:await boneca(costas,PAL.heroi,64),a:(await telaSvg(svgF(frente(1),PAL.heroi,1),220)).toDataURL('image/webp',.92)};return HER[ch]})().catch(e=>{console.error(e);delete MONTA[ch]})};
-window.prontoItens=montaItens;
+if(ligado)window.prontoItens=montaItens;
 async function prepara(){
   await montaItens('');await montaItens(S?.eq||null);
   const cafe=CAFE_F().filter(q=>q[1]!=='fumo');for(const[n,dy]of[[1,44],[2,0],[3,-14]]){const base=FOFO.heroi().length-1,corpo=cafe.slice(0,base),mug=cafe.slice(base);HER['cafe'+n]={f:await boneca([...(n===3?corpo.filter(q=>!q[2]?.olho).concat(...[152,248].map(x=>[L([x-22,184],[x,194],[x+22,184]),'traco',{t:6}]).map(q=>[q])):corpo),...TF(mug,1,0,dy)],PAL.heroi,64)};HER['cafe'+n].k=HER['cafe'+n].f}
@@ -844,8 +864,8 @@ function instala(){
   mundoLiso();const mm=montaMundo;montaMundo=()=>{mm();suaviza(MU.c);MU.ta.forEach(t=>{t.magFilter=T3.LinearFilter;t.needsUpdate=true})};const cl=cenaLuta;cenaLuta=b=>{const n=!LU.cenas[b],c=cl(b);if(n)suaviza(c.c);return c};
   for(const k in CENARIOS)delete CENARIOS[k];for(const k in LU.cenas)delete LU.cenas[k];MU=null;if(modo==='capa'&&folha.hidden)capa()}
 const espVez=()=>new Promise(r=>{const t=setInterval(()=>{if(modo!=='luta'){clearInterval(t);r()}},300)});
-window.FOFO_PRONTO=prepara().then(espVez).then(instala).then(()=>true).catch(e=>{console.error(e);return false})
+if(ligado)window.FOFO_PRONTO=prepara().then(espVez).then(instala).then(()=>true).catch(e=>{console.error(e);return false})
 // para os testes: desenha todas as criaturas e diz quais falharam
-window.FOFO_TODAS=async()=>{const r=[];for(const id in BICHOS){if(!DES[id]){r.push(id+' sem desenho');continue}for(const k of DES[id].k?[0,1]:[0]){const q=pede(id,k);await q.espera;if(!q.ok||q.g.boundingBox.max.y<1.1||q.g.boundingBox.min.y<-.2)r.push(id+(k?' costas':'')+' '+(q.ok?q.g.boundingBox.max.y.toFixed(2):'falhou'));q.t.dispose();q.g.dispose()}const i=new Image();i.src=sprite(id).url;await i.decode();const j=new Image();j.src=sprite(id).durl;await j.decode()}return r};
+if(ligado)window.FOFO_TODAS=async()=>{const r=[];for(const id in BICHOS){if(!DES[id]){r.push(id+' sem desenho');continue}for(const k of DES[id].k?[0,1]:[0]){const q=pede(id,k);await q.espera;if(!q.ok||q.g.boundingBox.max.y<1.1||q.g.boundingBox.min.y<-.2)r.push(id+(k?' costas':'')+' '+(q.ok?q.g.boundingBox.max.y.toFixed(2):'falhou'));q.t.dispose();q.g.dispose()}const i=new Image();i.src=sprite(id).url;await i.decode();const j=new Image();j.src=sprite(id).durl;await j.decode()}return r};
 
 })();
