@@ -106,11 +106,39 @@ async function encerra(F,arte){musica('titulo');
     cenaLivre(`<b>CURUMIM x MONSTROS</b><br>Uma história de ${nomeSalvo()||'Curumim'} e dos seus monstros.`,(D,k)=>{ceuD(D,'#ff8a2a','#ffd23a','#fff6c8');for(let i=0;i<20;i++)D.com(0,250,()=>D.poli([[60,-8],[D.hw*2.4,-32],[D.hw*2.4,32],[60,8]],i%2?'#ffb02e':'#fff2a8',0),{r:i/20*6.283+k,a:.7});const s=Math.min(1,k*4);figura(D,nv[0],0,430,300*s)}),
     // depois dos créditos
     cenaLivre('...<br>Três semanas depois. Na praia, a maré traz uma caixa de madeira. Ela tem selos de lugares que você nunca viu.',(D,k)=>{ceuD(D,'#1c2c5a','#4a6a9a','#c8a888');D.g.fillStyle='#24508c';D.g.fillRect(-D.hw,300,D.hw*2,130);for(let i=0;i<5;i++)D.linha(Array.from({length:12},(_,j)=>[(j/11-.5)*D.hw*2.2,320+i*22+Math.sin(j+k*12+i)*5]),'#8fdcf8',3);D.g.fillStyle='#e8d0a0';D.g.fillRect(-D.hw,425,D.hw*2,90);const y=mis2(330,430,Math.min(1,k*1.6));D.com(0,y,()=>{D.poli([[-70,-90],[70,-90],[70,20],[-70,20]],'#a8693c',7);D.linha([[-70,-55],[70,-55]],'#6b3d26',5);D.linha([[-70,-15],[70,-15]],'#6b3d26',5);[['#e8483a',-44,-72],['#3a8ae0',-6,-70],['#ffd23a',36,-74],['#4fb85c',-34,-34],['#b48aff',20,-36],['#ff8ac0',46,-2]].forEach(([c,x,z],i)=>D.com(x,z,()=>D.poli([[-13,-9],[13,-9],[13,9],[-13,9]],c,3),{r:(i%3-1)*.2}))},{r:Math.sin(k*9)*.06})},{som:'cena_agua'}),
-    cenaLivre('Dentro, um mapa. Não é o do Brasil. É o do mundo inteiro, e cinco pontos piscam em vermelho.',(D,k)=>{ceuD(D,'#0c1a3a','#143a6a','#0c1a3a');const T=[[-.62,.3,.2,.17],[-.45,.66,.12,.2],[.02,.28,.15,.12],[.06,.58,.16,.2],[.45,.32,.32,.2],[.62,.74,.14,.09]];for(const[x,y,a,b]of T)for(let j=0;j<5;j++)D.bola(x*D.hw+Math.cos(j*1.3)*a*D.hw*.5,y*500+Math.sin(j*1.3)*b*220,a*D.hw*.62,'#4a9a6a',0,b*260);[[-.6,.26],[.0,.24],[.1,.62],[.5,.34],[.64,.74]].forEach(([x,y],i)=>{const p=(k*5+i*.2)%1;D.anel(x*D.hw,y*500,p*46,'#ff4a5a',6*(1-p));D.bola(x*D.hw,y*500,8,'#ff4a5a',3)});D.estrela(-.4*D.hw,320,13,'#ffd23a',5,.45,0,4)},{som:'perigo'}),
+    cenaLivre('Dentro, um mapa. Não é o do Brasil. É o do mundo inteiro, e cinco pontos piscam em vermelho.',mapaMundo,{som:'perigo',ms:9000}),
     cenaLivre('E um bilhete: "O Acordão era só a filial. <b>O Consórcio</b> fica do outro lado do mar. Traga seus monstros. Os nossos já estão com fome."',(D,k)=>{ceuD(D,'#07060f','#1a1030','#07060f');const V=[[-.62,300,'yeti'],[.02,290,'serpente'],[.62,300,'esfinge'],[-.36,446,'raposa'],[.4,446,'canguru']];D.luz(0,300,300,'#5a3a9a',.55);V.forEach(([x,y,q],i)=>{const a=Math.max(0,Math.min(1,k*3-i*.35));if(!a)return;D.com(x*D.hw,y,()=>sombraMundo(D,q,i<3?'#33245e':'#4a357e'),{a,s:Math.min(1.1,D.hw/195)})})},{som:'chefao'}),
     cenaLivre('Curumim olha para o mar. Os monstros olham para o Curumim.<br><b>CURUMIM x O MUNDO</b><br>Em breve.',(D,k)=>{ceuD(D,'#ff7a5a','#ffb05a','#ffe8b0');D.bola(0,300,96,'#fff2b0');D.g.fillStyle='#2a5a9a';D.g.fillRect(-D.hw,310,D.hw*2,200);for(let i=0;i<7;i++)D.linha([[-60+i*4+Math.sin(k*9+i)*20,326+i*16],[60-i*4+Math.sin(k*9+i)*20,326+i*16]],'#ffe8b0',4);D.g.fillStyle='#c89a60';D.g.fillRect(-D.hw,440,D.hw*2,80);bs.forEach((m,i)=>{const[x,y,h]=RODA[i];figura(D,m,x*D.hw,y-4,h*.86)});figura(D,nv[0],0,490,116)},{som:'item',ms:5200})]);
   explora();await fala('A Fusão agora é sua para sempre: uma vez por luta, junte dois monstros por 3 turnos.','Uma sombra enorme passa pelo gramado, do lado esquerdo. Tem alguém importante esperando você.','E o Cerco Sem Fim continua lá na Caatinga, esperando um recorde.')}
 const mis2=(a,b,t)=>a+(b-a)*t;
+// mapa-múndi: sai do Brasil, visita os cinco lugares e abre no mundo todo
+const MUNDO_COR={S:['#4fae62','#63bd70','#429a57'],N:['#e0a84a','#eab95e','#cf963c'],E:['#8f86dc','#a298e6','#7b71c8'],F:['#e58446','#ef9a5c','#d37238'],A:['#e2cb55','#ecd970','#cfb644'],O:['#3cb3a8','#55c4b8','#2f9d94']};
+const PARADAS=[['BRA','Brasil',1150],['USA','Estados Unidos',1250],['GBR','Escócia',560],['EGY','Egito',900],['JPN','Japão',760],['AUS','Austrália',1000]];
+let mundoP=null;
+function mapaMundo(D,k,o){const g=D.g,t=o.t0||0,W=D.hw*2,lim=v=>Math.max(0,Math.min(1,v)),vai=v=>v*v*(3-2*v),mis=(a,b,q)=>a+(b-a)*q;
+  mundoP||=(()=>{const por={};return{ps:MUNDI.map(([id,c,d],i)=>{const p=new Path2D(d);(por[c]||=new Path2D()).addPath(p);return{id,c,p,cor:MUNDO_COR[c][i%3]}}),por}})();
+  // câmera: 900 ms no Brasil, depois 620 de viagem e 640 parado em cada lugar, e por fim abre
+  const INI=1000,MOV=640,PARA=640,N=PARADAS.length,q=(t-INI)/(MOV+PARA),i=Math.max(0,Math.min(N-1,Math.floor(q)+1)),dentro=lim((q-(i-1))*(MOV+PARA)/MOV),abre=vai(lim((t-INI-(N-1)*(MOV+PARA))/1300));
+  const pos=n=>[...PONTOS[PARADAS[n][0]],W/PARADAS[n][2]],A=pos(Math.max(0,i-1)),B=pos(i),e=i?vai(dentro):1,dist=Math.hypot(A[0]-B[0],A[1]-B[1]),tudo=W/2820;
+  let cx=mis(A[0],B[0],e),cy=mis(A[1],B[1],e),s=Math.exp(mis(Math.log(A[2]),Math.log(B[2]),e))*(1-Math.sin(e*Math.PI)*(i?Math.min(.55,dist/3000):0));
+  cx=mis(cx,1945,abre);cy=mis(cy,900,abre);s=Math.exp(mis(Math.log(s),Math.log(tudo),abre));const ox=0,oy=mis(240,215,abre),X=x=>ox+(x-cx)*s,Y=y=>oy+(y-cy)*s;
+  ceuD(D,'#123a6e','#1f5f9e','#174a80');
+  // linhas do mapa e ondinhas
+  g.strokeStyle='#ffffff16';g.lineWidth=1.2;g.beginPath();for(let x=0;x<=3600;x+=300){g.moveTo(X(x),0);g.lineTo(X(x),500)}for(let y=-600;y<=2700;y+=300){g.moveTo(-D.hw,Y(y));g.lineTo(D.hw,Y(y))}g.stroke();
+  for(let n=0;n<26;n++){const x=((n*137.5+t*.004*(1+n%3))%(W+40))-D.hw-20,y=(n*83)%490;D.linha([[x-7,y],[x-3.5,y-3],[x,y],[x+3.5,y-3],[x+7,y]],'#ffffff26',1.6)}
+  g.save();g.translate(ox,oy);g.scale(s,s);g.translate(-cx,-cy);g.lineJoin=g.lineCap='round';
+  // sombra, contorno grosso e países, como no mapa do Brasil
+  g.save();g.translate(0,7/s);g.strokeStyle=g.fillStyle='#0c1f4466';g.lineWidth=9/s;for(const c in mundoP.por){g.stroke(mundoP.por[c]);g.fill(mundoP.por[c])}g.restore();
+  g.strokeStyle='#1b1026';g.lineWidth=mis(8,4.6,abre)/s;for(const c in mundoP.por)g.stroke(mundoP.por[c]);
+  g.lineWidth=mis(1.5,.6,abre)/s;for(const p of mundoP.ps){const n=PARADAS.findIndex(z=>z[0]===p.id),viu=n>0&&(i>n||i===n&&dentro>.75);g.fillStyle=p.id==='BRA'?'#1fa34d':viu?(Math.sin(t*.007+n)>0?'#ff5a5a':'#e23a4a'):p.cor;g.fill(p.p);g.strokeStyle='#1b102688';g.stroke(p.p)}
+  g.restore();
+  // caminho pontilhado saindo do Brasil, pontos e nomes
+  const br=[X(PONTOS.BRA[0]),Y(PONTOS.BRA[1])],fonte=(tx,x,y,h)=>{g.font=`700 ${h}px Jogo, sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=h*.32;g.strokeStyle='#1b1026';const w=g.measureText(tx).width/2+4;x=Math.max(-D.hw+w,Math.min(D.hw-w,x));g.strokeText(tx,x,y);g.fillStyle='#fff6d8';g.fillText(tx,x,y)};
+  for(let n=1;n<N;n++){const c=i>n?1:i===n?e:0;if(!c)continue;const a=[X(PONTOS[PARADAS[n][0]][0]),Y(PONTOS[PARADAS[n][0]][1])],m=[(a[0]+br[0])/2,Math.min(a[1],br[1])-Math.abs(a[0]-br[0])*.16-8],l=[];for(let j=0;j<=24*c;j++){const z=j/24;l.push([(1-z)**2*br[0]+2*z*(1-z)*m[0]+z*z*a[0],(1-z)**2*br[1]+2*z*(1-z)*m[1]+z*z*a[1]])}g.setLineDash([5,6]);D.linha(l,'#ffffffc0',2.4);g.setLineDash([])}
+  for(let n=1;n<N;n++){const c=i>n?1:i===n?lim((dentro-.75)*4):0;if(!c)continue;const[a,b]=PONTOS[PARADAS[n][0]].map((v,j)=>j?Y(v):X(v)),z=mis(1,.62,abre);for(const f of[0,.5]){const p=(t/1300+n*.2+f)%1;D.anel(a,b,p*40*z,'#ff4a5a',5*(1-p)*z)}D.bola(a,b,8*z*c,'#ff4a5a',3);if(i===n||abre>.5)fonte(PARADAS[n][1],a,b+(abre>.5?(n===2?-11:21):34),mis(20,13,abre))}
+  D.estrela(br[0],br[1],mis(17,10,abre),'#ffd23a',5,.45,0,4);if(i===0||abre>.5)fonte('Brasil',br[0],br[1]+mis(36,22,abre),mis(20,13,abre));
+  // rosa dos ventos no canto do mapa aberto
+  if(abre>0)D.com(0,408,()=>{D.bola(0,0,44,'#f8ecc8',5);D.anel(0,0,35,'#b0873a',2);D.estrela(0,0,30,'#8a6a3a',4,.3,Math.PI/4,2);D.estrela(0,0,39,'#e8483a',4,.26,0,3);D.bola(0,0,5,'#ffd23a',2.5);fonte('N',0,-47,13)},{a:abre,s:.6+.4*abre})}
 // silhuetas dos monstros do segundo jogo
 // lugares em volta do Curumim: x em meia tela, y do pé, altura
 const RODA=[[-.7,446,112],[.7,446,112],[-.4,390,92],[.4,390,92],[-.72,360,84],[.72,360,84]];
