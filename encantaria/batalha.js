@@ -31,8 +31,8 @@ const lutador=(c,lado)=>({c,lado,cond:{},rec:{},cg:0});
 const temDesp=c=>(c.pd||0)>0&&(ehFinal(c.id)||!!BICHOS[c.id].desp);
 const dadosDesp=l=>[6,8+2*(l.c.da||0)];
 const bAtq=(l,g)=>at(l.c)[0]+prof(l.c.lv)+(g?.h||0);
-const bEsq=l=>at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.furia?2:0);
-const bBlo=l=>at(l.c)[1]+prof(l.c.lv)+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.furia?2:0);
+const bEsq=l=>at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
+const bBlo=l=>at(l.c)[1]+prof(l.c.lv)+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
 // a força cresce mais depressa depois do nível 12, para a luta não ficar arrastada quando a vida aumenta
 const garra=l=>Math.floor(Math.max(0,l.c.lv-12)*.8);
 const danoFixo=l=>at(l.c)[0]+Math.floor(l.c.lv/2)+garra(l);
@@ -130,7 +130,7 @@ async function batalha(op){
     // Semente de Pequi: segura o primeiro golpe fatal da luta
     if(n>=l.c.hp&&temItem(l,'pequi')&&!B.pequi[l.dono||0]){B.pequi[l.dono||0]=1;n=l.c.hp-1;await ui.diz(`A Semente de Pequi segura ${nome(l)} de pé!`,B);if(n<=0)return}
     if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
-  const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
+  const cura=async(l,n)=>{if(l.cond.dominado)n=Math.ceil(n/2);n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
   const firme=l=>temItem(l,'poncho')||!!BICHOS[l.c.id].vigia; // Poncho e Quero-quero: nada de exposto, e a carga já vem pela metade
   // encantado: metade do dano volta como cura para quem encantou
   const devolve=async(a,b,n)=>{if(a.cond.encantado&&BICHOS[b.c.id].encanta&&b.c.hp>0){await ui.diz(`${nome(a)} está sob encanto!`,B);await cura(b,Math.ceil(n/2))}};
@@ -139,7 +139,7 @@ async function batalha(op){
   // item lendário equipado por quem controla a criatura
   // Palácio das Regras: nos dados de 20, quanto menor, melhor. v é o valor que conta, face é o que se vê
   const dado20=q=>{const r=roll20(q);return op.inverte?{...r,a:21-r.a,b:21-r.b,face:21-r.v}:r};
-  const dmDe=l=>l.lado?(op.forca||1)*dif.rec*(op.coop?1:forcaChefe(l))*(op.cordel?.rec||1):dif.dano*(op.cordel?.dano||1);
+  const dmDe=l=>(l.lado?(op.forca||1)*dif.rec*(op.coop?1:forcaChefe(l))*(op.cordel?.rec||1):dif.dano*(op.cordel?.dano||1))*(l.cond.cambio?.7:1)*(l.cond.dobrado?1.4:1);
   const temItem=(l,k)=>!l.lado&&[].concat((op.coop?op.lends[l.dono]:op.lendario)||[]).includes(k);
   const iniDe=l=>rola(20)+at(l.c)[2]+(temItem(l,'berrante')?30:0);
   async function furia(b){
@@ -188,6 +188,8 @@ async function batalha(op){
     else await ui.diz(g.d?`${nome(a)} usa ${g.n} em ${nome(b)}!`:`${nome(a)} usa ${g.n}!`,B);
     if(insp&&!cb)await gasta(a,1);
     if(g.r)a.rec[pedido]=1;
+    // Pacote Fiscal Furado: às vezes o dinheiro vaza antes de chegar
+    if(g.furado&&Math.random()<g.furado){await ui.diz('O pacote furou no caminho! O dinheiro vazou todo em cima dele mesmo.',B);await fere(a,Math.ceil(vidaMax(a.c)*.04),{x:1,msg:'O próprio pacote tira # de vida de @.'});return furia(a)}
     if(g.d&&b.cond.submerso){await ui.diz(`${nome(b)} está debaixo da terra. O golpe passa no vazio!`,B);return}
     if(!g.d){
       await ui.efeito(B,a,a,g);
@@ -222,6 +224,7 @@ async function batalha(op){
       await ui.efeito(B,a,b,g,crit||!!(cb&&ql),ql?par:null);
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});await devolve(a,b,dn);
       if(g.suga||(cb?.suga&&ql>1))await cura(a,Math.ceil(dn/2));
+      if(g.volta){await fere(a,Math.ceil(dn*g.volta),{x:1,msg:'A dívida estoura dos dois lados: # de dano em @.'});await furia(a)}
       await furia(b);
       await cachimbo(a,b);
     }
@@ -259,6 +262,9 @@ async function batalha(op){
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
   ordena();await ui.inic(B);
   const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);if(f.cond.dormindo){f.plano=null;continue}
+    // Acordão: com menos de 80% da vida, alterna um ataque dele e um de aliado. Nos dele, reveza golpe enorme e golpe comum
+    if(BICHOS[f.c.id].economia){const e=B.eco||={ali:0,seu:0,vez:0};if(f.c.hp<vidaMax(f.c)*.8&&e.vez){e.vez=0;f.plano={k:ALIADOS[ACORDAO.aliados[((op.eco||0)+e.ali++)%3]].g,alvo:al[0]};continue}
+      e.vez=1;if(!B.podeDesp(f)&&e.seu++%2){f.plano={k:ACORDAO.grandes[((op.eco||0)+(e.seu>>1)-1)%4],alvo:al[0]};continue}}
     if(B.podeDesp(f)&&!f.cond.submerso){f.plano={k:'despertar',alvo:al[0]};continue}
     if(f.cond.submerso){f.plano={k:'erupcao',alvo:al[0]};continue}
     if(BICHOS[f.c.id].enfeitica&&B.rodada%4===2){f.plano={k:'feitico',alvo:f};continue}
@@ -275,8 +281,10 @@ async function batalha(op){
   // separa: cada um leva a sua parte da vida. Se a fusão caiu, os dois voltam por um fio
   const separa=async n=>{const[l,p]=n.fus,q=n.c.hp>0?Math.min(1,n.c.hp/n.c.mx):0;for(const z of[l,p]){z.c.hp=Math.max(1,Math.round(vidaMax(z.c)*(q||.12)));z.dentro=0;z.cond={};z.agiu=true;z.ini=n.ini;z.cg=0}
     B.times[0]=B.times[0].filter(z=>z!==n);B.tam[0]=B.tamA;const[i,j]=n.vaga;B.campo[0]=[];B.campo[0][Math.max(0,i)]=l;if(j>=0)B.campo[0][j]=p;for(const f of B.vivos(1))if(f.plano?.alvo===n)f.plano.alvo=l;ordena();await ui.separar?.(B,n,l,p,!q)};
+  // Endividado: atacar custa vida, mas a conta nunca derruba
+  const cobra=async l=>{const n=Math.min(l.c.hp-1,Math.ceil(vidaMax(l.c)*.07));if(l.cond.juros&&n>0)await fere(l,n,{x:1,msg:'Os juros cobram # de vida de @.'})};
   const acao=async l=>{
-    const a=await ui.escolhe(B,l);
+    const a=await ui.escolhe(B,l);if(['golpe','combo','despertar'].includes(a.t))l.pagou=1;
     if(a.t==='golpe')B.leve=!!a.leve;
     if(a.t==='golpe')await usa(l,a.alvo,a.k,{insp:a.insp,leve:a.leve&&op.selvagem});
     if(a.t==='despertar'&&B.podeDesp(l)){B.leve=!!a.leve;await desperta(l)}
@@ -288,7 +296,7 @@ async function batalha(op){
       await ui.vez(B,a.l);return acao(a.l)}
     if(a.t==='item'){(op.coop?op.bolsas[l.dono]:op.mochila)[a.k]--;
       if(a.k==='garapa')await cura(a.l,curaGarapa(a.l.c));
-      if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado','encantado'])delete a.l.cond[c];await inspira(l,'Guaraná')}
+      if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado','encantado','cambio','inflacao','juros','dominado'])delete a.l.cond[c];await inspira(l,'Guaraná')}
       if(a.k==='rapadura'){a.l.c.hp=Math.ceil(vidaMax(a.l.c)/2);a.l.cond={};await ui.cura(B,a.l,a.l.c.hp)}}
     if(a.t==='pix'){
       op.mochila.pix--;
@@ -301,6 +309,14 @@ async function batalha(op){
       await ui.rola(B,{papel:'fuga',l,r,m,tot:r.v+m,alvo:cd,ok});await ui.limpa(B);if(ok)return'fugiu';await ui.diz('Não deu para fugir!',B)}
     return null};
   const vs0=()=>B.vivos(0)[0];
+  // Acordão: golpe enorme em todo mundo, com um prejuízo que dura 3 rodadas. Nunca derruba sozinho quem está inteiro
+  const bateTodos=async(f,k,lim)=>{const g=GOLPES[k],[n,q]=g.gr,ds=rolaL(n+(f.cond.furia?1:0),q),fx=danoFixo(f),vs=B.vivos(0);
+    for(const v of vs){const dn=Math.max(1,Math.min(Math.ceil(vidaMax(v.c)*lim),Math.floor((somaL(ds)+fx)*dmDe(f)*.8)));await ui.rola(B,{papel:'dano',verd:1,t:'nenhum',l:v,ds,fx,faces:`${ds.length}d${q}`,x:1,passou:1,duro:1,dm:1,tot:dn});await ui.limpa(B);await fere(v,dn,{x:1,g:{t:'nenhum',n:g.n},verd:2,txt:`${ds.length}d${q}+${fx}`})}return vs.filter(v=>v.c.hp>0)};
+  const grande=async(f,k)=>{const g=GOLPES[k];await ui.diz(`${nome(f)}: ${g.diz}`,B);await ui.grande?.(B,f,k);const vs=await bateTodos(f,k,.5);for(const v of vs){v.infl=0;await poe(v,g.s,3);await ui.diz(`${nome(v)} ficou ${COND[g.s].n.toLowerCase()}: ${COND[g.s].txt}. Guaraná resolve.`,B)}};
+  // o aliado entra na arena, dá um golpe só e vai embora
+  const chamaAliado=async(f,id)=>{const A=ALIADOS[id];await ui.diz(`${nome(f)}: ${A.socorro}`,B);await ui.aliado?.(B,f,id);await ui.diz(`${A.n}: ${A.diz}`,B);await ui.aliadoBate?.(B,f,id);
+    if(id==='imposto'){let t=0;for(const v of B.vivos(0)){const n=Math.min(v.c.hp-1,Math.ceil(vidaMax(v.c)*.18));if(n>0){t+=n;await fere(v,n,{x:1,msg:'Novos impostos: @ paga # de vida.'})}}await ui.aliadoSai?.(B,id);await cura(f,t)}
+    else{await bateTodos(f,A.g,.38);await ui.aliadoSai?.(B,id);if(id==='toga'){for(const c of['queimando','enredado','exposto','apertado','dormindo'])delete f.cond[c];await poe(f,'casca',3);await ui.diz(`Nada pega em ${nome(f)}: ele ficou protegido e sem nenhuma condição.`,B)}else{await poe(f,'dobrado',3);await ui.diz(`${nome(f)} dobrou o próprio salário, e a força também!`,B)}}};
   const vezDele=async f=>{const p=f.plano;f.plano=null;if(!p||p.junto)return;
     if(p.k==='feitico'){await ui.diz(`${nome(f)} mexe o caldeirão: Troca-Feitiço!`,B);await ui.efeito(B,f,f,GOLPES.feitico);
       for(const v of B.vivos(0)){const q=[...BAGUNCA].sort(()=>Math.random()-.5).slice(0,4);if(!q.some(k=>GOLPES[k].d))q[0]='espirro';v.gx=q;await poe(v,'enfeiticado',3);await ui.diz(`Os golpes de ${nome(v)} viraram outra coisa!`,B)}return}
@@ -308,6 +324,8 @@ async function batalha(op){
     if(p.k==='despertar')return B.podeDesp(f)?desperta(f):usa(f,vs0(),decide(f,B.vivos(0),1).k);
     if(p.k==='mergulho')return usa(f,f,'mergulho');
     if(p.k==='erupcao'){delete f.cond.submerso;await ui.cond(B,f);await ui.diz(`${nome(f)} rompe o chão!`,B);for(const v of B.vivos(0))if(f.c.hp>0)await usa(f,v,'erupcao');return tremeReserva(f)}
+    if(GOLPES[p.k]?.al)return chamaAliado(f,GOLPES[p.k].al);
+    if(GOLPES[p.k]?.gr)return grande(f,p.k);
     let alvo=p.alvo;const vs=B.vivos(0);if(!vs.includes(alvo))alvo=vs[0];
     if(p.combo){if(B.par(f)===p.combo&&B.podeCombo(f)){p.combo.plano=null;return usa(f,alvo,null,{par:p.combo})}const d=decide(f,vs,1);return usa(f,GOLPES[d.k].d?d.alvo:f,d.k)}
     return usa(f,GOLPES[p.k].d?alvo:f,p.k,{insp:B.insp[1]===3&&!!GOLPES[p.k].d})};
@@ -322,12 +340,13 @@ async function batalha(op){
       if(l.agiu||l.c.hp<=0||l.pego||!B.campo[l.lado].includes(l))continue;
       l.agiu=true;await ui.vez(B,l);
       if(l.cond.dormindo){delete l.cond.dormindo;l.acordou=B.rodada;l.plano=null;await ui.diz(`${nome(l)} dorme e perde a vez.`,B);await ui.cond(B,l);continue}
-      if(l.lado)await vezDele(l);else if(await acao(l))return fimDe('fugiu');
+      if(l.lado)await vezDele(l);else{l.pagou=0;if(await acao(l))return fimDe('fugiu');for(const z of B.vivos(0))if(z.pagou||z===l&&l.pagou){z.pagou=0;await cobra(z)}}
       let fim=await quedas();if(fim)return fimDe(fim);
     }
     for(const l of[...B.vivos(0),...B.vivos(1)]){
       if(l.cond.apertado&&l.c.hp>0){await fere(l,rola(4)+Math.floor(l.c.lv/3),{x:1,aperto:1});await furia(l)}
-      if(l.cond.queimando){await fere(l,rola(4)+Math.floor(l.c.lv/3),{x:1,fogo:1});await furia(l)}
+      if(l.cond.inflacao&&l.c.hp>0){l.infl=(l.infl||0)+1;await fere(l,Math.ceil(vidaMax(l.c)*.035*l.infl),{x:1,msg:'A inflação come # de vida de @. E vai piorar.'});await furia(l)}
+      if(l.cond.queimando&&l.c.hp>0){await fere(l,rola(4)+Math.floor(l.c.lv/3),{x:1,fogo:1});await furia(l)}
       for(const k in l.rec)if(rola(6)>=5){delete l.rec[k];if(!l.lado&&l.c.hp>0)await ui.diz(`${BICHOS[l.c.id].n}: ${GOLPES[k].n} recarregou!`,B)}
       for(const k in l.cond)if(k!=='dormindo'&&--l.cond[k]<=0)delete l.cond[k];
     }

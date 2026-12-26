@@ -26,7 +26,7 @@ try:
             ok(f'{m}: chefe espera a prova antes',g.evaluate("(()=>{const b=GENTE.find(q=>q.precisa);void conversa(b);return new Promise(r=>setTimeout(()=>r(!cx2.hidden&&folha.hidden),200))})()"));ate(g);g.evaluate("S.time=S.time.map(c=>Object.assign(c,{lv:75,pd:3}));if(S.time.length<6)S.time.push(...['tatumbo3','ararajo3'].map(i=>Object.assign(novo(i,75),{pd:3})));for(const k in LENDARIOS)S.len[k]=1;S.eq=Object.keys(LENDARIOS);for(const q of GENTE)for(const k of[].concat(q.precisa||[]))S.f[k]=1;0")
         r=g.evaluate("(()=>{const f=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if('.,=f'.includes(cel(x,y))&&!quem(x,y)&&!caminho(x,y))f.push([x,y,cel(x,y)]);for(const q of GENTE)if(!DIRS.some(([a,b])=>caminho(q.x+a,q.y+b)))f.push(q.id);return f})()")
         ok(f'{m}: tudo alcançável antes do chefe',not [x for x in r if not (isinstance(x,list) and x[1]<=2)],r)
-        for q in g.evaluate("GENTE.filter(q=>!q.lenda&&!q.junto&&!q.modo&&!q.cerco).sort((a,b)=>!!a.bicho-!!b.bicho).map(q=>[q.id,!!q.time,!!q.loja])"):
+        for q in g.evaluate("GENTE.filter(q=>!q.lenda&&!q.junto&&!q.modo&&!q.cerco&&!q.doleiro).sort((a,b)=>!!a.bicho-!!b.bicho).map(q=>[q.id,!!q.time,!!q.loja])"):
             f=False
             for n in range(12):
                 g.evaluate("q=>{for(const c of S.time)c.hp=vidaMax(c);void conversa(GENTE.find(g=>g.id===q))}",q[0])

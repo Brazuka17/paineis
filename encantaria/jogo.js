@@ -1,7 +1,7 @@
 // Fluxo do jogo: progresso salvo, capa, exploração, menus e o que acontece antes e depois das batalhas.
 const CHAVE='encantaria-v1';
 let S=null,ocupado=false;
-const zero=()=>({v:1,x:5,y:19,time:[],ref:[],f:{},visto:{},tem:{},itens:{pix:5,garapa:3,guarana:1,rapadura:1},din:50,lac:{},pd:{},sp:0,rec:0,fg:{},m:'clareira',dicas:{},len:{},eq:[],vit:0,vel:1,vm:3,vs:3,dif:'facil'});
+const zero=()=>({v:1,x:5,y:19,time:[],ref:[],f:{},visto:{},tem:{},itens:{pix:5,garapa:3,guarana:1,rapadura:1},din:50,lac:{},pd:{},sp:0,rec:0,fg:{},m:'clareira',dicas:{},len:{},eq:[],vit:0,vel:1,vm:3,vs:3,dif:'facil',usd:0,bv:{},ir:0});
 const MOEDA='<svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="#f8c820" stroke="#2a1a2e" stroke-width="2.500"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#a86a08" stroke-width="1.600"/><path d="M12 7.500l4 4.500-4 4.500-4-4.500z" fill="#a86a08"/></svg>';
 const brl=n=>`BRL ${n.toLocaleString('pt-BR')}`;
 function mostraBrl(){const e=$('#brl');if(!S||modo!=='mundo'){e.hidden=true;return}const v=brl(S.din);if(e.dataset.v!==v){if(e.dataset.v){e.classList.remove('pula');void e.offsetWidth;e.classList.add('pula')}e.dataset.v=v;e.innerHTML=MOEDA+v}e.hidden=false}
@@ -23,7 +23,7 @@ function limpa(o){
   if(o.dicas&&typeof o.dicas==='object')for(const k of Object.keys(o.dicas))if(/^[a-z]{2,12}$/.test(k))z.dicas[k]=1;
     for(const k in ITENS)z.itens[k]=num(o.itens?.[k],0,99,0);if(o.itens&&o.itens.pix===undefined)z.itens.pix=5;for(const g of TODOS)if(o.f?.[g.id])z.f[g.id]=1;z.m=Object.hasOwn(MAPAS,o.m)&&abriu(o.m,z.f)?o.m:'clareira';z.x=num(o.x,0,MW-1,5);z.y=num(o.y,0,MH-1,19);if(!(z.f[MAPAS[z.m].chefe]?'.,=fP':'.,=f').includes(MAPAS[z.m].l[z.y][z.x])||MAPAS[z.m].gente.some(g=>g.x===z.x&&g.y===z.y)){z.x=5;z.y=19}for(const k in BICHOS){if(o.visto?.[k])z.visto[k]=1;if(o.tem?.[k])z.tem[k]=1}
   for(const k of CHPD){const n=num(o.pd?.[k],0,99,0);if(n)z.pd[k]=n}z.sp=num(o.sp,0,99,0);
-  if(o.fg&&typeof o.fg==='object')for(const k of Object.keys(o.fg).slice(0,40)){const g=o.fg[k];if(/^[a-z]+\d?\+[a-z]+\d?$/.test(k)&&k.split('+').every(i=>Object.hasOwn(BICHOS,i))&&Array.isArray(g)){const q=g.filter(x=>typeof x==='string'&&Object.hasOwn(GOLPES,x)).slice(0,4);if(q.length)z.fg[k]=q}}z.rec=num(o.rec,0,999,0);z.din=num(o.din,0,99999,0);z.vit=num(o.vit,0,99999,0);z.vel=RITMOS.includes(o.vel)?o.vel:o.vel===.5?.55:1;z.vm=num(o.vm,0,3,o.mudo||o.semMus?0:3);z.vs=num(o.vs,0,3,o.mudo?0:3);for(const k in LENDARIOS)if(o.len?.[k])z.len[k]=1;for(const g of TODOS)if(g.item&&z.f[g.id])z.len[g.item]=1;z.eq=listaItens(o.eq).filter(k=>z.len[k]);z.dif=Object.hasOwn(DIFICULDADES,o.dif)?o.dif:'facil';ajustaTime(z);return z}
+  if(o.fg&&typeof o.fg==='object')for(const k of Object.keys(o.fg).slice(0,40)){const g=o.fg[k];if(/^[a-z]+\d?\+[a-z]+\d?$/.test(k)&&k.split('+').every(i=>Object.hasOwn(BICHOS,i))&&Array.isArray(g)){const q=g.filter(x=>typeof x==='string'&&Object.hasOwn(GOLPES,x)).slice(0,4);if(q.length)z.fg[k]=q}}z.rec=num(o.rec,0,999,0);z.din=num(o.din,0,99999,0);z.usd=num(o.usd,0,99999,0);z.ir=o.ir&&z.f.acordao?1:0;for(const g of TODOS)if(g.bicho&&!g.lenda&&!g.junto&&z.f[g.id]&&o.bv?.[g.id])z.bv[g.id]=1;z.vit=num(o.vit,0,99999,0);z.vel=RITMOS.includes(o.vel)?o.vel:o.vel===.5?.55:1;z.vm=num(o.vm,0,3,o.mudo||o.semMus?0:3);z.vs=num(o.vs,0,3,o.mudo?0:3);for(const k in LENDARIOS)if(o.len?.[k])z.len[k]=1;for(const g of TODOS)if(g.item&&z.f[g.id])z.len[g.item]=1;z.eq=listaItens(o.eq).filter(k=>z.len[k]);z.dif=Object.hasOwn(DIFICULDADES,o.dif)?o.dif:'facil';ajustaTime(z);return z}
 const chLaco=(a,b)=>[a.u,b.u].sort((x,y)=>x-y).join('-');
 const laco=(a,b)=>S?.lac?.[chLaco(a,b)]||0;
 // afinidade de dois do seu time, por partes
@@ -37,14 +37,14 @@ const soma=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%1679616;return 
 function geraCodigo(s){
   const todos=[...s.time,...s.ref],bi=c=>[IDS.indexOf(c.id),c.lv,c.xp,c.hp,c.da,c.dd,c.vi,NTS.indexOf(c.nt),c.g.map(k=>GOS.indexOf(k)),c.pd||0],lac=[];
   todos.forEach((a,i)=>todos.forEach((b,k)=>{const n=k>i&&s.lac[chLaco(a,b)];if(n)lac.push([i,k,n])}));
-  const b=btoa(JSON.stringify([s.x,s.y,s.time.map(bi),s.ref.map(bi),lac,s.din,s.vit,ITS.map(k=>s.itens[k]),Object.keys(s.f),IDS.map(k=>s.tem[k]?2:s.visto[k]?1:0).join(''),Object.keys(s.dicas),DFS.indexOf(s.dif),Object.keys(s.len),s.eq,s.m,CHPD.map(k=>s.pd?.[k]||0)])).replace(/=+$/,'');
+  const b=btoa(JSON.stringify([s.x,s.y,s.time.map(bi),s.ref.map(bi),lac,s.din,s.vit,ITS.map(k=>s.itens[k]),Object.keys(s.f),IDS.map(k=>s.tem[k]?2:s.visto[k]?1:0).join(''),Object.keys(s.dicas),DFS.indexOf(s.dif),Object.keys(s.len),s.eq,s.m,CHPD.map(k=>s.pd?.[k]||0),s.usd||0,Object.keys(s.bv||{}),s.ir?1:0])).replace(/=+$/,'');
   return`ENC1.${b}.${soma(b)}`}
 function leCodigo(txt){
   try{const t=String(txt).replace(/\s+/g,'');if(!t.startsWith('ENC1.'))return limpa(JSON.parse(atob(t)));
-    const[,b,h]=t.split('.');if(soma(b)!==h)return null;const[x,y,tm,rf,lac,din,vit,it,f,al,dc,df,ln=[],eq=[],mp='clareira',pds=[]]=JSON.parse(atob(b));let u=1+rola(1e9);
+    const[,b,h]=t.split('.');if(soma(b)!==h)return null;const[x,y,tm,rf,lac,din,vit,it,f,al,dc,df,ln=[],eq=[],mp='clareira',pds=[],usd=0,bv=[],ir=0]=JSON.parse(atob(b));let u=1+rola(1e9);
     const bi=q=>({id:IDS[q[0]],lv:q[1],xp:q[2],hp:q[3],da:q[4],dd:q[5],vi:q[6],nt:NTS[q[7]],g:q[8].map(k=>GOS[k]),pd:q[9]||0,u:u++}),time=tm.map(bi),ref=rf.map(bi),todos=[...time,...ref],L={};for(const[i,k,n]of lac)L[chLaco(todos[i],todos[k])]=n;
     const m=v=>Object.fromEntries(IDS.map((k,i)=>[k,+al[i]>=v]));
-    return limpa({v:1,x,y,time,ref,lac:L,din,vit,itens:Object.fromEntries(ITS.map((k,i)=>[k,it[i]])),f:Object.fromEntries(f.map(k=>[k,1])),visto:m(1),tem:m(2),dicas:Object.fromEntries(dc.map(k=>[k,1])),dif:DFS[df],len:Object.fromEntries(ln.map(k=>[k,1])),eq,m:mp,pd:Object.fromEntries(CHPD.map((k,i)=>[k,pds[i]||0]))})
+    return limpa({v:1,x,y,time,ref,lac:L,din,vit,usd,ir,bv:Object.fromEntries((Array.isArray(bv)?bv:[]).map(k=>[k,1])),itens:Object.fromEntries(ITS.map((k,i)=>[k,it[i]])),f:Object.fromEntries(f.map(k=>[k,1])),visto:m(1),tem:m(2),dicas:Object.fromEntries(dc.map(k=>[k,1])),dif:DFS[df],len:Object.fromEntries(ln.map(k=>[k,1])),eq,m:mp,pd:Object.fromEntries(CHPD.map((k,i)=>[k,pds[i]||0]))})
   }catch{return null}}
 async function telaSalvar(){
   salva();const cod=geraCodigo(S);let msg='';const copia=async()=>{try{await navigator.clipboard.writeText(cod);msg='Código copiado! Agora cole no bloco de notas do celular.'}catch{msg='Não consegui copiar sozinho. Toque no código, selecione tudo e copie.'}};await copia();som('bom');
@@ -149,7 +149,7 @@ async function tutorial(){
   await dica('mato','Agora é com você','Ande com as setas ou tocando no mapa. No <b>mato da direita</b> as criaturas são fracas. Encoste em uma para lutar. Volte à Dona Nilá para se curar.','#cruz')}
 
 /* ---------- exploração ---------- */
-function explora(){usaMapa(S.m);$('#capa').hidden=true;fecha();troca('mundo');temaLugar();if(!brilhos.length)povoa();mostraBrl();const l=$('#lugar');l.textContent=MP.nome;l.hidden=false;setTimeout(()=>l.hidden=true,1800)}
+function explora(){usaMapa(S.m);if(PIER)PIER.visible=!!S.f.acordao;$('#capa').hidden=true;fecha();troca('mundo');temaLugar();if(!brilhos.length)povoa();mostraBrl();const l=$('#lugar');l.textContent=MP.nome;l.hidden=false;setTimeout(()=>l.hidden=true,1800)}
 const quem=(x,y)=>GENTE.find(g=>aVista(g)&&(g.x===x&&g.y===y||g.bicho&&g.y===y&&g.x+1===x));
 function livre(x,y){return'.,=f'.includes(cel(x,y))&&!quem(x,y)}
 let seg=null,rota=[];
@@ -180,7 +180,7 @@ async function dalvaChega(){
     await fala('Dalva: Tome cuidado com aqueles dois. Quem perde uma caneta dessas volta para buscar.');
     if(o)await anda([...cam].reverse())
   }finally{o?.dono?.remove(o);ocupado=ant}}
-function chegou(){if(MP.l[S.y][S.x]==='G'){const p=S.y?MP.sul:MP.norte;if(p)return viaja(p)}if(cel(S.x,S.y)===',')som('passo');const b=brilhos.find(b=>b.x===S.x&&b.y===S.y);if(b){rota=[];selvagem(b)}else if(esperaCaneta()&&!ocupado)dalvaChega()}
+function chegou(){if(MP.l[S.y][S.x]==='G'){if(!S.y&&MP.mundo)return portaMundo();const p=S.y?MP.sul:MP.norte;if(p)return viaja(p)}if(cel(S.x,S.y)===',')som('passo');const b=brilhos.find(b=>b.x===S.x&&b.y===S.y);if(b){rota=[];selvagem(b)}else if(esperaCaneta()&&!ocupado)dalvaChega()}
 function moveBrilhos(t){for(const b of brilhos){b.px+=(b.x-b.px)*.12;b.py+=(b.y-b.py)*.12;if(ocupado||t<(b.prox||0))continue;b.prox=t+1400+Math.random()*2600;const[dx,dy]=sorteia(DIRS),x=b.x+dx,y=b.y+dy;if(cel(x,y)===','&&!brilhos.some(o=>o!==b&&o.x===x&&o.y===y)&&!(S.x===x&&S.y===y))b.x=x,b.y=y}}
 function caminho(tx,ty){const k=(x,y)=>y*MW+x,ant=new Map([[k(S.x,S.y),null]]),f=[[S.x,S.y]];while(f.length){const[x,y]=f.shift();if(x===tx&&y===ty){const r=[];let c=[x,y];while(ant.get(k(...c))){const p=ant.get(k(...c));r.unshift([c[0]-p[0],c[1]-p[1]]);c=p}return r}for(const[a,b]of DIRS){const n=[x+a,y+b];if(!ant.has(k(...n))&&livre(...n)){ant.set(k(...n),[x,y]);f.push(n)}}}return null}
 let alvoFala=null;
@@ -198,6 +198,19 @@ async function desafiaLenda(g,pago){const lv=Math.min(NIVEL_MAX,Math.max(g.lenda
   if(v!=='s')return;if(pago){if(S.din<pago)return;S.din-=pago;delete S.f[g.id];som('moeda');salva();await fala('Agiota: Negócio fechado. Olha quem vem aí...')}
   await lutar({foes:[novoLendario(g.bicho,lv)],selvagem:true,esperto:1,bioma:MP.dia,lenda:g});
   if(S.tem[g.bicho])await fala(`${g.n} vai com você. A mata inteira ficou sabendo.`);else{S.f[g.id]=1;salva();await fala(`${g.n} desapareceu na mata.`,pago?'Agiota: Que pena! Volte quando tiver mais dinheiro. Eu nunca saio daqui.':`O Agiota sabe onde ele se esconde. Por ${brl(PRECO_LENDA)}, dá para tentar de novo.`)}}
+// Doleiro: troca real por dólar e, com o dólar, traz de volta os chefes do bioma para mais uma luta
+const COTACAO=6,TAXA=100,PRECO_CHEFE=100,usd=n=>`USD ${n.toLocaleString('pt-BR')}`,custo=n=>n*COTACAO+TAXA;
+const chefesDaqui=()=>GENTE.filter(g=>g.bicho&&!g.lenda&&!g.junto);
+async function doleiro(){
+  if(!S.dicas.doleiro){S.dicas.doleiro=1;await fala('Doleiro: Psiu! Dólar, dólar... Ah, é criança. Dólar, dólar, dólar!','Doleiro: Trago de volta qualquer chefe que você já venceu. Eles cobram em dólar. São chefes, têm padrão de vida.',`Doleiro: ${usd(1)} sai por ${brl(COTACAO)}. E tem a taxinha de ${brl(TAXA)} por troca. É para o cafezinho. O café é importado.`)}
+  for(;;){const cs=chefesDaqui(),v=await pergunta(cabec('Doleiro','<button data-v="x">Sair</button>')+`<div class="corpo"><div class="dol"><div>Você tem<b>${brl(S.din)}</b></div><div>e também<b>${usd(S.usd)}</b></div></div><h3>Trocar dinheiro</h3><p>${usd(1)} = ${brl(COTACAO)}, mais <b>${brl(TAXA)}</b> de taxa por troca.</p><div class="tray">${[100,200,300,500].map(n=>`<button class="bt s" data-v="t${n}" ${S.din<custo(n)?'disabled':''}>${usd(n)}<small>${brl(custo(n))}</small></button>`).join('')}</div>
+    <h3>Trazer um chefe de volta</h3>${cs.map(g=>{const ok=S.f[g.id],ja=S.bv[g.id],na=S.usd<PRECO_CHEFE,falta=PRECO_CHEFE-S.usd,pode=!na||S.din>=custo(falta);return`<div class="bx">${ok?img(g.bicho):`<img src="${sprite(g.bicho).durl}" alt="">`}<div><b>${ok?g.n:'Chefe misterioso'}</b><br>${!ok?'Vença uma vez, aí a gente conversa.':ja?'Já voltou. Está lá no lugar dele, de mau humor.':na?pode?`Falta ${usd(falta)}. Troco na hora por ${brl(custo(falta))}.`:`Falta ${usd(falta)}, ou ${brl(custo(falta))}.`:'Volta mais forte, no nível do seu time.'}</div>${ok&&!ja?`<button class="lk" data-v="c${g.id}" ${pode?'':'disabled'}>${usd(PRECO_CHEFE)}</button>`:''}</div>`}).join('')}<p>Vencer de novo rende XP de chefe, metade do prêmio e um presente.</p></div>`);
+    if(v==='x')return fecha();
+    if(v[0]==='t'){const n=+v.slice(1);if(S.din<custo(n))continue;S.din-=custo(n);S.usd=Math.min(99999,S.usd+n);som('moeda');salva();continue}
+    const g=cs.find(q=>q.id===v.slice(1));if(!g||!S.f[g.id]||S.bv[g.id])continue;const falta=Math.max(0,PRECO_CHEFE-S.usd);if(falta){if(S.din<custo(falta))continue;S.din-=custo(falta);S.usd+=falta}
+    S.usd-=PRECO_CHEFE;S.bv[g.id]=1;som('pix');salva();fecha();return fala(sorteia(['Doleiro: Pronto. Passaporte carimbado, passagem na classe executiva. Ele chega antes de você.','Doleiro: Feito. Ele perguntou se tinha hidromassagem. Eu disse que tinha você.','Doleiro: Negócio fechado. Recibo? Que recibo? Eu nem estou aqui.']),`${g.n} está de volta, lá no norte.`)}}
+// presente por vencer um chefe que voltou
+async function voltouPerdeu(g){const p=Object.keys(MAPAS).indexOf(S.m)>=5||S.f.teiniagua;if(p){const t=sorteia(Object.keys(PEDRAS)),k=t+2;S.pd[k]=Math.min(99,(S.pd[k]||0)+1);salva();await fala(`${g.n} volta para casa resmungando em dólar.`,`Ficou para trás: ${nomePedra(t,2)}! Está na mochila.`)}else{S.itens.pix=Math.min(99,S.itens.pix+3);S.itens.garapa=Math.min(99,S.itens.garapa+2);salva();await fala(`${g.n} volta para casa resmungando em dólar.`,'Ficaram para trás 3 PIX e 2 garapas. Alguém fez as malas com pressa.')}}
 async function agiota(){const g=GENTE.find(q=>q.lenda),ch=g&&GENTE.find(q=>q.id===g.depois);
   if(!g)return fala('Agiota: Hoje não tenho nada para você.');
   if(S.tem[g.bicho])return fala(`Agiota: O ${g.n} já está com você. Comigo, negócio é negócio: não vendo o que já é seu.`);
@@ -214,6 +227,7 @@ async function conversa(g){
     else if(g.loja){musica('venda');await loja(g.n);temaLugar()}
     else if(g.lenda){await fala(g.diz);await desafiaLenda(g,0)}
     else if(g.agiota)await agiota();
+    else if(g.doleiro)await doleiro();
     else if(g.cerco)await cerco(g);
     else if(g.modo)await MODOS[g.modo](g);
     else if(g.junto)return conversa(GENTE.find(q=>q.id===g.junto));
@@ -243,7 +257,7 @@ async function premia(o,r,caidos){
   const pegos=r.pegos;
   let xp=caidos.reduce((s,c)=>s+xpDe(c,!o.selvagem),0),pr=0;for(const c of pegos)xp+=xpDe(c,0);
   if(o.aula&&o.rep){xp=0;pegos.length=0}
-  if(r.fim==='venceu'&&!(o.aula&&o.rep)){S.vit++;pr=o.coop?o.pr:o.g?Math.round(o.g.pr*(o.rev?.5:1)):6+o.foes[0].lv*2;S.din+=pr;if(o.g)S.f[o.g.id]=1;const it=o.g?.item||o.item;if(it){o.ganhou=!S.len[it]&&it;if(o.ganhou)S.eq=listaItens([].concat(S.eq||[],it));S.len[it]=1}}
+  if(r.fim==='venceu'&&!(o.aula&&o.rep)){S.vit++;pr=o.coop?o.pr:o.g?Math.round(o.g.pr*(o.rev?.5:1)):6+o.foes[0].lv*2;S.din+=pr;if(o.g){S.f[o.g.id]=1;if(S.bv[o.g.id]){delete S.bv[o.g.id];o.volta=1}}const it=o.g?.item||o.item;if(it){o.ganhou=!S.len[it]&&it;if(o.ganhou)S.eq=listaItens([].concat(S.eq||[],it));S.len[it]=1}}
   const ach=!o.coop&&!o.aula&&o.selvagem&&!o.lenda&&(r.fim==='venceu'||pegos.length)?achaPedra([...caidos,...pegos][0]):null;
   const antigos=[...S.time],foi=[];
   for(const c0 of pegos){S.tem[c0.id]=1;const c={...c0};if(c.solto!==undefined){c.vi=c.solto;delete c.solto;c.hp=Math.min(c.hp,vidaMax(c))}if(S.time.length<cabeTime(S)){S.time.push(c);foi.push([c.id,'entrou no seu time'])}else{S.ref.push(c);foi.push([c.id,'foi para o refúgio, porque o time está cheio. Para trocar: START, Organizar time e refúgio'])}}
@@ -261,7 +275,7 @@ async function premia(o,r,caidos){
     for(const[c,q]of ganho)for(const e of q.ev)await evento(c,e);
     salva()}
   if(o.coop)return fecha();
-  explora();if(o.g&&r.fim==='venceu')await fala(...(o.g.vitoria?o.g.vitoria:[`${o.g.n}: ${o.g.fim}`]));
+  explora();if(o.volta)await voltouPerdeu(o.g);else if(o.g&&r.fim==='venceu')await fala(...(o.g.vitoria?o.g.vitoria:[`${o.g.n}: ${o.g.fim}`]));
   // achou uma pedra que serve num monstro do time ainda sem nenhuma (ou com uma pior): oferece encaixar na hora
   if(ach){const[t,q]=partesP(ach),c=S.time.filter(c=>BICHOS[c.id].t===t&&ehFinal(c.id)&&(c.pd||0)<q).sort((a,b)=>(a.pd||0)-(b.pd||0))[0];
     if(c){const n=BICHOS[c.id].n,v=await pergunta(cabec('Encaixar a pedra?')+`<div class="corpo"><div class="fest">${img(c.id,'grande')}${imgP(t,q,'gira')}<p><b>${nomePedra(t,q)}</b> serve em ${n}.</p></div><p>Com ela, ${n} pode usar o Despertar <b>${DESPERTAR[c.id].n}</b> depois de ${CARGA} turnos de luta.</p><div class="esc"><button class="bt" data-v="s">Encaixar agora</button><button class="bt s" data-v="n">Deixar na mochila</button></div></div>`);fecha();if(v==='s')encaixa(c,q)}}

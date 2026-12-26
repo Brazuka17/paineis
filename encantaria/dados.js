@@ -45,6 +45,24 @@ const GOLPES={
   espirro:{n:'Espirro',t:'vento',d:[1,6],h:0},
   tropeco:{n:'Tropeço',t:'fera',d:[1,10],h:-4},
   galhada:{n:'Galhada',t:'fera',d:[2,8],h:2},
+  // só do Acordão. As duas narrativas são iguais de propósito
+  comprav:{n:'Compra de Votos',t:'nenhum',d:[2,10],h:1,r:1,suga:1,nota:'Suga vida'},
+  auxilios:{n:'Auxílios Questionáveis',t:'nenhum',d:[2,8],h:1,r:1,c:'enredado'},
+  propaganda:{n:'Propaganda Enganosa',t:'nenhum',d:[2,10],h:1,r:1,c:'exposto'},
+  narrdir:{n:'Narrativa Direita',t:'nenhum',d:[3,8],h:0,r:1,c:'enredado'},
+  narresq:{n:'Narrativa Esquerda',t:'nenhum',d:[3,8],h:0,r:1,c:'enredado'},
+  emissao:{n:'Emissão de Moedas',t:'nenhum',d:[3,8],h:0,r:1,c:'inflacao'},
+  divida:{n:'Estouro da Dívida Pública',t:'nenhum',d:[4,10],h:0,r:1,volta:.25,nota:'Ele também se machuca'},
+  pacote:{n:'Pacote Fiscal Furado',t:'nenhum',d:[4,8],h:0,r:1,furado:.35,nota:'Às vezes vaza'},
+  // golpes enormes do Acordão: pegam todo mundo, e o prejuízo continua depois
+  dolaralto:{n:'Dólar Alto',t:'nenhum',gr:[4,10],s:'cambio',diz:'O DÓLAR SUBIU! O SALÁRIO, NÃO!'},
+  hiperinflacao:{n:'Hiper Inflação',t:'nenhum',gr:[3,10],s:'inflacao',diz:'O PÃO CUSTAVA DEZ. AGORA CUSTA DEZ... MIL!'},
+  jurosaltos:{n:'Juros Altos',t:'nenhum',gr:[4,8],s:'juros',diz:'PEGOU UM, DEVE TRÊS. PISCOU, DEVE NOVE!'},
+  dominancia:{n:'Dominância Fiscal',t:'nenhum',gr:[4,10],s:'dominado',diz:'O COFRE É MEU! A CHAVE TAMBÉM! VOCÊ TAMBÉM!'},
+  // golpes dos aliados que o Acordão chama
+  acimalei:{n:'Estou Acima da Lei',t:'nenhum',gr:[2,10],al:'toga'},
+  impostos:{n:'Novos Impostos',t:'nenhum',gr:[1,10],al:'imposto'},
+  salario:{n:'Dobrar Meu Próprio Salário',t:'nenhum',gr:[2,8],al:'nobre'},
   mergulho:{n:'Mergulho',t:'terra',s:'submerso',txt:'Some no chão e não pode ser atingido até emergir'},
   erupcao:{n:'Erupção',t:'terra',d:[3,8],h:1},
   casca:{n:'Casca Grossa',t:'fera',s:'casca',txt:'+4 nos dados de defesa por 2 rodadas'},
@@ -82,6 +100,11 @@ const COND={
   exposto:{n:'Exposto',c:'#b8860b',txt:'quem o ataca tem vantagem'},
   casca:{n:'Protegido',c:'#8a6a4a',txt:'+4 nos dados de defesa'},
   focado:{n:'Focado',c:'#2f9aa6',txt:'ataca com vantagem'},
+  cambio:{n:'Desvalorizado',c:'#2f7a4a',txt:'causa 30% menos dano'},
+  inflacao:{n:'Inflação',c:'#b8562a',txt:'perde vida por rodada, e cada vez mais'},
+  juros:{n:'Endividado',c:'#8a2a4a',txt:'cada ataque que faz custa um pouco da própria vida'},
+  dominado:{n:'Dominado',c:'#4a3a7a',txt:'−4 nos dados de defesa, e só recebe metade da cura'},
+  dobrado:{n:'Salário dobrado',c:'#c8901a',txt:'causa 40% mais dano'},
   furia:{n:'Fúria',c:'#a01c3a',txt:'+1 dado de dano, −2 para se defender'}
 };
 // at: [ataque, defesa, agilidade, vigor, resistência]; g: [nível, golpe]; cd: dificuldade para encantar
@@ -136,7 +159,7 @@ const BICHOS={
   harpia:{n:'Harpia (Lendário)',t:'vento',at:[7,5,7,6,5],cd:13,lenda:1,danca:1,g:[[1,'rajada'],[1,'bote'],[1,'galhada'],[1,'vendaval']],x:'A maior águia do mundo. Viu a mata inteira cair e a mata inteira voltar.'},
   calamar:{n:'Calamar Gigante',t:'nenhum',at:[8,8,5,8,8],cd:99,chefe:1,vm:1.5,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'pororoca'],[1,'remanso'],[1,'acalanto']],x:'A fera do Seu Cachaceiro. Tem oito braços, e todos estão no bolso de alguém.'},
   espadarte:{n:'Peixe-espada',t:'nenhum',at:[9,6,8,7,6],cd:99,chefe:1,vm:1.3,fc:1.2,g:[[1,'bote'],[1,'jato'],[1,'susto'],[1,'pororoca']],x:'A fera do Seu Pistolinha. Aponta para tudo e raramente acerta o assunto.'},
-  acordao:{n:'Acordão',t:'nenhum',at:[10,8,7,9,8],cd:99,chefe:1,vm:2.6,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'bote'],[1,'pesadelo'],[1,'pororoca'],[1,'motosserra']],x:'As duas feras viraram uma, amarradas em fita, papel e carimbo. Ninguém leu as letras miúdas.'},
+  acordao:{n:'Acordão',t:'nenhum',at:[10,8,7,9,8],cd:99,chefe:1,economia:1,vm:2.6,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'bote'],[1,'pesadelo'],[1,'pororoca'],[1,'motosserra']],x:'As duas feras viraram uma, amarradas em fita, papel e carimbo. Ninguém leu as letras miúdas.'},
   lampiao:{n:'Lampião',t:'nenhum',at:[8,7,6,7,7],cd:99,chefe:1,vm:1.25,fc:1.2,desp:'fogo',g:[[1,'queimada'],[1,'bote'],[1,'visagem'],[1,'tremor']],x:'Assombração de estrela na testa. O fogo azul do lampião dele nunca apagou.'},
   mariabonita:{n:'Maria Bonita',t:'nenhum',at:[7,6,8,6,8],cd:99,chefe:1,vm:1.05,fc:1.1,g:[[1,'vendaval'],[1,'cantiga'],[1,'acalanto'],[1,'bote']],x:'Dança com leques de fita, e cada passo é um golpe. Ninguém a chamou de Bonita por acaso.'},
   oncapintada:{n:'Onça-pintada (Lendário)',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
@@ -321,3 +344,11 @@ const CARGA=4,PEDRA_CHANCE=.3,PEDRA_CERTA=3; // turnos para encher; chance por s
 const EF_DESP={fogo:'queimando',agua:'enredado',mata:'enredado',terra:'exposto',vento:'exposto',assombro:'dormindo'};
 // itens equipados viram lista limpa e uma chave curta, sempre na mesma ordem
 const listaItens=e=>Object.keys(LENDARIOS).filter(k=>[].concat(e||[]).includes(k)),chaveItens=e=>typeof e==='string'?e:listaItens(e).join('+');
+
+// aliados do Acordão: personagens inventados, um para cada mania
+const ALIADOS={
+  toga:{n:'Doutor Toga',g:'acimalei',socorro:'DOUTOR! ELES ESTÃO ME OBRIGANDO A LER O CONTRATO!',diz:'Lei? Eu moro dois andares acima dela. E sem elevador.'},
+  imposto:{n:'Seu Imposteiro',g:'impostos',socorro:'IMPOSTEIRO! O CAIXA ESVAZIOU! ENCHE DE NOVO!',diz:'Respirou? Dois por cento. Suspirou? Aí já é serviço.'},
+  nobre:{n:'Nobre Dobrinha',g:'salario',socorro:'NOBRE COLEGA! TEM VOTAÇÃO SURPRESA!',diz:'Votei sim. Para mim. Duas vezes. Uma salva de palmas!'}
+};
+const ACORDAO={golpes:['bote','abraco','comprav','auxilios','propaganda','narrdir','narresq','emissao','divida','pacote'],grandes:['dolaralto','hiperinflacao','jurosaltos','dominancia'],aliados:['toga','imposto','nobre']};
