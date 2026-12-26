@@ -1,8 +1,14 @@
 # o que todos os testes usam: servidor local, celulares simulados e robôs que jogam sozinhos
-import subprocess,time,sys,os,re,random,json
+import atexit,subprocess,time,sys,os,re,random,json
 from playwright.sync_api import sync_playwright
 AQUI=os.path.dirname(os.path.abspath(__file__));JOGO=os.path.dirname(AQUI);PORTA=int(os.environ.get('PORTA','8765'))
-srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORTA),'--bind','127.0.0.1','-d',JOGO],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);ps=None;U=f'http://127.0.0.1:{PORTA}/';time.sleep(.6)
+# porta ocupada por um teste antigo serviria a versão errada: procura uma livre
+import socket
+while True:
+    with socket.socket() as z:
+        if z.connect_ex(('127.0.0.1',PORTA)):break
+    PORTA+=1
+srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORTA),'--bind','127.0.0.1','-d',JOGO],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);ps=None;atexit.register(srv.kill);U=f'http://127.0.0.1:{PORTA}/';time.sleep(.6)
 def servidores():
     global ps;ps=subprocess.Popen(['node',os.path.join(AQUI,'servidores.js')],stdout=subprocess.PIPE,stderr=subprocess.STDOUT);ps.stdout.readline()
 falhas=[];errs=[]
