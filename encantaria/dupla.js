@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=24,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=26,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -11,23 +11,23 @@ const limpaNome=t=>String(t||'').replace(/[^\p{L}\p{N} .\-]/gu,'').trim().slice(
 const ehLut=o=>!!o&&typeof o==='object'&&!!o.c&&!!o.cond&&'lado'in o;
 const cod=(v,B)=>v===B?{$b:1}:ehLut(v)?{$l:[v.lado,B.times[v.lado].indexOf(v)]}:Array.isArray(v)?v.map(q=>cod(q,B)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,q])=>typeof q!=='function').map(([k,q])=>[k,cod(q,B)])):v;
 const decod=(v,B)=>!v||typeof v!=='object'?v:v.$b?B:v.$l?B.times[v.$l[0]]?.[v.$l[1]]:Array.isArray(v)?v.map(q=>decod(q,B)):Object.fromEntries(Object.entries(v).map(([k,q])=>[k,decod(q,B)]));
-const foto=B=>({t:B.times.map(s=>s.map(l=>({c:l.c,cond:l.cond,rec:l.rec,ini:l.ini,agiu:l.agiu,gx:l.gx||null,plano:cod(l.plano||null,B)}))),campo:B.campo.map(s=>s.map(l=>l?B.times[l.lado].indexOf(l):-1)),ordem:cod(B.ordem,B),insp:B.insp,rodada:B.rodada,ult:B.ultCombo,tam:B.tam});
+const foto=B=>({t:B.times.map(s=>s.map(l=>({c:l.c,cond:l.cond,rec:l.rec,cg:l.cg||0,ini:l.ini,agiu:l.agiu,gx:l.gx||null,plano:cod(l.plano||null,B)}))),campo:B.campo.map(s=>s.map(l=>l?B.times[l.lado].indexOf(l):-1)),ordem:cod(B.ordem,B),insp:B.insp,rodada:B.rodada,ult:B.ultCombo,tam:B.tam});
 function revela(B,f){
-  f.t.forEach((s,i)=>s.forEach((q,k)=>{const l=B.times[i][k];if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.ini=q.ini;l.agiu=q.agiu;l.gx=Array.isArray(q.gx)?q.gx.filter(g=>Object.hasOwn(GOLPES,g)):null;l.plano=decod(q.plano,B)}));
+  f.t.forEach((s,i)=>s.forEach((q,k)=>{const l=B.times[i][k];if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.cg=num(q.cg,0,CARGA,0);l.ini=q.ini;l.agiu=q.agiu;l.gx=Array.isArray(q.gx)?q.gx.filter(g=>Object.hasOwn(GOLPES,g)):null;l.plano=decod(q.plano,B)}));
   B.campo=f.campo.map((s,i)=>s.map(k=>k<0?null:B.times[i][k]));B.ordem=decod(f.ordem,B);B.insp=f.insp;B.rodada=f.rodada;B.ultCombo=f.ult;B.tam=f.tam||[2,2]}
 const espelho=(op,f)=>{const B={op,eu:1,times:f.t.map((s,i)=>s.map((q,k)=>({c:{...q.c},lado:i,cond:{},rec:{},dono:i?undefined:k}))),campo:[[],[]],ordem:[],insp:[0,0],rodada:0,ultCombo:[-9,-9],tam:[2,2],leve:false};consultas(B,op);revela(B,f);return B};
-const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza'];
+const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','despertar','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza'];
 // o parceiro pede o ataque duplo, que gasta a vez dos dois: precisa do seu sim
 const aceita=(B,l,alvo,quem)=>new Promise(r=>{const p=B.par(l),cb=comboDe(tipo(l),tipo(p)),ch=chancesCombo(B.afin(l,p).t);som('combo');navigator.vibrate?.(60);
   cmd.innerHTML=`<div class="tit"><b>${quem} chama um ataque duplo!</b></div><p style="font-size:18px;color:#fff">${cb.n} em ${BICHOS[alvo.c.id].n}. Gasta a vez de vocês dois. Desanda ${ch[0]}%, perfeito ${ch[3]}%.</p><div class="op"><button data-v="s" style="background:#0f8f7c"><b>Bora!</b></button><button data-v="n"><b>Agora não</b></button></div>`;
   cmd.querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{som('toque');mostraFalas();r(e.dataset.v==='s')})});
 // se o parceiro sumiu, o jogo assume o monstro dele
-const autoGolpe=(B,l)=>{const d=decide(l,B.vivos(1),.8);return{t:'golpe',k:d.k,alvo:d.alvo,insp:false}};
+const autoGolpe=(B,l)=>{if(B.podeDesp(l))return{t:'despertar'};const d=decide(l,B.vivos(1),.8);return{t:'golpe',k:d.k,alvo:d.alvo,insp:false}};
 const autoDefesa=(B,o)=>({m:melhorDefesa(o.b,o.tot,o.soBloq),insp:false});
 function respostaBoa(B,l,a,bolsa){
   if(!a||typeof a!=='object')return false;const al=B.vivos(1).includes(a.alvo);a.insp=!!a.insp&&B.insp[0]>0;a.leve=false;
   if(a.t==='golpe'){if(!golpesDaVez(l).includes(a.k)||l.rec[a.k])return false;if(!GOLPES[a.k].d)a.insp=false;return al}
-  if(a.t==='combo')return al&&B.podeCombo(l);if(a.t==='fuga')return true;
+  if(a.t==='despertar')return B.podeDesp(l);if(a.t==='combo')return al&&B.podeCombo(l);if(a.t==='fuga')return true;
   if(a.t==='item')return['garapa','guarana','rapadura'].includes(a.k)&&bolsa[a.k]>0&&ehLut(a.l)&&a.l.lado===0&&(a.k==='rapadura')===(a.l.c.hp<=0);
   return false}
 function uiDupla(X,op){
@@ -64,12 +64,12 @@ function montaLuta(id,a,b,hist){
   // treinador: sem reservas do seu lado, ele vem um pouco abaixo do nível da dupla
   const lt=g?Math.max(4,Math.round(lv*.82)):lv;
   const base=g?.time?g.time.map(t=>t[0]):m.zonas.flatMap(z=>z.b),q=[...base].sort(()=>Math.random()-.5);if(q.length<2)q.push(q[0]);
-  return{foes:q.slice(0,2).map(i=>novo(formaNoNivel(i,lt),lt)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
+  return{foes:q.slice(0,2).map(i=>comPedra(novo(formaNoNivel(i,lt),lt),m)),bioma:m.dia,pr:g?Math.round(g.pr*.6):20,nome:g?g.n:null}}
 // são só dois monstros, sem reserva: o chefe vem com menos vida que na campanha
 const CHEFE_DUPLA=lv=>-Math.max(0,Math.round(lv<23?lv*.1:(28-lv)*.4));
 
 // vida a menos de cada chefe em dupla, medida em simulação para dar perto de 70% de vitória a quem joga com atenção
-const ALIVIO={mapingor:0.05,boiuna:0.13,minhocao:0.2,barao:0.06,cuca:0.13};
+const ALIVIO={mapingor:0.05,boiuna:0.13,minhocao:0.2,barao:0.06,cuca:0.13,teiniagua:0.19};
 
 async function dupla(cod0=''){
   if(ocupado&&!cod0)return;ocupado=true;rota=[];if(S.time.length&&!S.dicas.historia)S.dicas.historia=1;

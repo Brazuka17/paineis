@@ -10,7 +10,7 @@ const vidaMax=c=>Math.round((10+at(c)[3]*2+c.lv*1.9+(c.vi||0)*5)*(BICHOS[c.id].c
 const golpesDe=(id,lv)=>BICHOS[id].g.filter(g=>g[0]<=lv).map(g=>g[1]).slice(-4);
 const novo=(id,lv)=>{const nt=Object.keys(NATUREZAS),c={id,lv,xp:0,g:golpesDe(id,lv),da:0,dd:0,vi:0,nt:nt[rola(nt.length)-1],u:rola(2e9)};
   if(BICHOS[id].chefe){c.da=3;c.dd=c.vi=1}else for(let n=6;n<=lv;n+=2){const o=['da','dd','vi'].filter(k=>c[k]<TREINOS[k].max);c[o[rola(o.length)-1]]++}
-  c.hp=vidaMax(c);return c};
+  if(BICHOS[id].desp)c.pd=2;c.hp=vidaMax(c);return c};
 // lendário solto tem mais fôlego do que depois de capturado
 const novoLendario=(id,lv)=>{const c=novo(id,lv);c.solto=c.vi;c.vi+=16;c.hp=vidaMax(c);return c};
 const curaGarapa=c=>Math.ceil(vidaMax(c)*.8); // 80% da vida cheia
@@ -26,7 +26,10 @@ function ganhaXp(c,n){const ev=[];if(c.lv>=NIVEL_MAX)return ev;c.xp+=n;
 const xpPara=lv=>14+lv*lv;
 const MAX_INSP=3;
 
-const lutador=(c,lado)=>({c,lado,cond:{},rec:{}});
+const lutador=(c,lado)=>({c,lado,cond:{},rec:{},cg:0});
+// Despertar: precisa de pedra. dados grandes, sempre acerta e o elemento só ajuda
+const temDesp=c=>(c.pd||0)>0&&(ehFinal(c.id)||!!BICHOS[c.id].desp);
+const dadosDesp=l=>[6,8+2*(l.c.da||0)];
 const bAtq=(l,g)=>at(l.c)[0]+prof(l.c.lv)+(g?.h||0);
 const bEsq=l=>at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.furia?2:0);
 const bBlo=l=>at(l.c)[1]+prof(l.c.lv)+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.furia?2:0);
@@ -83,6 +86,7 @@ function consultas(B,op){
   B.comboPronto=s=>B.rodada-B.ultCombo[s]>=2;
   B.podeCombo=l=>B.comboPronto(l.lado)&&!!B.par(l)&&!B.par(l).agiu&&!B.par(l).cond.dormindo;
   B.podeTrocar=l=>B.trocou!==B.rodada&&!l?.cond.apertado;
+  B.podeDesp=l=>temDesp(l.c)&&(l.cg||0)>=CARGA&&B.vivos(1-l.lado).some(v=>!v.cond.submerso);
   B.nome=l=>BICHOS[l.c.id].n+(l.lado?op.selvagem?' selvagem':' rival':'');
   return B}
 
@@ -105,7 +109,10 @@ async function batalha(op){
     if(n>=l.c.hp&&itemDe(l)==='pequi'&&!B.pequi[l.dono||0]){B.pequi[l.dono||0]=1;n=l.c.hp-1;await ui.diz(`A Semente de Pequi segura ${nome(l)} de pé!`,B);if(n<=0)return}
     if(n<=0){await ui.semDano?.(B,l);return}l.c.hp=Math.max(0,l.c.hp-n);await ui.dano(B,l,n,o)};
   const cura=async(l,n)=>{n=Math.min(vidaMax(l.c)-l.c.hp,n);if(n>0&&l.c.hp>0){l.c.hp+=n;await ui.cura(B,l,n)}};
-  const poe=async(l,c,n)=>{l.cond[c]=n;await ui.cond(B,l,c)};
+  const firme=l=>itemDe(l)==='poncho'||!!BICHOS[l.c.id].vigia; // Poncho e Quero-quero: nada de exposto, e a carga já vem pela metade
+  // encantado: metade do dano volta como cura para quem encantou
+  const devolve=async(a,b,n)=>{if(a.cond.encantado&&BICHOS[b.c.id].encanta&&b.c.hp>0){await ui.diz(`${nome(a)} está sob encanto!`,B);await cura(b,Math.ceil(n/2))}};
+  const poe=async(l,c,n)=>{if(c==='exposto'&&firme(l))return;l.cond[c]=n;await ui.cond(B,l,c)};
 
   // item lendário equipado por quem controla a criatura
   const itemDe=l=>l.lado?null:op.coop?op.lends[l.dono]:op.lendario;
@@ -129,9 +136,18 @@ async function batalha(op){
     if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1);
     await ui.verdadeiro?.(B,a,b,g);
     await ui.rola(B,{papel:'dano',verd:1,l:b,ds,fx,faces:`${n}d${f}`,x:1,passou:1,duro:duroDe(b),leve:leve&&!a.lado,dm,tot:dn});await ui.limpa(B);
-    await ui.efeito(B,a,b,g,true);await fere(b,dn,{x:1,g,verd:g.v,txt:`${n}d${f}+${fx}`});
+    await ui.efeito(B,a,b,g,true);await fere(b,dn,{x:1,g,verd:g.v,txt:`${n}d${f}+${fx}`});await devolve(a,b,dn);
     if(g.suga)await cura(a,Math.ceil(dn/2));
     await furia(b);await cachimbo(a,b);await aflige(a,b,g.c)}
+  // Despertar: em quem estiver em campo. Sozinho contra um só, dobra. Nunca derruba os seus de uma vez
+  async function desperta(a){
+    const todos=B.vivos(1-a.lado),vs=todos.filter(v=>!v.cond.submerso),so=todos.length===1,t=tipo(a)==='nenhum'?BICHOS[a.c.id].desp:tipo(a),g={n:BICHOS[a.c.id].n,t,v:4},q=QUALI[a.c.pd]||QUALI[1],dm=a.lado?dif.rec:dif.dano;
+    a.cg=0;await ui.despertar?.(B,a,vs);
+    const[n,f]=dadosDesp(a),ds=rolaL(n,f),fx=danoFixo(a);let tot=0;
+    for(const v of vs){const x=Math.max(1,efic(t,tipo(v))),du=duroDe(v);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*x*q.x*(so?2:1)*dm*du));if(a.lado)dn=Math.min(dn,Math.ceil(vidaMax(v.c)*.7));
+      await ui.rola(B,{papel:'dano',desp:1,verd:1,t,l:v,ds,fx,faces:`${n}d${f}`,x,passou:1,duro:du,so,q:q.x,dm,tot:dn});await ui.limpa(B);tot+=Math.min(dn,v.c.hp);
+      await fere(v,dn,{x,g,verd:4,desp:1,txt:`${n}d${f}+${fx}${so?', em dobro':''}`});await devolve(a,v,dn);await furia(v);await aflige(a,v,EF_DESP[t])}
+    if(t==='mata'&&a.c.hp>0)await cura(a,Math.ceil(tot*.25))}
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
   async function usa(a,b,k,{insp,par,leve}={}){
     // Macaquice: repete o último golpe do outro lado
@@ -178,7 +194,7 @@ async function batalha(op){
       await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,leve:leve&&!a.lado,dm:a.lado?dif.rec:dif.dano,tot:dn});await ui.limpa(B);
       if(crit)await ui.critico?.(B,a,b,g);
       await ui.efeito(B,a,b,g,crit||!!(cb&&ql),ql?par:null);
-      await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});
+      await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});await devolve(a,b,dn);
       if(g.suga||(cb?.suga&&ql>1))await cura(a,Math.ceil(dn/2));
       await furia(b);
       await cachimbo(a,b);
@@ -206,6 +222,7 @@ async function batalha(op){
     for(const s of[1,0])for(let i=0;i<2;i++)if(!B.campo[s][i]&&i<B.tam[s]){const r=B.reserva(s);if(r.length)await entra(s,i,s?r[0]:r.length===1?r[0]:r[await ui.reserva(B,r)])}
     return null;
   }
+  for(const l of[...meus,...deles])if(temDesp(l.c)&&firme(l))l.cg=CARGA/2;
   B.tam=[Math.min(TAM,meus.length),B.campo[1].length];
   await ui.comeca(B);
   for(const s of[0,1])for(const l of B.campo[s])l.ini=iniDe(l);
@@ -213,16 +230,19 @@ async function batalha(op){
   const ordena=()=>B.ordem=[...B.vivos(0),...B.vivos(1)].sort((x,y)=>y.ini-x.ini||x.lado-y.lado);
   ordena();await ui.inic(B);
   const planeja=()=>{for(const f of B.vivos(1)){const al=B.vivos(0);if(f.cond.dormindo){f.plano=null;continue}
+    if(B.podeDesp(f)&&!f.cond.submerso){f.plano={k:'despertar',alvo:al[0]};continue}
     if(f.cond.submerso){f.plano={k:'erupcao',alvo:al[0]};continue}
     if(BICHOS[f.c.id].enfeitica&&B.rodada%4===2){f.plano={k:'feitico',alvo:f};continue}
+    if(BICHOS[f.c.id].encanta&&B.rodada%4===2){f.plano={k:'encanto',alvo:al[Math.random()*al.length|0]};continue}
     if(BICHOS[f.c.id].mergulha&&B.rodada%4===3){f.plano={k:'mergulho',alvo:f};continue}
     f.plano=decide(f,al,Math.max(.1,(op.esperto??1)-dif.burro))}
     // dupla rival com inspiração prepara combo no primeiro a agir
-    const f=B.ordem.find(l=>l.lado);if(f&&!f.cond.dormindo&&!B.par(f)?.cond.dormindo&&B.podeCombo(f)&&B.afin(f,B.par(f)).t>=2&&Math.random()<.75){const p=B.par(f);f.plano={combo:p,alvo:f.plano.alvo};p.plano={junto:f,alvo:f.plano.alvo}}};
+    const f=B.ordem.find(l=>l.lado);if(f&&!f.cond.dormindo&&!B.par(f)?.cond.dormindo&&f.plano?.k!=='despertar'&&B.par(f)?.plano?.k!=='despertar'&&B.podeCombo(f)&&B.afin(f,B.par(f)).t>=2&&Math.random()<.75){const p=B.par(f);f.plano={combo:p,alvo:f.plano.alvo};p.plano={junto:f,alvo:f.plano.alvo}}};
   const acao=async l=>{
     const a=await ui.escolhe(B,l);
     if(a.t==='golpe')B.leve=!!a.leve;
     if(a.t==='golpe')await usa(l,a.alvo,a.k,{insp:a.insp,leve:a.leve&&op.selvagem});
+    if(a.t==='despertar'&&B.podeDesp(l)){B.leve=!!a.leve;await desperta(l)}
     if(a.t==='combo')await usa(l,a.alvo,null,{par:B.par(l),insp:a.insp});
     if(a.t==='troca'){const i=B.campo[0].indexOf(l),ini=l.ini;await entra(0,i,a.l);a.l.ini=ini;B.trocou=B.rodada;
       // troca rápida: uma por rodada, e quem entra já age
@@ -230,7 +250,7 @@ async function batalha(op){
       await ui.vez(B,a.l);return acao(a.l)}
     if(a.t==='item'){(op.coop?op.bolsas[l.dono]:op.mochila)[a.k]--;
       if(a.k==='garapa')await cura(a.l,curaGarapa(a.l.c));
-      if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado'])delete a.l.cond[c];await inspira(l,'Guaraná')}
+      if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado','encantado'])delete a.l.cond[c];await inspira(l,'Guaraná')}
       if(a.k==='rapadura'){a.l.c.hp=Math.ceil(vidaMax(a.l.c)/2);a.l.cond={};await ui.cura(B,a.l,a.l.c.hp)}}
     if(a.t==='pix'){
       op.mochila.pix--;
@@ -242,9 +262,12 @@ async function batalha(op){
     if(a.t==='fuga'){const r=roll20(0),m=at(l.c)[2],cd=9+Math.max(...B.vivos(1).map(f=>at(f.c)[2])),ok=r.v+m>=cd;
       await ui.rola(B,{papel:'fuga',l,r,m,tot:r.v+m,alvo:cd,ok});await ui.limpa(B);if(ok)return'fugiu';await ui.diz('Não deu para fugir!',B)}
     return null};
+  const vs0=()=>B.vivos(0)[0];
   const vezDele=async f=>{const p=f.plano;f.plano=null;if(!p||p.junto)return;
     if(p.k==='feitico'){await ui.diz(`${nome(f)} mexe o caldeirão: Troca-Feitiço!`,B);await ui.efeito(B,f,f,GOLPES.feitico);
       for(const v of B.vivos(0)){const q=[...BAGUNCA].sort(()=>Math.random()-.5).slice(0,4);if(!q.some(k=>GOLPES[k].d))q[0]='espirro';v.gx=q;await poe(v,'enfeiticado',3);await ui.diz(`Os golpes de ${nome(v)} viraram outra coisa!`,B)}return}
+    if(p.k==='encanto'){const v=B.vivos(0).includes(p.alvo)?p.alvo:B.vivos(0)[0];await ui.diz(`${nome(f)} canta, e a pedra na testa brilha.`,B);await ui.efeito(B,f,v,GOLPES.encanto);await poe(v,'encantado',3);return ui.diz(`${nome(v)} ficou encantado! Metade do dano que ele causar vai curar ${nome(f)}. Troque, use Guaraná ou espere passar.`,B)}
+    if(p.k==='despertar')return B.podeDesp(f)?desperta(f):usa(f,vs0(),decide(f,B.vivos(0),1).k);
     if(p.k==='mergulho')return usa(f,f,'mergulho');
     if(p.k==='erupcao'){delete f.cond.submerso;await ui.cond(B,f);await ui.diz(`${nome(f)} rompe o chão!`,B);for(const v of B.vivos(0))if(f.c.hp>0)await usa(f,v,'erupcao');return tremeReserva(f)}
     let alvo=p.alvo;const vs=B.vivos(0);if(!vs.includes(alvo))alvo=vs[0];
@@ -253,7 +276,7 @@ async function batalha(op){
   const fimDe=fim=>({fim,pegos:B.pegos,B});
   for(;;){
     B.rodada++;if(B.rodada>200)return fimDe('perdeu');
-    for(const s of[0,1])for(const l of B.vivos(s))l.agiu=false;
+    for(const s of[0,1])for(const l of B.vivos(s)){l.agiu=false;if(temDesp(l.c))l.cg=Math.min(CARGA,(l.cg||0)+1)}
     ordena();planeja();if(B.rodada===1&&B.vivos(0).length>1)junta(...B.vivos(0),1);
     for(const l of B.ordem){
       if(l.agiu||l.c.hp<=0||l.pego||!B.campo[l.lado].includes(l))continue;

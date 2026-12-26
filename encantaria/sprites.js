@@ -24,7 +24,11 @@ const TEX={
 };
 const tx=(t,...ps)=>ps.map(p=>({...p,tx:t}));
 
+// desenho comprimido: pares cor+quantidade
+function desfaz(o){const c=[null];for(let i=0;i<o.q.length;i+=6)c.push([0,2,4].map(j=>parseInt(o.q.slice(i+j,i+j+2),16)));const px=[];for(let i=0;i<o.d.length;i+=2){const a=o.d[i]==='~'?92:o.d.charCodeAt(i),b=o.d[i+1]==='~'?92:o.d.charCodeAt(i+1);for(let n=b-48;n>0;n--)px.push(c[a-65])}
+  const fr=new Float32Array(N*N);for(let i=0;i<N*N;i++)if(px[i])fr[i]=Math.min(i%N?fr[i-1]:0,i>=N?fr[i-N]:0)+1;for(let i=N*N-1;i>=0;i--)if(px[i])fr[i]=Math.min(fr[i],(i%N<N-1?fr[i+1]:0)+1,(i<N*N-N?fr[i+N]:0)+1);for(let i=0;i<N*N;i++)if(px[i])fr[i]=Math.max(1,11*Math.sin(Math.min(1,fr[i]/13)*Math.PI/2));return{px,fr,bk:fr.slice(),cb:px.slice()}}
 function paint(parts,rel){
+  if(parts.q){const o=desfaz(parts);return rel?o:o.px}
   const px=new Array(N*N).fill(null),fr=new Float32Array(N*N),bk=new Float32Array(N*N),cb=new Array(N*N).fill(null);
   const T5=(l,x,y,s)=>{l+=((x+y)&1?.035:-.035)+(s.tx?TEX[s.tx](x,y):0);return l>.93?0:l>.58?1:l>-.02?2:l>-.5?3:4};
   for(const s of parts){

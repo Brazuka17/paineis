@@ -8,6 +8,13 @@ function ruido(t,dur,vol=.05,fq=2000,tipo='bandpass'){if(!AC)return;if(!ruidoBuf
 const SONS={
   toque:t=>nota(620,t,.05,'square',.03),dado:t=>ruido(t,.03,.12,2600+Math.random()*1600),cai:t=>{ruido(t,.08,.16,900);nota(180,t,.08,'triangle',.12,90)},
   bom:t=>{nota(660,t,.09);nota(880,t+.08,.14)},ruim:t=>nota(220,t,.22,'square',.05,110),critico:t=>[523,659,784,1047].forEach((f,i)=>nota(f,t+i*.06,.16,'square',.06)),
+  desperta:t=>{nota(55,t,1.5,'sawtooth',.12,110);ruido(t,1.4,.1,700);[196,262,330,392,523,659,784,1047].forEach((f,i)=>nota(f,t+.5+i*.09,.3,'square',.045));[523,659,784,1047].forEach(f=>nota(f,t+1.35,.8,'sawtooth',.04))},
+  cena_fogo:t=>{ruido(t,3,.16,500);[0,.7,1.4,2.1].forEach(d=>{ruido(t+d,.6,.24,260);nota(120,t+d,.5,'sawtooth',.09,40)})},
+  cena_agua:t=>{ruido(t,1.7,.1,900);ruido(t+1.3,2,.34,420);nota(70,t+1.4,1.6,'sine',.2,40);[2.2,2.5,2.8,3].forEach(d=>nota(300+d*90,t+d,.16,'sine',.07,700))},
+  cena_mata:t=>{for(let i=0;i<12;i++)ruido(t+i*.24,.12,.14,1500+i*120);nota(82,t+1,1.6,'triangle',.18,55);[392,494,587,784].forEach((f,i)=>nota(f,t+2+i*.1,.4,'triangle',.08))},
+  cena_terra:t=>{nota(48,t,3,'sawtooth',.16,30);for(let i=0;i<9;i++)ruido(t+.3+i*.3,.24,.3,170);ruido(t+2.2,1.1,.42,240)},
+  cena_vento:t=>{for(let i=0;i<5;i++)ruido(t+i*.6,.8,.16,1200+(i%2)*1700);nota(520,t,1.5,'sine',.05,1300);nota(1300,t+1.5,1.5,'sine',.05,400)},
+  cena_assombro:t=>{nota(110,t,3,'sine',.14,104);nota(116,t,3,'sine',.12,98);[.5,1.3,2.1].forEach(d=>nota(660,t+d,.7,'triangle',.05,330));ruido(t+2.1,1,.2,600)},
   golpe:t=>{ruido(t,.16,.2,700);nota(150,t,.15,'square',.08,50)},forte:t=>{ruido(t,.3,.28,500);nota(110,t,.3,'sawtooth',.1,35)},erra:t=>ruido(t,.18,.08,3500),
   moeda:t=>{nota(1175,t,.06,'square',.05);nota(1568,t+.06,.16,'square',.05)},
   pix:t=>{nota(988,t,.08,'square',.05);nota(1319,t+.08,.2,'square',.05)},
