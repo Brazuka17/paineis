@@ -18,7 +18,7 @@ BOT="""()=>{const v=e=>e&&!e.disabled&&e.offsetParent!==null,q=s=>[...document.q
  if(modo!=='luta')return modo;
  const a=q('.op [data-v=s]');if(a.length){(window.__ac=(window.__ac||0)+1);r(q('.op [data-v]')).click();return 'aceita'}
  const d=q('.dfs [data-m]');if(d.length){window.__d=(window.__d||0)+1;r(d).click();return 'def'}
- if(q('.gp').length){window.__g=(window.__g||0)+1;const dp=q('.bdsp.on');if(dp.length&&Math.random()<.8){dp[0].click();window.__dsp=(window.__dsp||0)+1;return 'despertar'}const c=q('[data-a=combo]');if(c.length&&Math.random()<.5){c[0].click();return 'combo'}
+ if(q('.gp').length){window.__g=(window.__g||0)+1;const c=q('[data-a=combo]');if(c.length&&Math.random()<.5){c[0].click();return 'combo'}
   if(Math.random()<.1){q('[data-a=item]')[0].click();const o=q('.op button');if(!o.length){$('#vt').click();return 'it'}r(o).click();const z=q('.op button');z.length?r(z).click():$('#vt').click();return 'item'}
   r(q('.gp button'))?.click();return 'golpe'}
  pulaFala?.();return 'espera'}"""
@@ -29,7 +29,6 @@ AUTO="""()=>{ // robô: um toque por chamada, sempre em botão visível
  if(!folha.hidden){const b=q('#folha [data-v]').filter(e=>e.dataset.v!=='x'&&e.dataset.v!=='n'&&e.dataset.v[0]!=='@'&&e.dataset.v!=='d'&&e.dataset.v!=='salvar');if(b.length){r(b).click();return 'folha'}return 'folha?'}
  if(!cx2.hidden){cx2.click();return 'fala'}
  if(modo==='luta'){const d=q('.dfs button');if(d.length){r(d).click();return 'def'}
-  const dp=q('.bdsp.on');if(dp.length&&Math.random()<.9&&!window.__cap){dp[0].click();window.__dsp=(window.__dsp||0)+1;return 'despertar'}
   const cb=q('[data-a=combo]');const en=q('[data-a=enc]');
   if(q('.gp').length){if(cb.length&&Math.random()<.6){cb[0].click();return 'combo'}
    if(en.length&&window.__cap&&Math.random()<.9&&daPix(BAT.mira||BAT.vivos(1)[0])){en[0].click();const z=q('.op button');if(z.length)z[0].click();else $('#vt').click();return 'enc'}

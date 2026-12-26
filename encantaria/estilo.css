@@ -171,4 +171,3 @@ img.lnd{animation:lnd 1.9s ease-in-out infinite}@keyframes lnd{0%,100%{filter:dr
 #cmd:has(.duo){gap:5px}#cmd:has(.duo) .gp{gap:5px}#cmd:has(.duo) .gp button{padding:3px 9px;font-size:15px;line-height:1.1}#cmd:has(.duo) .gp button b{font-size:17px}#cmd:has(.duo) .cs{margin:2px 0 1px}#cmd:has(.duo) .insp,#cmd:has(.duo) .insp button{min-height:32px;height:32px}#cmd:has(.duo) .ac button{height:40px}.duo .cb{font-size:14px;line-height:1.1}.duo .cb b{font-size:16px}
 @media(max-height:680px){#cmd:has(.duo){gap:4px}#cmd:has(.duo) .gp{gap:3px}#cmd:has(.duo) .gp button{padding:2px 8px;font-size:13px;line-height:1.05}#cmd:has(.duo) .gp button b{font-size:15px}#cmd:has(.duo) .cs{margin:1px 0 0}#cmd:has(.duo) .ac button{height:36px!important}.duo .cb{font-size:12.5px;min-height:34px;padding:2px 7px}.duo .cb b{font-size:14px}}
 .bdsp b{display:block}.duo .bdsp span{line-height:1.05}
-.duo>:only-child{grid-column:1/-1}

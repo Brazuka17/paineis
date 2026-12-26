@@ -87,7 +87,7 @@ T.HHH==.f...==..TT
 T....===========.T
 TT..f...==..f..TTT
 TTTTTTTTGGTTTTTTTT`.split('\n');
-const ATLANTICA=`TTTTTTTTGGTTTTTTTT
+const ATLANTICA=`TTTTTTTTTTTTTTTTTT
 TTTT..........TTTT
 TTT,...==...,,,TTT
 TT,,...==...,,,,TT
@@ -103,28 +103,6 @@ T,,,,.==..==.,,,,T
 T.,,..==TTT.==,,,T
 T~~...==TTT.==,,.T
 T~~~..==TTT.==~~~T
-T....========....T
-T.HHH==.VVV.==ff.T
-T.HHH==.f...==..TT
-T....===========.T
-TT..f...==..f..TTT
-TTTTTTTTGGTTTTTTTT`.split('\n');
-const PAMPA=`TTTTTTTTGGTTTTTTTT
-TT..............TT
-T......====......T
-T..,,..====..,,..T
-T.,,,...==...,,,.T
-T.,,,...==...,,,.T
-T..,,...==....,..T
-TT......==......TT
-T##.###.==.###.##T
-T.....======..~~~T
-T.,,..======.~~~~T
-T,,,,..====..~~~~T
-T,,,,.==..==..~~.T
-T.,,..==TTT.==,,,T
-T.....==TTT.==,,,T
-T..f..==TTT.==.,.T
 T....========....T
 T.HHH==.VVV.==ff.T
 T.HHH==.f...==..TT
@@ -194,24 +172,11 @@ const GENTE_ATLANTICA=[
   {id:'otto',x:11,y:5,n:'Otto',cor:['#7650b5','#ffc93a','#c08d62'],time:[['beijim',39],['guaiamim',39],['bugim',39],['curupinho',39]],pr:560,diz:'Estudo mariposas há vinte anos. A que mora ali em cima tem o tamanho de uma casa. Tem certeza?',fim:'Troque quem dormir. Reserva acordada vale mais que campeão roncando.'},
   {id:'placa5',x:7,y:18,n:'Placa',placa:1,diz:'Mata Atlântica. Mato alto: nível 34 ou mais, e cresce com o seu time. Ao norte: não cochile.'},
   {id:'cuca',x:7,y:2,n:'Cuca',bicho:'cuca',item:'caldeirao',time:[['cuca',42]],pr:950,diz:'Cuca: Nana, menino, nana... Tão longe de casa, tão cansado. Deita aqui. Só um pouquinho.',dica:'Ela faz dormir e, com o Troca-Feitiço, embaralha seus golpes por duas rodadas. Tenha reservas de vida cheia. Vá no nível 41 ou mais.',
-    vitoria:['A cantiga para. Pela serra inteira, gente e bicho bocejam e abrem os olhos.','Cuca: Me pediram para fazer o povo dormir enquanto mediam a terra. Eu gosto de silêncio. Não gosto é de mentira.','Cuca: Vi o mapa deles. A mata toda fatiada feito bolo, com dois garfos espetados no meio.','Quinta pista! A Cuca deixa com você o Caldeirão dela. Equipe em START, aba Mochila.','No mato da direita, um pelo dourado brilha entre as folhas e faz careta para você.','A trilha ao norte se abre num campo sem fim: o Pampa.']},
+    vitoria:['A cantiga para. Pela serra inteira, gente e bicho bocejam e abrem os olhos.','Cuca: Me pediram para fazer o povo dormir enquanto mediam a terra. Eu gosto de silêncio. Não gosto é de mentira.','Cuca: Vi o mapa deles. A mata toda fatiada feito bolo, com dois garfos espetados no meio.','Quinta pista! A Cuca deixa com você o Caldeirão dela. Equipe em START, aba Mochila.','No mato da direita, um pelo dourado brilha entre as folhas e faz careta para você.']},
   {id:'mico1',x:13,y:3,n:'Mico-leão-dourado',bicho:'micodourado',lenda:43,depois:'cuca',diz:'O Mico-leão-dourado imita o seu passo, o seu susto e a sua cara. Depois ri.'}
 ];
 const ZONAS_ATLANTICA=[{x0:1,y0:2,x1:5,y1:6,lv:[34,37],sobe:1,b:['bugim','beijim','curupinho','ipezim'],raro:'murucuta',n:4},{x0:12,y0:2,x1:16,y1:6,lv:[34,37],sobe:1,b:['beijim','bugim','ararajo','preguim'],raro:'jaguareu',n:4},{x0:1,y0:10,x1:5,y1:14,lv:[33,35],sobe:1,b:['guaiamim','bugim','saporim'],raro:'botinho',n:3},{x0:13,y0:10,x1:17,y1:15,lv:[33,35],sobe:1,b:['guaiamim','beijim','quatim'],raro:'brasito',n:3}];
 const ZONAS_AMAZONIA=[{x0:1,y0:6,x1:7,y1:10,lv:[14,17],sobe:1,b:['piranhim','preguim','saporim','ararajo','ipezim'],raro:'jaguareu',n:4},{x0:10,y0:6,x1:17,y1:10,lv:[13,16],sobe:1,b:['preguim','saporim','tamanduque','murucuta','piranhim'],raro:'jacarumbo',n:4},{x0:1,y0:14,x1:17,y1:16,lv:[13,14],sobe:1,b:['piranhim','preguim','saporim','capibrejo'],raro:'curupinho',n:3}];
-const GENTE_PAMPA=[
-  {id:'agiota6',agiota:1,x:15,y:16,n:'Agiota',cor:['#2a1a2e','#3a3a4c','#c08d62']},
-  {id:'eulalia',cura:1,x:4,y:19,n:'Dona Eulália',cor:['#c8402e','#e9d8ad','#c08d62'],diz:'Dona Eulália: Mate eu tenho o dia todo, mas para visita passo café. Pronto, tchê, todos com a vida cheia.'},
-  {id:'anacleto',loja:1,x:9,y:18,n:'Seu Anacleto',cor:['#5a3a2a','#f3e3b4','#a8714a']},
-  {id:'anahi',x:12,y:10,n:'Anahí',cor:['#2f9aa6','#c8402e','#a8714a'],time:[['crioulim',44],['chimarrim',44]],pr:640,diz:'Aqui o vento conta tudo. Contou que os monstros agora despertam. Mostre se o seu aguenta o meu.',fim:'Quando a ficha do rival disser DESPERTAR, troque quem está fraco. Depois a carga dele volta a zero.'},
-  {id:'gaudencio',x:4,y:9,n:'Gaudêncio',cor:['#2a1a2e','#a4683a','#c08d62'],time:[['tuquim',45],['garrotim',45],['crioulim',45]],pr:700,diz:'Passaram arame na coxilha e o gado ficou do lado errado. Lute comigo, que eu preciso espairecer.',fim:'De noite uma luz vermelha anda no cerro do Jarau. Quem foi atrás dela voltou cantando. Ou não voltou.'},
-  {id:'martina',x:10,y:7,n:'Martina',cor:['#7650b5','#ffc93a','#a8714a'],time:[['chimarrim',47],['tuquim',47],['crioulim',47],['seriemim',47]],pr:800,diz:'Minha avó dizia: a Teiniaguá não é má, é presa. Mas presa ou solta, ela queima. Passe por mim primeiro.',fim:'Se ela encantar o seu melhor monstro, não bata com ele. Cada golpe vira cura para ela.'},
-  {id:'placa6',x:7,y:18,n:'Placa',placa:1,diz:'Pampa. Mato alto: nível 41 ou mais, e cresce com o seu time. Os monstros daqui guardam pedras preciosas. Ao norte, o cerro do Jarau.'},
-  {id:'teiniagua',x:8,y:2,n:'Teiniaguá',bicho:'teiniagua',item:'poncho',time:[['teiniagua',50]],pr:1250,diz:'Uma brasa acende no escuro do cerro. Não é brasa: é uma pedra, na testa de alguém. E ela canta.',dica:'Ela encanta um monstro seu: metade do dano dele vira cura para ela. Troque, use Guaraná ou espere passar. A cada 4 turnos ela Desperta. Vá no nível 49 ou mais, com pedras encaixadas.',
-    vitoria:['A pedra esfria, e o canto vira só vento.','Teiniaguá: Eu fui princesa. Uma jura me prendeu nesta pele, e eu guardei o cerro por trezentos anos.','Teiniaguá: Dois homens me prometeram quebrar o encanto. Um chorava, o outro gritava. Em troca, eu devia cegar quem viesse defender a terra.','Teiniaguá: Encantado foi quem acreditou neles. Levaram a coxilha e deixaram um espelho.','Sexta pista! Ela tira das costas o Poncho do Minuano e põe nas suas. Equipe em START, aba Mochila.','Um grito corta o campo: quero-quero! Alguém viu tudo, lá do mato da direita.']},
-  {id:'quero1',x:13,y:6,n:'Quero-quero',bicho:'queroquero',lenda:51,depois:'teiniagua',diz:'O Quero-quero abre as asas, mostra os esporões e não pisca. Aqui, quem chega se apresenta.'}
-];
-const ZONAS_PAMPA=[{x0:1,y0:3,x1:6,y1:7,lv:[41,45],sobe:1,b:['crioulim','tuquim','chimarrim','garrotim'],raro:'guaralume',n:4},{x0:12,y0:3,x1:17,y1:7,lv:[41,45],sobe:1,b:['chimarrim','crioulim','tuquim','seriemim'],raro:'murucuta',n:4},{x0:1,y0:10,x1:6,y1:14,lv:[40,43],sobe:1,b:['tuquim','chimarrim','capibrejo'],raro:'jacarumbo',n:3},{x0:13,y0:12,x1:17,y1:16,lv:[40,43],sobe:1,b:['crioulim','tuquim','piranhim'],raro:'mulabrasa',n:3}];
 // cores: grama, trilha, água [base, claro, escuro], copa das árvores
 const MAPAS={
   clareira:{nome:'Aldeia do Curumim',l:CLAREIRA,gente:GENTE_CLAREIRA,zonas:ZONAS_CLAREIRA,chefe:'chefe',norte:'amazonia',dia:'mata',noite:'noite',treinador:'Treinador da aldeia',
@@ -225,12 +190,9 @@ const MAPAS={
   cerrado:{nome:'Cerrado',l:CERRADO,gente:GENTE_CERRADO,zonas:ZONAS_CERRADO,chefe:'barao',sul:'pantanal',norte:'atlantica',dia:'cerrado',noite:'queimada',treinador:'Treinador do Cerrado',
     grama:['#ecd070','#c8a040','#8a6a28'],trilha:['#e8a070','#c87850','#8c4a30'],agua:['#4a98b8','#b8ecf0','#2c6480'],
     chegada:['Cerrado. As árvores são tortas de tanto resistir, e o chão é vermelho feito brasa.','Dona Cora: Você é quem o Minhocão deixou passar? Então chegou na hora. Ouviu esse barulho? É serra.','Dona Cora: O Barão derruba de dia e queima de noite. Diz que tem papel para isso. Descubra quem deu.']},
-  atlantica:{nome:'Mata Atlântica',l:ATLANTICA,gente:GENTE_ATLANTICA,zonas:ZONAS_ATLANTICA,chefe:'cuca',sul:'cerrado',norte:'pampa',dia:'atlantica',noite:'covil',treinador:'Treinador da Mata Atlântica',
+  atlantica:{nome:'Mata Atlântica',l:ATLANTICA,gente:GENTE_ATLANTICA,zonas:ZONAS_ATLANTICA,chefe:'cuca',sul:'cerrado',dia:'atlantica',noite:'covil',treinador:'Treinador da Mata Atlântica',
     grama:['#86d880','#48a464','#1c6248'],trilha:['#dccca4','#b4a47c','#746c4c'],agua:['#3a8ab0','#b0e8f0','#205878'],
-    chegada:['Mata Atlântica. A neblina desce da serra, e o verde tem mais tons do que nomes.','Vó Nair: Fale baixo, Curumim. Metade da vila dorme e não acorda, e não é cansaço.','Vó Nair: Quando o povo dorme, a cerca anda. Alguém canta lá em cima. Vá, mas não preste atenção na letra.']},
-  pampa:{nome:'Pampa',l:PAMPA,gente:GENTE_PAMPA,zonas:ZONAS_PAMPA,chefe:'teiniagua',sul:'atlantica',dia:'pampa',noite:'jarau',treinador:'Treinador do Pampa',pedra:1,
-    grama:['#cfe07a','#9cbc48','#5e8428'],trilha:['#f0dcb0','#d4b47c','#96784c'],agua:['#4a90c8','#c4ecf8','#2c5c8c'],
-    chegada:['Pampa. O campo é tão aberto que dá para ver o vento chegando.','Dona Eulália: Te achega, Curumim! O Quero-quero avisou faz meia hora que tu vinhas.','Dona Eulália: Os bichos daqui guardam pedras preciosas. Com a pedra certa, um monstro na forma final desperta.','Dona Eulália: E repara no cerro do Jarau, lá no norte. A luz vermelha voltou. Quem cercou a coxilha fez trato com ela.']}
+    chegada:['Mata Atlântica. A neblina desce da serra, e o verde tem mais tons do que nomes.','Vó Nair: Fale baixo, Curumim. Metade da vila dorme e não acorda, e não é cansaço.','Vó Nair: Quando o povo dorme, a cerca anda. Alguém canta lá em cima. Vá, mas não preste atenção na letra.']}
 };
 let MP=MAPAS.clareira,GENTE=MP.gente,ZONAS=MP.zonas,LIMA=MP.grama,CLARO=MP.trilha;
 // um mapa abre quando o chefe do anterior cai

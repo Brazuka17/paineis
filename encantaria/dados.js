@@ -38,8 +38,6 @@ const GOLPES={
   motosserra:{n:'Motosserra',t:'fera',d:[2,10],h:0,cr:19},
   queimada:{n:'Queimada',t:'fogo',d:[2,8],h:0,c:'queimando'},
   acalanto:{n:'Acalanto',t:'assombro',d:[2,8],h:1,c:'dormindo'},
-  carbunculo:{n:'Carbúnculo',t:'fogo',d:[3,10],h:0,r:1,c:'queimando'},
-  encanto:{n:'Canto do Jarau',t:'assombro',s:'encantado',txt:'Encanta um rival: metade do dano dele vira cura'},
   feitico:{n:'Troca-Feitiço',t:'assombro',s:'feitico',txt:'Embaralha os golpes do seu time'},
   copia:{n:'Macaquice',t:'mata',d:[2,8],h:1,nota:'Imita o rival'},
   espirro:{n:'Espirro',t:'vento',d:[1,6],h:0},
@@ -72,7 +70,6 @@ const NIVEL_MAX=60;
 // quanto maior, mais rápido o time sobe de nível
 const RITMO_XP=2,XP_RESERVA=.75;
 const COND={
-  encantado:{n:'Encantado',c:'#c23a7a',txt:'metade do dano que causa vira cura para a Teiniaguá'},
   dormindo:{n:'Dormindo',c:'#3f4f9a',txt:'perde a próxima vez'},
   queimando:{n:'Queimando',c:'#e2502c',txt:'perde 1d4 + 1/3 do nível de vida por rodada'},
   enredado:{n:'Enredado',c:'#358f45',txt:'ataca e esquiva com desvantagem'},
@@ -124,11 +121,6 @@ const BICHOS={
   cervopan:{n:'Cervo-do-pantanal (Lendário)',t:'agua',at:[4,4,6,5,5],cd:12,lenda:1,brota:1,g:[[1,'jato'],[1,'remanso'],[1,'galhada'],[1,'pororoca']],x:'Onde ele pisa, a água fica limpa. Cada esquiva dele cura a dupla.'},
   minhocao:{n:'Minhocão',t:'nenhum',at:[7,6,2,8,5],cd:99,chefe:1,mergulha:1,g:[[1,'mordida'],[1,'tremor'],[1,'pedrada'],[1,'soterrar']],x:'Passa por baixo dos rios e derruba os barrancos. Ninguém viu onde ele termina.'},
   fullnayz:{n:'Fullnay (Lendário)',t:'terra',at:[5,5,3,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'tremor'],[1,'soterrar']],x:'Largou o emprego de porteiro da mata. Agora só abre a boca para rir.'},
-  chimarrim:{n:'Chimarrim',t:'mata',at:[3,3,2,4,3],cd:4,g:[[1,'cipoada'],[1,'cipo'],[5,'cantiga'],[8,'seiva']],x:'Está sempre quente e sempre em roda. Não mexa na bomba.'},
-  tuquim:{n:'Tuquim',t:'terra',at:[4,3,3,3,2],cd:4,g:[[1,'pedrada'],[1,'mordida'],[5,'tremor'],[8,'soterrar']],x:'Bate o dente embaixo da terra: tuc, tuc, tuc. É assim que ele dá bom dia.'},
-  crioulim:{n:'Crioulim',t:'vento',at:[4,2,5,3,2],cd:4,g:[[1,'rajada'],[1,'mordida'],[5,'rodopio'],[8,'vendaval']],x:'Nasceu correndo. O vento é que tenta acompanhar.'},
-  queroquero:{n:'Quero-quero (Lendário)',t:'vento',at:[5,5,7,4,5],cd:12,lenda:1,vigia:1,g:[[1,'rajada'],[1,'bote'],[1,'susto'],[1,'vendaval']],x:'A sentinela do Pampa. Nunca dorme, nunca se distrai e já viu você chegando.'},
-  teiniagua:{n:'Teiniaguá',t:'nenhum',at:[8,6,6,8,8],cd:99,chefe:1,encanta:1,desp:'fogo',g:[[1,'mordida'],[1,'carbunculo'],[1,'visagem'],[1,'tremor']],x:'Princesa encantada em salamandra. A pedra na testa dela já cegou muito ganancioso.'},
   oncapintada:{n:'Onça-pintada (Lendário)',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
   boiuna:{n:'Boiúna',t:'nenhum',at:[6,5,3,7,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'remanso'],[1,'abraco'],[1,'pororoca']],x:'A Cobra Grande. De noite, os olhos dela parecem as luzes de um barco.'},
   mapingor:{n:'Fullnay',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
@@ -154,12 +146,6 @@ const COMBOS={
 const comboDe=(a,b)=>COMBOS[[a,b].sort().join('+')]||{af:1,n:'Eco de '+TIPOS[a].n,d:[3,6],txt:'Dois do mesmo elemento em uníssono'};
 // Evoluções: toda linha tem 3 formas. [origem, id, nome, nível, soma nos atributos, descrição]
 const FORMAS=[
-  ['chimarrim','chimarrim2','Chimarraço',8,[1,1,0,1,1],'Já serve a vizinhança inteira. Ai de quem disser obrigado antes da hora.'],
-  ['chimarrim2','chimarrim3','Chimarrei',16,[1,1,1,1,2],'Rei da roda. A água nunca esfria e a erva nunca lava.'],
-  ['tuquim','tuquim2','Tucotaço',8,[1,1,0,1,1],'O túnel dele começa no Pampa. Ninguém achou o outro lado.'],
-  ['tuquim2','tuquim3','Tucotrovão',16,[2,1,1,1,1],'Quando ele bate o dente, os de cima acham que vai chover.'],
-  ['crioulim','crioulim2','Crioulaço',8,[1,1,1,1,1],'Ninguém montou. Quem tentou ainda está procurando o chapéu.'],
-  ['crioulim2','crioulim3','Minuanobre',16,[1,1,1,1,2],'O minuano, o vento gelado do sul, é só a crina dele passando.'],
   ['guaiamim','guaiamim2','Guaiamaço',8,[1,1,0,1,1],'A garra esquerda abre coco. A direita, discussão.'],
   ['guaiamim2','guaiamim3','Guaiamural',16,[1,2,1,1,1],'Carrega um pedaço do mangue nas costas e cobra aluguel.'],
   ['bugim','bugim2','Bugião',8,[1,1,1,1,1],'O ronco dele atravessa três morros.'],
@@ -244,8 +230,7 @@ const LENDARIOS={
   muiraquita:{n:'Muiraquitã',de:'Boiúna',txt:'Cada boa defesa do seu time cura 1d6 + 1/4 do nível de quem se defendeu.'},
   berrante:{n:'Berrante da Boiada',de:'Minhocão',txt:'Seu time age primeiro na rodada e começa toda luta com 2 de Inspiração.'},
   pequi:{n:'Semente de Pequi',de:'Barão da Serra Elétrica',txt:'Uma vez por luta, quem levaria o golpe fatal fica com 1 de vida.'},
-  caldeirao:{n:'Caldeirão da Cuca',de:'Cuca',txt:'As condições que seu time aplica duram uma rodada a mais e são mais difíceis de resistir.'},
-  poncho:{n:'Poncho do Minuano',de:'Teiniaguá',txt:'Quem tem pedra já entra na luta com metade da carga do Despertar. E ninguém do seu time fica exposto.'}
+  caldeirao:{n:'Caldeirão da Cuca',de:'Cuca',txt:'As condições que seu time aplica duram uma rodada a mais e são mais difíceis de resistir.'}
 };
 const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},

@@ -7,7 +7,7 @@ try:
     g.evaluate("S.vel=1;VEL=.01;0")
     for i in range(3):g.evaluate("brilhos.length||povoa();void selvagem(brilhos[0])");f=ate(g)
     ok('lutas selvagens',f);g.evaluate("void menu('guia')");g.wait_for_timeout(150);g.click('[data-v=aula]');ok('repetir o tutorial',ate(g))
-    g.evaluate("for(const k of['aula','historia','ficha','golpes','insp','leve','pix','alvo','combo','defesa'])S.dicas[k]=1;S.time=['boitara3','redemunho3','capibrejo3','jaguareu3'].map(i=>Object.assign(novo(i,55),{pd:2}));S.itens.pix=60;S.x=5;S.y=19;explora()")
+    g.evaluate("for(const k of['aula','historia','ficha','golpes','insp','leve','pix','alvo','combo','defesa'])S.dicas[k]=1;S.time=['boitara3','redemunho3','capibrejo3','jaguareu3'].map(i=>novo(i,55));S.itens.pix=60;S.x=5;S.y=19;explora()")
     # trocar golpes pela ficha e usar um golpe verdadeiro com o Cachimbo equipado
     g.evaluate("()=>{S.len.maraca=1;S.eq='maraca';void menu('time')}");g.wait_for_timeout(200);g.click('[data-v=t0]');g.wait_for_timeout(200);g.click('[data-v=golpes]');g.wait_for_timeout(200)
     for i in range(2):g.evaluate("[...folha.querySelectorAll('.gsel.on')].at(-1).click()")
@@ -21,7 +21,7 @@ try:
         g.evaluate("k=>{S.len[k]=1;S.eq=k}",k);g.wait_for_timeout(150);ok('item no Curumim: '+k,g.evaluate("k=>MU.eu.children[0].material.map.image===texHeroi(k).image&&texHeroi(k).image!==texHeroi('').image&&texHeroi('')===TEXH['']",k))
     g.evaluate("()=>{S.eq=null;window.__cf=new Set();window.__ci=setInterval(()=>__cf.add(ANDA.cafe||0),5);VEL=.3;S.time[0].hp=1;void conversa(GENTE.find(q=>q.cura))}");g.wait_for_timeout(1200);ok('café antes de curar',ate(g) and g.evaluate("clearInterval(__ci),[1,2,3].every(q=>__cf.has(q))&&!ANDA.cafe&&S.time[0].hp===vidaMax(S.time[0])"));g.evaluate("VEL=.01;0")
     for m in ms:
-        ok(f'{m}: chegou',g.evaluate("S.m")==m);m=='pampa' and g.evaluate("S.dif='facil';S.time=S.time.map(c=>Object.assign(c,{lv:60,pd:3}));0");chefe=g.evaluate("GENTE.find(q=>q.bicho)?.id")
+        ok(f'{m}: chegou',g.evaluate("S.m")==m);chefe=g.evaluate("GENTE.find(q=>q.bicho)?.id")
         r=g.evaluate("(()=>{const f=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if('.,=f'.includes(cel(x,y))&&!quem(x,y)&&!caminho(x,y))f.push([x,y,cel(x,y)]);for(const q of GENTE)if(!DIRS.some(([a,b])=>caminho(q.x+a,q.y+b)))f.push(q.id);return f})()")
         ok(f'{m}: tudo alcançável antes do chefe',not [x for x in r if not (isinstance(x,list) and x[1]<=2)],r)
         for q in g.evaluate("GENTE.filter(q=>!q.lenda).sort((a,b)=>!!a.bicho-!!b.bicho).map(q=>[q.id,!!q.time,!!q.loja])"):
@@ -52,10 +52,7 @@ try:
             g.evaluate("void conversa(GENTE.find(q=>q.agiota))");g.wait_for_timeout(200);ok(f'{m}: Agiota não vende o que já é seu','já está com você' in g.evaluate("cx2.innerText"));ate(g);g.evaluate("window.__cap=0;S.time=S.time.slice(0,4);0")
         ok(f'{m}: código de salvamento e recarga',g.evaluate("(()=>{salva();const a=leCodigo(geraCodigo(S)),b=carrega();return a.m===S.m&&b.m===S.m&&a.din===S.din&&Object.keys(a.f).length===Object.keys(S.f).length&&JSON.stringify(a.len)===JSON.stringify(S.len)&&b.time.length===S.time.length})()"))
         if m!=ms[-1]:g.evaluate("S.x=8;S.y=1;ANDA.t=1;void tenta(0,-1)");g.wait_for_timeout(1300);ate(g)
-        if m=='pampa':
-            ok('Pampa: selvagem solta pedra, a primeira é certa',g.evaluate("(()=>{delete S.dicas.pampedra;const a=JSON.stringify(S.pd),k=achaPedra({id:'tuquim'});return/^terra[12]$/.test(k)&&JSON.stringify(S.pd)!==a})()"))
-            ok('Pampa: rivais têm pedra só na forma final',g.evaluate("comPedra(novo('tuquim3',45),MP).pd===1&&!comPedra(novo('tuquim2',12),MP).pd&&!comPedra(novo('tuquim3',45),MAPAS.cerrado).pd"))
     for m in ms[:-1][::-1]:g.evaluate("S.x=8;S.y=20;ANDA.t=1;void tenta(0,1)");g.wait_for_timeout(1300);ate(g);ok(f'volta para {m}',g.evaluate("S.m")==m)
-    g.evaluate("salva()");g.reload();g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};0");g.click('#cont');g.wait_for_timeout(800);ok('o robô usou o Despertar',g.evaluate('window.__dsp||0')>=0);ok('continua depois de fechar',g.evaluate("S.m")==ms[0] and g.evaluate("modo")=='mundo');b.close()
+    g.evaluate("salva()");g.reload();g.wait_for_timeout(500);g.evaluate("GL.render=()=>{};0");g.click('#cont');g.wait_for_timeout(800);ok('continua depois de fechar',g.evaluate("S.m")==ms[0] and g.evaluate("modo")=='mundo');b.close()
 except Exception as e:ok('teste chegou ao fim',False,str(e)[:400])
 fim()
