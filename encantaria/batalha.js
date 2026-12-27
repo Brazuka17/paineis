@@ -32,8 +32,8 @@ const temDesp=c=>(c.pd||0)>0&&(ehFinal(c.id)||!!BICHOS[c.id].desp);
 const DESP_FUSAO=.65; // cada metade da fusão bate com 65%: juntas, 130% de um Despertar comum
 const dadosDesp=l=>[6,8+2*(l.c.da||0)];
 const bAtq=(l,g)=>(l.ia||0)+at(l.c)[0]+prof(l.c.lv)+(g?.h||0);
-const bEsq=l=>(l.ia||0)+at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
-const bBlo=l=>(l.ia||0)+at(l.c)[1]+prof(l.c.lv)+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
+const bEsq=l=>(l.ia||0)+(metalDe(l.c)?.df||0)+at(l.c)[2]+prof(l.c.lv)-2+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
+const bBlo=l=>(l.ia||0)+(metalDe(l.c)?.df||0)+at(l.c)[1]+prof(l.c.lv)+(l.aj||0)+(l.cond.casca?4:0)-(l.cond.dominado?4:0)-(l.cond.furia?2:0);
 // a força cresce mais depressa depois do nível 12, para a luta não ficar arrastada quando a vida aumenta
 const garra=l=>Math.floor(Math.max(0,l.c.lv-12)*.8);
 const danoFixo=l=>at(l.c)[0]+Math.floor(l.c.lv/2)+garra(l);
@@ -59,7 +59,7 @@ const danoMedio=(a,b,g)=>{const[n,f]=dados(a,g);return(n*(f+1)/2+fixoDe(a,g))*(g
 // golpe verdadeiro: só os dados e 1/3 do nível, sem contas de defesa
 const fixoDe=(l,g)=>g.v?Math.floor(l.c.lv/3)+garra(l):danoFixo(l);
 // chefe é duro na queda: segura parte até do dano verdadeiro
-const DURO=.7,duroDe=l=>BICHOS[l.c.id].chefe?DURO:1;
+const DURO=.7,duroDe=l=>(BICHOS[l.c.id].chefe?DURO:1)*(metalDe(l.c)?.vd||1);
 const passa=(a,b,g)=>{if(g.v)return duroDe(b);const e=10.5+sAtq(a,b)*3.3+bAtq(a,g);
   const esq=1-pMin(Math.ceil(e-bEsq(b)-mDef(b)),sEsq(b)),blo=BLO_FALHA-(BLO_FALHA-BLO_OK)*pMin(Math.ceil(e-bBlo(b)-mDef(b)));return Math.min(esq,blo)};
 // Captura com PIX: só com menos de 20% da vida (10% nos lendários); quanto menos vida, menor a dificuldade
@@ -111,7 +111,7 @@ function nomeFusao(a,b){const x=semL(a),y=semL(b),V=/[aeiouáéíóúâêôãõA
 // tudo o que os dois sabem, do mais forte para o mais fraco
 // valor médio de um golpe na mão da fusão: dano de verdade, já contando que o comum às vezes erra
 const forcaGolpe=(k,c)=>{const g=GOLPES[k];if(!g.d)return-1;const l=lutador(c,0),[n,q]=dados(l,g);return(n*(q+1)/2+fixoDe(l,g))*(g.v?1:.75)*(g.suga?1.12:1)+(g.c?4:0)};
-const baseFusao=(a,b)=>({id:criaFusao(a.id,b.id),lv:Math.max(a.lv,b.lv),xp:0,da:Math.max(a.da||0,b.da||0),dd:Math.max(a.dd||0,b.dd||0),vi:0,nt:a.nt,u:0,pd:Math.max(a.pd||0,b.pd||0,2),mx:vidaMax(a)+vidaMax(b),hp:a.hp+b.hp});
+const baseFusao=(a,b)=>({id:criaFusao(a.id,b.id),lv:Math.max(a.lv,b.lv),xp:0,da:Math.max(a.da||0,b.da||0),dd:Math.max(a.dd||0,b.dd||0),vi:0,nt:a.nt,u:0,pd:Math.max(a.pd||0,b.pd||0,2),mt:Math.max(a.mt||0,b.mt||0),mx:vidaMax(a)+vidaMax(b),hp:a.hp+b.hp});
 const golpesFusao=(a,b)=>[...new Set([...sabe(a),...a.g,...sabe(b),...b.g])].filter(k=>Object.hasOwn(GOLPES,k)).map(k=>[k,forcaGolpe(k,baseFusao(a,b))]).sort((x,y)=>y[1]-x[1]).map(q=>q[0]);
 // pelo menos um ataque que não recarrega, para nunca ficar sem o que fazer
 const serveFusao=(g,tds)=>Array.isArray(g)&&g.length>0&&g.length<=4&&new Set(g).size===g.length&&g.every(k=>tds.includes(k))&&g.some(k=>GOLPES[k].d&&!GOLPES[k].r);
@@ -145,12 +145,14 @@ async function batalha(op){
   // encantado: metade do dano volta como cura para quem encantou
   const devolve=async(a,b,n)=>{if(a.cond.encantado&&BICHOS[b.c.id].encanta&&b.c.hp>0){await ui.diz(`${nome(a)} está sob encanto!`,B);await cura(b,Math.ceil(n/2))}};
   const RUINS=['queimando','enredado','exposto','dormindo','apertado','encantado','cambio','inflacao','juros','dominado','enfeiticado'];
-  const poe=async(l,c,n)=>{if(c==='exposto'&&firme(l))return;if(!l.jaq&&RUINS.includes(c)&&temItem(l,'sjaqueta')){l.jaq=1;return ui.diz(`A Smart Jaqueta rebate: ${nome(l)} não ficou ${COND[c].n.toLowerCase()}.`,B)}l.cond[c]=n;await ui.cond(B,l,c)};
+  const poe=async(l,c,n)=>{if(c==='exposto'&&firme(l))return;if(!l.jaq&&RUINS.includes(c)&&temItem(l,'sjaqueta')){l.jaq=1;return ui.diz(`A Smart Jaqueta rebate: ${nome(l)} não ficou ${COND[c].n.toLowerCase()}.`,B)}
+    const mt=RUINS.includes(c)&&metalDe(l.c);if(mt&&Math.random()<mt.fir){await ui.metal?.(B,l);return ui.diz(`${METAIS[tipo(l)]?.n||'O metal'} protege: ${nome(l)} não ficou ${COND[c].n.toLowerCase()}.`,B)}
+    l.cond[c]=n;await ui.cond(B,l,c)};
 
   // item lendário equipado por quem controla a criatura
   // Palácio das Regras: nos dados de 20, quanto menor, melhor. v é o valor que conta, face é o que se vê
   const dado20=q=>{const r=roll20(q);return op.inverte?{...r,a:21-r.a,b:21-r.b,face:21-r.v}:r};
-  const dmDe=l=>(l.lado?(op.forca||1)*dif.rec*(op.coop?1:forcaChefe(l))*(op.cordel?.rec||1):dif.dano*(op.cordel?.dano||1))*(l.cond.cambio?.7:1)*(l.cond.dobrado?1.4:1)*(QUALI[l.c.pd]?.dano||1)*(l.gorj||1)*(l.kd||1)*(l.meia||1);
+  const dmDe=l=>(l.lado?(op.forca||1)*dif.rec*(op.coop?1:forcaChefe(l))*(op.cordel?.rec||1):dif.dano*(op.cordel?.dano||1))*(l.cond.cambio?.7:1)*(l.cond.dobrado?1.4:1)*(l.gorj||1)*(l.kd||1)*(l.meia||1);
   const temItem=(l,k)=>!l.lado&&[].concat((op.coop?op.lends[l.dono]:op.lendario)||[]).includes(k);
   const iniDe=l=>rola(20)+at(l.c)[2]+(temItem(l,'berrante')?30:0);
   async function furia(b){
@@ -171,35 +173,38 @@ async function batalha(op){
     const[n,f]=dados(a,g),ds=rolaL(n,f),fx=fixoDe(a,g),dm=dmDe(a);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*dm*duroDe(b)));
     if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1);
     await ui.verdadeiro?.(B,a,b,g);
-    await ui.rola(B,{papel:'dano',verd:1,l:b,ds,fx,faces:`${n}d${f}`,x:1,passou:1,duro:duroDe(b),leve:leve&&!a.lado,dm,tot:dn});await ui.limpa(B);
+    await ui.rola(B,{papel:'dano',verd:1,l:b,ds,fx,faces:`${n}d${f}`,x:1,passou:1,duro:duroDe(b),leve:leve&&!a.lado,dm,kl:a.kl,tot:dn});await ui.limpa(B);
     await ui.efeito(B,a,b,g,true);await fere(b,dn,{x:1,g,verd:g.v,txt:`${n}d${f}+${fx}`});await devolve(a,b,dn);
     if(g.suga)await cura(a,Math.ceil(dn/2));
     await furia(b);await cachimbo(a,b);await aflige(a,b,g.c)}
   // Despertar: em quem estiver em campo. Sozinho contra um só, dobra. Nunca derruba os seus de uma vez
-  // Fusão: são dois Despertares em seguida, o da cabeça e depois o do corpo, cada um com a cena e o elemento do seu monstro
-  async function desperta(a){a.cg=0;const dupla=a.fus&&!a.mecha?a.fus.map(l=>l.c.id):null;
-    for(const[i,id]of(dupla||[a.c.id]).entries()){if(a.c.hp<=0)return;const todos=B.vivos(1-a.lado),vs=todos.filter(v=>!v.cond.submerso);
-      if(!vs.length){if(i)await ui.diz?.(`${BICHOS[id].n} despertou, mas não sobrou ninguém para ver!`,B);return}
-      await umDespertar(a,id,vs,todos.length===1,dupla?DESP_FUSAO:1,dupla?i+1:0)}}
+  // Fusão: são dois Despertares, o da cabeça e o do corpo. Primeiro as duas cenas inteiras, uma logo depois da outra;
+  // só então os dados de cada um. Assim o segundo sempre aparece, mesmo quando o primeiro já bastaria para derrubar
+  async function desperta(a){a.cg=0;const dupla=a.fus&&!a.mecha?a.fus.map(l=>l.c.id):null,ids=dupla||[a.c.id],
+      mira=()=>{const todos=B.vivos(1-a.lado);return[todos.filter(v=>!v.cond.submerso),todos.length===1]},[vs]=mira();
+    if(!vs.length)return;
+    for(const[i,id]of ids.entries())await ui.despertar?.(B,a,vs,id,dupla?i+1:0);
+    for(const[i,id]of ids.entries()){if(a.c.hp<=0)return;const[al,so]=mira();
+      if(!al.length){if(i)await ui.diz?.(`O Despertar de ${BICHOS[id].n} nem precisou acertar: não sobrou ninguém de pé!`,B);return}
+      await umDespertar(a,id,al,so,dupla?DESP_FUSAO:1,dupla?i+1:0)}}
   async function umDespertar(a,id,vs,so,parte,ord){
     const t=BICHOS[id].desp||BICHOS[id].t,g={n:BICHOS[id].n,t,v:4},q=QUALI[a.c.pd]||QUALI[1],dm=dmDe(a);
-    await ui.despertar?.(B,a,vs,id,ord);
     const[n,f]=dadosDesp(a),ds=rolaL(n,f),fx=danoFixo(a);let tot=0;
     for(const v of vs){const x=Math.max(1,efic(t,tipo(v))),du=duroDe(v);let dn=Math.max(1,Math.floor((somaL(ds)+fx)*x*q.x*(so?2:1)*dm*du*parte));if(a.lado)dn=Math.min(dn,Math.ceil(vidaMax(v.c)*.7));
-      await ui.rola(B,{papel:'dano',desp:1,verd:1,t,l:v,ds,fx,faces:`${n}d${f}`,x,passou:1,duro:du,so,q:q.x,dm,parte,tot:dn});await ui.limpa(B);tot+=Math.min(dn,v.c.hp);
+      await ui.rola(B,{papel:'dano',desp:1,ord,verd:1,t,l:v,ds,fx,faces:`${n}d${f}`,x,passou:1,duro:du,so,q:q.x,dm,parte,tot:dn});await ui.limpa(B);tot+=Math.min(dn,v.c.hp);
       await fere(v,dn,{x,g,verd:4,desp:1,txt:`${n}d${f}+${fx}${so?', em dobro':''}`});await devolve(a,v,dn);await furia(v);await aflige(a,v,EF_DESP[t])}
     if(t==='mata'&&a.c.hp>0)await cura(a,Math.ceil(tot*.25))}
   // Ataque: d20 + ataque. O defensor vê o total e escolhe esquivar (tudo ou nada) ou bloquear (sempre reduz).
   // carta sorteada entre os 5 espaços do monstro. Vale só para este golpe (e_ r_ até o fim da rodada)
-  async function tiraCarta(a,b){const m=a.mecha?null:a.fus?a.fus[rola(2)-1].c.ct:a.c.ct,id=(m||[])[rola(5)-1];if(!id||!CARTAS[id])return null;const q=CARTAS[id];await ui.carta?.(B,a,b,id);
-    if(q.d)a.kd=(a.kd||1)*q.d;if(q.e)a.ia=(a.ia||0)+q.e;if(q.r)b.ia=(b.ia||0)+q.r;if(q.dois)a.kr=1;if(q.escudo)a.escudo=q.escudo;if(q.cura)await cura(a,Math.ceil(vidaMax(a.c)*q.cura));if(q.limpa){const c=RUINS.find(c=>a.cond[c]);if(c){delete a.cond[c];await ui.cond(B,a)}}
+  async function tiraCarta(a,b){const m=a.mecha?null:a.fus?a.fus[rola(2)-1].c.ct:a.c.ct,id=(m||[])[rola(5)-1];if(!id||!CARTAS[id]){if(m?.some(k=>CARTAS[k]))await ui.carta?.(B,a,b,null);return null}const q=CARTAS[id];await ui.carta?.(B,a,b,id);
+    if(q.d){a.kd=(a.kd||1)*q.d;a.kl.push([`carta ${q.n}`,q.d])}if(q.e)a.ia=(a.ia||0)+q.e;if(q.r)b.ia=(b.ia||0)+q.r;if(q.dois)a.kr=1;if(q.escudo)a.escudo=q.escudo;if(q.cura)await cura(a,Math.ceil(vidaMax(a.c)*q.cura));if(q.limpa){const c=RUINS.find(c=>a.cond[c]);if(c){delete a.cond[c];await ui.cond(B,a)}}
     return q}
-  async function usa(a,b,k,o={}){const g=GOLPES[k],at=!a.lado&&b?.lado&&(o.par||g?.d)&&!b.cond.submerso,t=o.par?tipo(a):g?.t;let q=null;a.kd=1;a.kr=0;
+  async function usa(a,b,k,o={}){const g=GOLPES[k],at=!a.lado&&b?.lado&&(o.par||g?.d)&&!b.cond.submerso,t=o.par?tipo(a):g?.t;let q=null;a.kd=1;a.kr=0;a.kl=[];
     if(at){q=await tiraCarta(a,b);
-      if(B.senha&&BICHOS[b.c.id].fila){const s=t===B.senha;a.kd*=s?1.35:.65;await ui.diz(s?`Senha certa! ${TIPOS[t].n} foi chamado, e o golpe entra com tudo.`:`Não é a sua vez: chamaram ${TIPOS[B.senha].n}. O golpe entra fraco.`,B)}
-      if(B.proibido===t&&B.proibT>=B.rodada){a.kd*=.6;const n=Math.min(a.c.hp-1,Math.ceil(vidaMax(a.c)*.1));if(n>0)await fere(a,n,{x:1,msg:`Golpe proibido! Multa de # de vida para @.`})}
+      if(B.senha&&BICHOS[b.c.id].fila){const s=t===B.senha;a.kd*=s?1.35:.65;a.kl.push(s?['senha certa',1.35]:['senha errada',.65]);await ui.diz(s?`Senha certa! ${TIPOS[t].n} foi chamado, e o golpe entra com tudo.`:`Não é a sua vez: chamaram ${TIPOS[B.senha].n}. O golpe entra fraco.`,B)}
+      if(B.proibido===t&&B.proibT>=B.rodada){a.kd*=.6;a.kl.push(['elemento proibido',.6]);const n=Math.min(a.c.hp-1,Math.ceil(vidaMax(a.c)*.1));if(n>0)await fere(a,n,{x:1,msg:`Golpe proibido! Multa de # de vida para @.`})}
       if(B.escuro>=B.rodada&&t==='fogo'){B.escuro=0;for(const l of B.vivos(0))l.ia=(l.ia||0)+3;await ui.truque?.(B,'luz',b);await ui.diz('O fogo acende a arena! Dá para ver tudo de novo.',B)}}
-    await usa0(a,b,k,o);const m=a.kd;a.kd=1;a.kr=0;
+    await usa0(a,b,k,o);const m=a.kd;a.kd=1;a.kr=0;a.kl=[];
     if(q&&b.c.hp>0){if(q.c)for(const v of q.todos?B.vivos(1):[b])await poe(v,q.c,q.c==='exposto'?2:3);
       if(q.dorme&&!b.cond.dormindo&&!(b.acordou>=B.rodada-1)){await poe(b,'dormindo',1);b.plano=null}
       if(q.bis||q.espelho){const z=q.bis?a:b,n=Math.max(1,Math.floor((rolaN(3,8)+danoFixo(z))*(q.bis?q.bis*dmDe(a)*efic(t||'fera',tipo(b)):.6)*duroDe(b)));await ui.diz(q.bis?`Furacão! ${nome(a)} ataca de novo.`:`Pesadelo! ${nome(b)} bate em si mesmo.`,B);await ui.efeito(B,a,b,{t:q.bis?'vento':'assombro'});await fere(b,n,{x:1,g:{t:q.bis?'vento':'assombro'}});await furia(b)}}}
@@ -248,7 +253,7 @@ async function batalha(op){
       let dn=Math.max(1,Math.floor(bruto*x*passou*cp*(dmDe(a))));
       if(leve)dn=Math.min(Math.max(1,Math.floor(dn/2)),b.c.hp-1); // golpe leve nunca derruba
       // terceira rolagem: quanto de vida o golpe tira
-      await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,cp,leve:leve&&!a.lado,dm:dmDe(a),tot:dn});await ui.limpa(B);
+      await ui.rola(B,{papel:'dano',l:b,ds,fx,faces,x,passou,crit,cp,leve:leve&&!a.lado,dm:dmDe(a),kl:a.kl,tot:dn});await ui.limpa(B);
       if(crit)await ui.critico?.(B,a,b,g);
       await ui.efeito(B,a,b,g,crit||!!(cb&&ql),ql?par:null);
       await fere(b,dn,{x,crit,g,txt,bloq:!esq&&ok});await devolve(a,b,dn);
@@ -407,10 +412,10 @@ async function batalha(op){
     for(const l of[...B.vivos(0),...B.vivos(1)]){l.ia=0;if(l.gorjT&&B.rodada>l.gorjT){l.gorj=1;l.gorjT=0}}
     // fotografia da rodada, para a Ampulheta e para o Pó de Quando
     B.hist=B.snap;B.snap=new Map([...B.times[0],...B.times[1]].map(l=>[l,l.c.hp]));
-    for(const l of B.vivos(0)){if(l.lixo)l.ia-=l.lixo;if(B.escuro>=B.rodada)l.ia-=3;if(temItem(l,'sia')&&l.c.pd!==6)l.ia+=1}
+    for(const l of B.vivos(0)){if(l.lixo)l.ia-=l.lixo;if(B.escuro>=B.rodada)l.ia-=3;if(temItem(l,'sia')&&l.c.mt!==6)l.ia+=1}
     if(B.escuro&&B.escuro<B.rodada){B.escuro=0;await ui.truque?.(B,'luz',null)}
     {const f=B.vivos(1).find(l=>BICHOS[l.c.id].fila);B.senha=null;if(f){const ts=[...new Set(B.vivos(0).flatMap(l=>l.c.g.filter(k=>GOLPES[k]?.d).map(k=>GOLPES[k].t)))];if(ts.length){B.senha=ts[Math.random()*ts.length|0];await ui.truque?.(B,'senha',f);await ui.diz(`"Próximo! Senha: ${TIPOS[B.senha].n.toUpperCase()}!" Golpes de ${TIPOS[B.senha].n} batem mais forte nesta rodada. Os outros, bem menos.`,B)}}}
-    for(const s of[0,1])if(B.rodada%2===0||!s&&B.vivos(0).some(l=>temItem(l,'sia')))for(const l of B.vivos(s))if(l.c.pd===6&&METAIS[tipo(l)]){l.ia+=2;for(const v of B.vivos(1-s))v.ia-=2;await ui.ia?.(B,l);await ui.diz(`${METAIS[tipo(l)].ia}: ${METAIS[tipo(l)].diz[Math.random()*2|0]} (+2 nos dados, −2 para o rival)`,B)}
+    for(const s of[0,1])if(B.rodada%2===0||!s&&B.vivos(0).some(l=>temItem(l,'sia')))for(const l of B.vivos(s))if(l.c.mt===6&&METAIS[tipo(l)]){l.ia+=2;for(const v of B.vivos(1-s))v.ia-=2;await ui.ia?.(B,l);await ui.diz(`${METAIS[tipo(l)].ia}: ${METAIS[tipo(l)].diz[Math.random()*2|0]} (+2 nos dados, −2 para o rival)`,B)}
     ordena();planeja();if(B.rodada===1&&B.vivos(0).length>1)junta(...B.vivos(0),1);
     for(const l of B.ordem){
       if(l.agiu||l.c.hp<=0||l.pego||!B.campo[l.lado].includes(l))continue;

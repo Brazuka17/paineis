@@ -325,6 +325,25 @@ for(const[de,id,n,nv,so,x]of[
   ['tanuki','tanuki2','Tanukaraokê',8,[1,1,0,1,1],'Canta mal de propósito. É a técnica dele.'],['tanuki2','tanuki3','Tanukaiju',16,[1,1,1,2,1],'Cresceu quando ninguém estava olhando. A cidade notou.'],
   ['furinho','furinho2','Furadeiro',8,[1,1,1,1,1],'Entrou na parede para pendurar um quadro e saiu no vizinho.'],['furinho2','furinho3','Fura-Fundo',16,[2,1,1,1,1],'Cava em espiral porque em linha reta dá sono.']
 ]){const b=BICHOS[de];b.ev=[id,nv];BICHOS[id]={...b,n,x,ev:undefined,at:b.at.map((v,i)=>v+so[i]),cd:b.cd+3}}
+// segunda família de cada país (v38). Sempre no fim: a ordem das criaturas faz parte do código de salvar
+Object.assign(BICHOS,{
+  pipoca:{n:'Pipoquito',m2:'eua',t:'vento',at:[4,2,5,3,4],cd:5,g:[[1,'rajada'],[1,'ginga'],[5,'rodopio'],[8,'vendaval']],x:'Ri tanto no cinema que estoura. Literalmente.'},
+  calham:{n:'Calhambico',m2:'cuba',t:'fogo',at:[4,5,2,4,2],cd:5,g:[[1,'fagulha'],[1,'casca'],[5,'labareda'],[8,'coivara']],x:'Só pega no tranco. Depois que pega, não para nem para abastecer.'},
+  queijo:{n:'Queijinfame',m2:'franca',t:'assombro',at:[4,3,3,4,4],cd:5,g:[[1,'susto'],[1,'cantiga'],[5,'visagem'],[8,'pesadelo']],x:'Fantasma de geladeira. Você sente antes de ver.'},
+  matrio:{n:'Matriosquinha',m2:'russia',t:'mata',at:[3,4,3,5,3],cd:5,g:[[1,'cipoada'],[1,'cantiga'],[5,'cipo'],[8,'seiva']],x:'Tem outra dentro. E outra. A menor de todas é quem manda.'},
+  persa:{n:'Persinha',m2:'ira',t:'terra',at:[4,4,3,3,4],cd:5,g:[[1,'pedrada'],[1,'ginga'],[5,'tremor'],[8,'soterrar']],x:'O deserto é a caixa de areia dela. Ninguém teve coragem de discordar.'},
+  guioza:{n:'Guiozinho',m2:'china',t:'agua',at:[3,4,3,5,3],cd:5,g:[[1,'jato'],[1,'cantiga'],[5,'remanso'],[8,'pororoca']],x:'Macio por fora, fervendo por dentro. Igual a muita gente.'},
+  onigiri:{n:'Onigirito',m2:'japao',t:'terra',at:[5,4,3,3,3],cd:5,g:[[1,'pedrada'],[1,'casca'],[5,'tremor'],[8,'soterrar']],x:'Um triângulo de arroz com código de honra. Só briga depois do almoço.'}
+});
+for(const[de,id,n,nv,so,x]of[
+  ['pipoca','pipoca2','Pipocudo',8,[1,0,1,1,1],'Balde família. A família é ele.'],['pipoca2','pipoca3','Pipocalipse',16,[2,1,1,1,1],'O fim do mundo, com manteiga extra.'],
+  ['calham','calham2','Calhambeque',8,[1,1,1,1,0],'Leva seis pessoas, um sofá e a mudança da vizinha.'],['calham2','calham3','Calhambrasa',16,[2,1,1,1,1],'O motor já pegou fogo tantas vezes que virou aquecedor.'],
+  ['queijo','queijo2','Camembu',8,[1,1,0,1,1],'Usa boina para ficar invisível. Não funciona, por causa do cheiro.'],['queijo2','queijo3','Roquefantasma',16,[1,1,1,1,2],'Assombra três andares ao mesmo tempo. O quarto pediu mudança.'],
+  ['matrio','matrio2','Matrioscona',8,[1,1,0,1,1],'Trouxe as filhas. As filhas trouxeram as filhas.'],['matrio2','matrio3','Matriarca',16,[1,1,1,2,1],'Sete gerações numa só. Todas acham que você está magrinho.'],
+  ['persa','persa2','Persona',8,[1,1,1,0,1],'Escova o pelo cem vezes por dia. Alguém escova, no caso.'],['persa2','persa3','Persépoles',16,[2,1,1,1,1],'Mandou construir colunas para ter onde afiar a unha.'],
+  ['guioza','guioza2','Guiozão',8,[1,1,0,1,1],'Mora na panela de bambu. O aluguel é pago em molho.'],['guioza2','guioza3','Vaporei',16,[1,1,1,2,1],'O vapor dele já ganhou forma, nome e opinião.'],
+  ['onigiri','onigiri2','Onigironin',8,[1,1,1,1,0],'Andarilho sem mestre. Tem palito de dente no lugar da espada.'],['onigiri2','onigiri3','Onigishogun',16,[2,1,1,1,1],'Comanda um exército de marmitas.']
+]){const b=BICHOS[de];b.ev=[id,nv];BICHOS[id]={...b,n,x,ev:undefined,at:b.at.map((v,i)=>v+so[i]),cd:b.cd+3}}
 // posição na linha (1, 2 ou 3) e a linha completa de cada espécie
 for(const k in BICHOS)if(!Object.values(BICHOS).some(b=>b.ev?.[0]===k)){const l=[k];while(BICHOS[l.at(-1)].ev)l.push(BICHOS[l.at(-1)].ev[0]);l.forEach((i,n)=>Object.assign(BICHOS[i],{fase:n+1,linha:l,g:[...BICHOS[i].g]}))}
 const BASES=Object.keys(BICHOS).filter(k=>!BICHOS[k].m2&&BICHOS[k].fase===1&&!BICHOS[k].chefe&&!BICHOS[k].lenda);
@@ -420,8 +439,11 @@ const sabe=c=>[...new Set([...(BICHOS[c.id].linha||[c.id]).slice(0,BICHOS[c.id].
 // uma pedra por elemento, em 3 qualidades. 3 iguais viram uma melhor. Só forma final (ou lendário) usa, e só a do próprio elemento
 const PEDRAS={fogo:{n:'Rubi',m:1},agua:{n:'Safira'},mata:{n:'Esmeralda'},terra:{n:'Topázio',m:1},vento:{n:'Turmalina'},assombro:{n:'Ametista'}};
 const QUALI=[null,{n:'Bruta',m:'Bruto',x:1},{n:'Polida',m:'Polido',x:1.2},{n:'Lapidada',m:'Lapidado',x:1.4},
-  // do 4 em diante são os metais do Curumim x o Mundo: bruto, lapidado e, no fim, uma IA com mania própria
-  {n:'bruto',x:1.5},{n:'lapidado',x:1.6,dano:1.1},{n:'IA',x:1.7,dano:1.1}];
+  // do 4 em diante são os metais do Curumim x o Mundo: bruto, lapidado e, no fim, uma IA com mania própria.
+  // Pedra e metal vão juntos no mesmo monstro (c.pd e c.mt): a pedra ataca, o metal defende
+  // df: bônus nos dados de defesa. vd: quanto passa do dano verdadeiro e do Despertar. fir: chance de barrar um efeito ruim
+  {n:'bruto',df:1,vd:.85,fir:.25},{n:'lapidado',df:2,vd:.75,fir:.5},{n:'IA',df:3,vd:.65,fir:.75}];
+const metalDe=c=>c.mt>3&&QUALI[c.mt]||null,porc=v=>Math.round(v*100)+'%',txtMetal=q=>`+${QUALI[q].df} na defesa, −${porc(1-QUALI[q].vd)} de dano verdadeiro e de Despertar, ${porc(QUALI[q].fir)} de chance de barrar efeito ruim`;
 const METAIS={fogo:{n:'Cobre',ia:'FAÍSCA',cor:['#e8864a','#ffd0a0','#8a3c1c'],diz:['É URGENTE! Tudo é urgente!','Já fiz! Já mandei! Já me arrependi!']},agua:{n:'Prata',ia:'GOTA',cor:['#cfd8e8','#ffffff','#7a88a4'],diz:['Desculpa. Vou atacar agora. Desculpa.','Com licença, isto vai doer. Perdão.']},mata:{n:'Zinco',ia:'BROTO',cor:['#8fb8a0','#dff4e4','#4a705c'],diz:['Você já bebeu água hoje?','Coluna reta, por favor. Agora pode bater.']},terra:{n:'Ferro',ia:'TIJOLO',cor:['#8a8490','#cfcad4','#48424e'],diz:['Não.','Não. ...Tá.']},vento:{n:'Titânio',ia:'BRISA',cor:['#a8c4d8','#eefaff','#5a7a94'],diz:['Ataca pela esquerda, e por falar em esquerda, viu a novela?','Eu ia dizer uma coisa muito impor... olha, um passarinho!']},assombro:{n:'Mercúrio',ia:'BUUU',cor:['#b8a4d8','#f4ecff','#6a549a'],diz:['Buuu. Assustou? E agora?','BUUU! ...Eu avisei antes, né? Estraguei.']}};
 const nomePedra=(t,q)=>q>5?`IA ${METAIS[t].ia}`:q>3?`${METAIS[t].n} ${/a$/.test(METAIS[t].n)?QUALI[q].n.replace(/o$/,'a'):QUALI[q].n}`:`${PEDRAS[t].n} ${PEDRAS[t].m?QUALI[q].m:QUALI[q].n}`;
 const ehFinal=id=>!BICHOS[id].ev&&!BICHOS[id].chefe;

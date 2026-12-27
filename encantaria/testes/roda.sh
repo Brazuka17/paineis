@@ -7,6 +7,7 @@ t(){ g=$1; shift; [ $G = 0 ] || [ $G = $g ] || return 0; L=/tmp/teste-$G.log; ec
 t 1 python3 arquivos.py
 t 1 node regras.js
 t 1 python3 despertar.py
+t 1 python3 atualiza.py
 t 1 python3 organiza.py
 t 1 python3 caneta.py
 t 1 python3 som.py

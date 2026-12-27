@@ -188,6 +188,7 @@ const TEXH={};
 const CAMADA=['sjaqueta','smecha','sphone','swatch','sglasses','sdrone','sia','ampulheta','semente','caneta','chapeu','poncho','muiraquita','berrante','pequi','caldeirao','maraca'];
 function texHeroi(k){const c=/^cafe[123]$/.test(k)?k:chaveItens(listaItens(String(chaveItens(k)).split('+'))),ks=/^cafe/.test(c)?[c]:c?CAMADA.filter(q=>c.split('+').includes(q)):[];if(TEXH[c])return TEXH[c];const t=texDe(tela(80,96,g=>{for(let d=0;d<4;d++)for(let f=0;f<4;f++){g.save();g.beginPath();g.rect(f*20,d*24,20,24);g.clip();const X=f*20+2,Y=d*24+3;heroi(g,X,Y,d,f);for(const q of ks){g.save();if(q==='berrante'&&ks.length>1&&d<2){g.translate(X*2+16,0);g.scale(-1,1)}itemNoHeroi(g,X,Y,d,f,q);g.restore()}g.restore()}}));t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return TEXH[c]=t}
 const RETR={};
+const retratoBom=async k=>{await window.prontoItens?.(k);return retrato(k)};
 // Curumim de frente, para o menu
 function retrato(k){k=chaveItens(k);return RETR[k||'']||(RETR[k||'']=tela(20,24,g=>g.drawImage(texHeroi(k).image,0,0,20,24,0,0,20,24)).toDataURL())}
 // o que cada item solta no ar: fumaça, brilho verde, poeira de boiada, luz do pequi, bolhas do caldeirão

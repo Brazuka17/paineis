@@ -17,11 +17,15 @@ const blocoCartas=()=>S.ir?`<h3>Cartas</h3>${CTS.some(k=>S.ct[k])?`<div class="e
 
 // ---------- na luta ----------
 Object.assign(TELA,{
-  // cinco versos embaralham, um vira: verde ajuda você, vermelho atrapalha o rival
-  async carta(B,a,b,id){const q=CARTAS[id],[t,r]=partesC(id),bom=!!(q.d||q.e||q.cura||q.dois||q.bis||q.escudo),d=document.createElement('div');d.className='sorteio';d.innerHTML=[0,1,2,3,4].map(i=>`<i style="--i:${i}"><img src="${VERSO}" alt=""></i>`).join('');palco.append(d);const l=[...d.children],e=Math.random()*5|0;
+  // cinco versos embaralham e um vira: verde ajuda você, vermelho atrapalha o rival. Depois a carta pousa ao lado dos dados
+  // e fica ali até o golpe acabar, com o efeito escrito. Espaço vazio também aparece, para você saber que foi sorteado
+  async carta(B,a,b,id){$('#docada')?.remove();const q=CARTAS[id],[t,r]=q?partesC(id):['nenhum',1],bom=!!(q&&(q.d||q.e||q.cura||q.dois||q.bis||q.escudo)),cl=q?bom?'bom':'mau':'nada',d=document.createElement('div');d.className='sorteio';d.innerHTML=[0,1,2,3,4].map(i=>`<i style="--i:${i}"><img src="${VERSO}" alt=""></i>`).join('');palco.append(d);const l=[...d.children],e=Math.random()*5|0;
     if(!calmo&&VEL>.1)for(let k=0;k<3;k++){l.forEach((c,i)=>c.style.setProperty('--i',(i+k*2+1)%5));som('dado');await espera(120)}
-    l.forEach((c,i)=>i===e?c.classList.add('vira'):c.classList.add('foi'));som('cai');await espera(150);l[e].querySelector('img').src=svgCarta(id);l[e].classList.add(bom?'bom':'mau');som(r===3?'sorte20':bom?'melhora':'piora');
-    const x=document.createElement('b');x.innerHTML=`${q.n}<small>${q.txt}</small>`;x.className=bom?'bom':'mau';d.append(x);const al=bom?a:b;explode(chv(al),t,r===3?60:26,r===3?1.7:.9);ondaDe(chv(al),bom?'#7af0a0':'#ff6a5a');await pausa(r===3?1000:720);d.remove()},
+    l.forEach((c,i)=>i===e?c.classList.add('vira'):c.classList.add('foi'));som('cai');await espera(150);if(q)l[e].querySelector('img').src=svgCarta(id);else l[e].innerHTML='<span>vazio</span>';l[e].classList.add(cl);if(q)som(r===3?'sorte20':bom?'melhora':'piora');
+    const x=document.createElement('b');x.innerHTML=q?`${q.n}<small>${q.txt}</small>`:'Sem carta<small>caiu um espaço vazio do baralho</small>';x.className=cl;d.append(x);if(q){const al=bom?a:b;explode(chv(al),t,r===3?60:26,r===3?1.7:.9);ondaDe(chv(al),bom?'#7af0a0':'#ff6a5a')}await pausa((!q?480:r===3?1000:720)*leitura());
+    const w=document.createElement('div');w.id='docada';w.className=cl;w.setAttribute('aria-label',q?`Carta: ${q.n}. ${q.txt}`:'Sem carta neste golpe');w.innerHTML=(q?`<img src="${svgCarta(id)}" alt="">`:'<span>vazio</span>')+`<b>${q?q.n:'Sem carta'}</b>${q?`<small>${q.txt}</small>`:''}`;palco.append(w);d.remove();
+    // sai do meio da tela e pousa no lugar
+    if(!calmo&&VEL>.1){const de=palco.getBoundingClientRect(),p=w.getBoundingClientRect();w.animate([{transform:`translate(${de.width/2-p.left+de.left-p.width/2}px,${de.height*.34-p.top+de.top}px) scale(1.45)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,.9,.4,1)'});await espera(200)}},
   async truque(B,q,f){const p=$('#noitinha')||(()=>{const d=document.createElement('div');d.id='noitinha';palco.append(d);return d})();
     if(q==='apaga'){som('sono');p.className='on';LU.treme=3;await pausa(700);LU.treme=0}
     else if(q==='luz'){p.className='';som('bom');$('#clarao').animate([{opacity:.7},{opacity:0}],{duration:400})}
@@ -36,7 +40,7 @@ Object.assign(TELA,{
 });
 
 // ---------- o final do segundo jogo ----------
-async function finalMundo(rever=false){ocupado=true;await musica('titulo');const cu=await imagem(retrato(visual())),ra=await retratoDe('furamundos'),me=await retratoDe('mecha'),bs=await Promise.all(S.time.map(c=>retratoDe(c.id))),mu=window.ALIADO_?await imagem(await ALIADO_('musculo')):null,ch=await Promise.all(['donao','caimao','grevasca','treisvias','proibidao','copiao','kame'].map(retratoDe));
+async function finalMundo(rever=false){ocupado=true;await musica('titulo');const cu=await imagem(await retratoBom(visual())),ra=await retratoDe('furamundos'),me=await retratoDe('mecha'),bs=await Promise.all(S.time.map(c=>retratoDe(c.id))),mu=window.ALIADO_?await imagem(await ALIADO_('musculo')):null,ch=await Promise.all(['donao','caimao','grevasca','treisvias','proibidao','copiao','kame'].map(retratoDe));
   const pessoa=(D,m,x,y,h,o={})=>m&&figura(D,m,x,y,h,o),poeira=(D,k,n=40,c='#e8c8ff')=>{for(let i=0;i<n;i++){const z=((i*37%100)/100+k*(.6+i%3*.2))%1;D.bola(Math.sin(i*9.7+k*3)*D.hw,470-z*470,2+i%4,i%3?c:'#ffe27a')}},estrelas=D=>{for(let i=0;i<46;i++)D.estrela(Math.sin(i*9.7)*D.hw,(i*47)%430,2+i%4,'#ffffffc0')};
   const quintal=D=>{ceuD(D,'#ff9a6a','#ffd08a','#fff0c8');D.g.fillStyle='#6cb458';D.g.fillRect(-D.hw,410,D.hw*2,120)},
     nave=(D,x,y,e)=>{D.bola(x,y-9*e,17*e,'#8af4c8',4);D.bola(x-5*e,y-11*e,3*e,'#1b1026');D.bola(x+5*e,y-11*e,3*e,'#1b1026');D.bola(x,y,38*e,'#8a94b8',5,13*e);for(const q of[-1,0,1])D.bola(x+q*20*e,y+3*e,3.5*e,'#ffd23a',2)},
