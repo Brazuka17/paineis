@@ -42,11 +42,15 @@ async function ferreiro(){if(!S.dicas.ferreiro){S.dicas.ferreiro=1;await fala('J
 const DADOS3=br=>[['Rendimentos',10,1,'#0f8f7c',br?5:10],['Impostos',10,-1,'#c8321f',br?5:1],['Inflação',5,-1,'#b0480a',br?5:1]];
 const contaDado=(n,sinal,v,p)=>Math.max(0,Math.min(99999,Math.floor(n*(100+sinal*v*p)/100)));
 const chances3=br=>{const[A,B,C]=DADOS3(br);let t=0,g=0,m=0;for(let x=1;x<=A[1];x++)for(let y=1;y<=B[1];y++)for(let z=1;z<=C[1];z++){const r=(100+x*A[4])*(100-y*B[4])*(100-z*C[4])/1e6;t++;m+=r;if(r>1)g++}return[Math.round(g/t*100),Math.round((m/t-1)*100)]};
-async function tresDados(br=!MP.fora){if(S.din<1)return;const D=DADOS3(br),[ch,med]=chances3(br);
+// fora do Brasil quase sempre dá lucro: só investe de novo quem venceu uma luta desde a última vez (S.inv = vitórias naquela hora + 1)
+const podeInvestir=br=>S.din>0&&(br||S.inv!==S.vit+1);
+async function tresDados(br=!MP.fora){if(S.din<1)return;
+  if(!podeInvestir(br)){if(!S.dicas.trava){S.dicas.trava=1;salva();await fala('O caixa do câmbio abaixa a placa: "Volte depois de vencer uma luta."','Fora do Brasil, os três dados só voltam depois de pelo menos uma vitória.')}return}
+  const D=DADOS3(br),[ch,med]=chances3(br);
   const v=await pergunta(cabec('Os três dados')+`<div class="corpo"><p>${br?`Você chegou! Destino: <b>${MP.nome}</b>. No Brasil o imposto e a inflação mordem mais.`:`Você chegou! Destino: <b>${MP.nome}</b>. Lá fora o dinheiro rende mais e o imposto é leve.`} Quer investir?</p><div class="tres">${D.map(([n,f,s,c,p])=>`<div style="--c:${c}"><b>${n}</b><u>d${f}</u><i>${s>0?'+':'−'}${p}% por ponto<br>até ${s>0?'+':'−'}${f*p}%</i></div>`).join('')}</div><div class="bx"><div>Seu saldo<br><b style="font-size:26px">${brl(S.din)}</b></div></div><p>Chance de sair ganhando: <b>${ch}%</b>. Na média, o resultado é <b>${med>0?'+':'−'}${Math.abs(med)}%</b>. Rolar é opcional.</p><div class="esc"><button class="bt" data-v="1">Rolar com tudo</button><button class="bt s" data-v="2">Rolar com metade<small>A outra metade fica guardada</small></button><button class="bt s" data-v="0">Não rolar</button></div></div>`);
   if(v==='0')return;const antes=S.din,fora=v==='2'?Math.floor(S.din/2):0,passos=[];let n=S.din-fora;
   // o resultado é decidido e salvo antes da animação: fechar o jogo no meio não desfaz
-  for(const[nome,f,s,c,p]of D){const r=rola(f),d=contaDado(n,s,r,p);passos.push({nome,f,s,c,r,p,de:n+fora,para:d+fora});n=d}S.din=Math.min(99999,n+fora);salva();
+  for(const[nome,f,s,c,p]of D){const r=rola(f),d=contaDado(n,s,r,p);passos.push({nome,f,s,c,r,p,de:n+fora,para:d+fora});n=d}S.din=Math.min(99999,n+fora);if(!br)S.inv=S.vit+1;salva();
   const dif=(a,b)=>`<em class="${b>=a?'sobe':'desce'}">${b>=a?'+':'−'} ${brl(Math.abs(b-a))}</em>`,rapido=VEL<.1||calmo;
   folha.innerHTML=cabec('Os três dados')+'<div class="corpo cassino"><div class="pl"></div><div class="dd3"></div><div class="sal"></div><div class="dl"></div></div>';folha.hidden=false;const el=q=>folha.querySelector(q);el('.sal').textContent=brl(antes);
   for(const p of passos){el('.pl').innerHTML=`<b style="color:${p.c}">${p.nome}</b> d${p.f}`;el('.dl').innerHTML='&nbsp;';const dd=el('.dd3');dd.className='dd3 gira';dd.style.setProperty('--c',p.c);
