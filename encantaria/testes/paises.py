@@ -30,7 +30,7 @@ try:
                 if x=='Quem leu,':vis.add('quiz')
                 g.wait_for_timeout(12)
             it={'cuba':'swatch','franca':'sglasses','russia':'sjaqueta','ira':'sdrone','china':'sia','japao':'smecha','centro':'ampulheta'}[k];tq={'cuba':'racao','franca':'greve','russia':'tresvias','ira':'proibe','china':'eleicao','japao':'juro','centro':'poquando'}[k]
-            ok(f'{n}: {k}: chefe vencido, item, pergunta e dados',g.evaluate("i=>window.__fim===1&&!!S.f[MP.chefe]&&S.len[i]===1&&S.eq.includes(i)",it) and 'quiz' in vis and 'dados' in vis,[vis,g.evaluate("[BAT?.rodada,cmd.innerText.slice(-80),folha.innerText.slice(0,80)]")]);ok(f'{n}: {k}: truque {tq} apareceu',tq in g.evaluate("__tq"),g.evaluate("[...new Set(__tq)]"))
+            ok(f'{n}: {k}: chefe vencido, item e pergunta',g.evaluate("i=>window.__fim===1&&!!S.f[MP.chefe]&&S.len[i]===1&&S.eq.includes(i)",it) and 'quiz' in vis and 'dados' not in vis,[vis,g.evaluate("[BAT?.rodada,cmd.innerText.slice(-80),folha.innerText.slice(0,80)]")]);ok(f'{n}: {k}: truque {tq} apareceu',tq in g.evaluate("__tq"),g.evaluate("[...new Set(__tq)]"))
             if k=='china':ok(f'{n}: cédula da eleição apareceu','urna' in vis,vis)
             if k=='centro':ok(f'{n}: Mecha entrou na luta final',g.evaluate("window.__mec===1"));ok(f'{n}: final com escolha',{'final','escolha'}<=vis,vis)
             else:g.evaluate("S.x=8;S.y=1;explora()")

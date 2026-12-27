@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=38,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=39,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -159,7 +159,7 @@ function sala({host,cod:codigo,nome}){return new Promise(sair=>{
     if(venci){S.f[g.id]=1;delete S.bv[g.id]}if(cena&&fim==='perdeu'){S.x=5;S.y=19;ANDA.t=1;ANDA.dir=0}
     // ninguém anda nem conversa enquanto a vitória é contada: outra fala por cima travaria a dupla
     if(cena)ocupado=X.cenas=true;X.luta=false;salva();temaLugar();mandaEu();if(!cena)return desenha();
-    try{explora();etiqueta();if(volta)await voltouPerdeu(g);else if(venci){await fala(...(g.vitoria||[`${g.n}: ${g.fim}`]));if(MP.fora&&g.id===MP.chefe){await achaNota(S.m);if(nova){await tresDados();fecha()}if(MP.final&&(nova||!S.dicas.fim2))await finalMundo()}}}
+    try{explora();etiqueta();if(volta)await voltouPerdeu(g);else if(venci){await fala(...(g.vitoria||[`${g.n}: ${g.fim}`]));if(MP.fora&&g.id===MP.chefe){await achaNota(S.m);if(MP.final&&(nova||!S.dicas.fim2))await finalMundo()}}}
     finally{ocupado=X.cenas=false}}
   const meuMonstro=()=>new Promise(ok=>{const todos=[...S.time,...S.ref];folha.innerHTML=cabec('Seu monstro','<button data-i="x">Voltar</button>')+`<div class="corpo"><div class="grade">${todos.map((c,i)=>`<button data-i="${i}" class="${c===X.eu.c?'on':''}">${img(c.id)}${BICHOS[c.id].n}<br>nv ${c.lv} ${tag(BICHOS[c.id].t)}</button>`).join('')}</div></div>`;folha.hidden=false;folha.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{som('toque');if(b.dataset.i!=='x'){X.eu.c=todos[+b.dataset.i];mandaEu()}ok()})});
   const parDaLuta=()=>`<div class="dupla">${cartao(X.eu.nome+' (você)',X.eu)}<div class="af">+</div>${cartao(X.par.nome,X.par)}</div>`;

@@ -11,6 +11,7 @@ try:
         def entrega(foto=None):
             ult='';ls=[]
             for i in range(400):
+                g.evaluate("!folha.hidden&&folha.querySelector('.tres')?folha.querySelector('[data-v=\"0\"]').click():0")
                 g.wait_for_timeout(60);t=g.evaluate("!cx2.hidden?cx2.innerText:''")
                 if t and t!=ult:
                     ult=t;ls.append(t)
@@ -31,7 +32,8 @@ try:
         g.evaluate("S.eq.includes('caneta')&&0");g.wait_for_timeout(600)
         # só uma vez
         g.evaluate("S.x=S.x;chegou()");g.wait_for_timeout(300);ok(f'{n}: só entrega uma vez',g.evaluate("cx2.hidden||!cx2.innerText.includes('correndo')"))
-        while g.evaluate("!cx2.hidden"):g.evaluate('cx2.click()');g.wait_for_timeout(80)
+        t=time.time()
+        while time.time()-t<20 and g.evaluate("!cx2.hidden||ocupado"):g.evaluate("cx2.hidden||cx2.click();!folha.hidden&&folha.querySelector('.tres')&&folha.querySelector('[data-v=\"0\"]').click()");g.wait_for_timeout(80)
         # monta time de 6
         g.evaluate("brilhos=[];void menu('time')");g.wait_for_timeout(200);g.click('[data-v=dupla]');g.wait_for_timeout(250);ok(f'{n}: seis lugares',g.evaluate("folha.querySelectorAll('.vagas>div').length===6&&folha.innerText.toLowerCase().includes('4 de 6')"));foto1(f'/tmp/can-{w}-3.png')
         for q in('Guarassol','Ipezim'):

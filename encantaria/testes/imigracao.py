@@ -3,6 +3,7 @@ from base import *
 def anda(g,cond,joga=None,lim=25,para=None):
     t=time.time();vis=[]
     while time.time()-t<lim and not g.evaluate(cond):
+        g.evaluate("!folha.hidden&&folha.querySelector('.tres')?folha.querySelector('[data-v=\"0\"]').click():0")
         x=g.evaluate("cx2.hidden?'':cx2.innerText")
         if x and (not vis or vis[-1]!=x):vis.append(x)
         g.evaluate("!cx2.hidden&&cx2.click()")

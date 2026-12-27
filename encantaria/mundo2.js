@@ -25,7 +25,6 @@ async function aeroporto(){ocupado=true;rota=[];seg=null;let foi='';const aqui=n
     for(const q of PAISES)if(S.f[MAPAS[q].chefe])await achaNota(q);if(S.f.chefe_centro&&!S.dicas.fim2)return void await finalMundo();
     const k=await painelVoo();if(!k)return;
     if((aqui==='brasil'||k==='brasil')&&!await propinas(k==='brasil'?'volta':'ida'))return;
-    if(k==='brasil'){await tresDados(true);fecha()}
     foi=k}
   finally{if(!foi){if(!S.y||S.y===MH-1){ANDA.dir=S.y?1:0;S.y=S.y?MH-2:1;ANDA.t=1}ocupado=false;salva();explora()}}
   await voo(aqui,foi);S.x=8;S.y=foi==='brasil'?MH-1:0;ANDA.dir=foi==='brasil'?0:1;await viaja(foi==='brasil'?'brasilia':foi)}
@@ -38,19 +37,20 @@ async function ferreiro(){if(!S.dicas.ferreiro){S.dicas.ferreiro=1;await fala('J
     if(v==='x')return fecha();if(v.startsWith('cm:')){const t=v.slice(3);if(METAIS[t]&&S.din>=PRECO_METAL){S.din-=PRECO_METAL;S.pd[t+4]=Math.min(99,(S.pd[t+4]||0)+1);som('moeda');salva();mostraBrl()}continue}if(v.startsWith('pdr:')){juntaPedra(v.slice(4));som('bloqueio');salva();continue}const[t,a]=v.split(':'),q=TROCAS.find(z=>z[0]===+a);if(!q||(S.pd[t+a]||0)<q[2])continue;S.pd[t+a]-=q[2];S.pd[t+q[1]]=Math.min(99,(S.pd[t+q[1]]||0)+q[3]);som('bloqueio');som('nivel');salva()}}
 
 // ---------- os três dados ----------
-// rendimento d10 (+10% por ponto), impostos d5 e inflação d5 (−10% por ponto). Na volta ao Brasil, os três são d10
-const DADOS3=volta=>[['Rendimentos',10,1,'#0f8f7c'],['Impostos',volta?10:5,-1,'#c8321f'],['Inflação',volta?10:5,-1,'#b0480a']];
-const contaDado=(n,sinal,v)=>Math.max(0,Math.min(99999,Math.floor(n*(1+sinal*v/10)+1e-9)));
-const chances3=volta=>{const[,b,c]=DADOS3(volta).map(d=>d[1]);let t=0,g=0,m=0;for(let x=1;x<=10;x++)for(let y=1;y<=b;y++)for(let z=1;z<=c;z++){const r=(1+x/10)*(1-y/10)*(1-z/10);t++;m+=r;if(r>1.0001)g++}return[Math.round(g/t*100),Math.round((m/t-1)*100)]};
-async function tresDados(volta=false){if(S.din<1)return;const D=DADOS3(volta),[ch,med]=chances3(volta);
-  const v=await pergunta(cabec(volta?'Os três dados da volta':'Os três dados')+`<div class="corpo"><p>${volta?'Na volta, os três são <b>d10</b>. Um 10 em impostos ou em inflação leva tudo.':'Chefe vencido, mercado aberto! Três dados mexem no seu dinheiro.'}</p><div class="tres">${D.map(([n,f,s,c])=>`<div style="--c:${c}"><b>${n}</b><u>d${f}</u><i>${s>0?'+':'−'}10% por ponto</i></div>`).join('')}</div><div class="bx"><div>Seu saldo<br><b style="font-size:26px">${brl(S.din)}</b></div></div><p>Chance de sair ganhando: <b>${ch}%</b>. Na média, o resultado é <b>${med>0?'+':'−'}${Math.abs(med)}%</b>. Rolar é opcional.</p><div class="esc"><button class="bt" data-v="1">Rolar com tudo</button><button class="bt s" data-v="2">Rolar com metade<small>A outra metade fica guardada</small></button><button class="bt s" data-v="0">Não rolar</button></div></div>`);
+// aparecem a cada viagem, logo depois da imigração quando muda o país. Cada dado tem os seus pontos por face:
+// fora do Brasil: rendimento até +100%, imposto até −10%, inflação até −5%. No Brasil: até +50%, −50% e −25%
+const DADOS3=br=>[['Rendimentos',10,1,'#0f8f7c',br?5:10],['Impostos',10,-1,'#c8321f',br?5:1],['Inflação',5,-1,'#b0480a',br?5:1]];
+const contaDado=(n,sinal,v,p)=>Math.max(0,Math.min(99999,Math.floor(n*(100+sinal*v*p)/100)));
+const chances3=br=>{const[A,B,C]=DADOS3(br);let t=0,g=0,m=0;for(let x=1;x<=A[1];x++)for(let y=1;y<=B[1];y++)for(let z=1;z<=C[1];z++){const r=(100+x*A[4])*(100-y*B[4])*(100-z*C[4])/1e6;t++;m+=r;if(r>1)g++}return[Math.round(g/t*100),Math.round((m/t-1)*100)]};
+async function tresDados(br=!MP.fora){if(S.din<1)return;const D=DADOS3(br),[ch,med]=chances3(br);
+  const v=await pergunta(cabec('Os três dados')+`<div class="corpo"><p>${br?`Você chegou! Destino: <b>${MP.nome}</b>. No Brasil o imposto e a inflação mordem mais.`:`Você chegou! Destino: <b>${MP.nome}</b>. Lá fora o dinheiro rende mais e o imposto é leve.`} Quer investir?</p><div class="tres">${D.map(([n,f,s,c,p])=>`<div style="--c:${c}"><b>${n}</b><u>d${f}</u><i>${s>0?'+':'−'}${p}% por ponto<br>até ${s>0?'+':'−'}${f*p}%</i></div>`).join('')}</div><div class="bx"><div>Seu saldo<br><b style="font-size:26px">${brl(S.din)}</b></div></div><p>Chance de sair ganhando: <b>${ch}%</b>. Na média, o resultado é <b>${med>0?'+':'−'}${Math.abs(med)}%</b>. Rolar é opcional.</p><div class="esc"><button class="bt" data-v="1">Rolar com tudo</button><button class="bt s" data-v="2">Rolar com metade<small>A outra metade fica guardada</small></button><button class="bt s" data-v="0">Não rolar</button></div></div>`);
   if(v==='0')return;const antes=S.din,fora=v==='2'?Math.floor(S.din/2):0,passos=[];let n=S.din-fora;
   // o resultado é decidido e salvo antes da animação: fechar o jogo no meio não desfaz
-  for(const[nome,f,s,c]of D){const r=rola(f),d=contaDado(n,s,r);passos.push({nome,f,s,c,r,de:n+fora,para:d+fora});n=d}S.din=Math.min(99999,n+fora);salva();
+  for(const[nome,f,s,c,p]of D){const r=rola(f),d=contaDado(n,s,r,p);passos.push({nome,f,s,c,r,p,de:n+fora,para:d+fora});n=d}S.din=Math.min(99999,n+fora);salva();
   const dif=(a,b)=>`<em class="${b>=a?'sobe':'desce'}">${b>=a?'+':'−'} ${brl(Math.abs(b-a))}</em>`,rapido=VEL<.1||calmo;
   folha.innerHTML=cabec('Os três dados')+'<div class="corpo cassino"><div class="pl"></div><div class="dd3"></div><div class="sal"></div><div class="dl"></div></div>';folha.hidden=false;const el=q=>folha.querySelector(q);el('.sal').textContent=brl(antes);
   for(const p of passos){el('.pl').innerHTML=`<b style="color:${p.c}">${p.nome}</b> d${p.f}`;el('.dl').innerHTML='&nbsp;';const dd=el('.dd3');dd.className='dd3 gira';dd.style.setProperty('--c',p.c);
-    if(!rapido)for(let i=0;i<16;i++){dd.textContent=rola(p.f);som('dado');await new Promise(q=>setTimeout(q,40+i*9))}dd.textContent=p.r;dd.className='dd3 parou';som('cai');som(p.s>0?'moeda':'ruim');el('.dl').innerHTML=dif(p.de,p.para)+` <small>${p.s>0?'+':'−'}${p.r*10}%</small>`;
+    if(!rapido)for(let i=0;i<16;i++){dd.textContent=rola(p.f);som('dado');await new Promise(q=>setTimeout(q,40+i*9))}dd.textContent=p.r;dd.className='dd3 parou';som('cai');som(p.s>0?'moeda':'ruim');el('.dl').innerHTML=dif(p.de,p.para)+` <small>${p.s>0?'+':'−'}${p.r*p.p}%</small>`;
     const t0=performance.now();if(!rapido)await new Promise(ok=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/900);el('.sal').textContent=brl(Math.round(p.de+(p.para-p.de)*(1-(1-k)**3)));k<1?requestAnimationFrame(f):ok()};f()});el('.sal').textContent=brl(p.para);if(!rapido)await new Promise(q=>setTimeout(q,1100))}
   som(S.din>=antes?'vitoria':'derrota');el('.pl').innerHTML='<b>Resultado</b>';el('.dd3').className='dd3 some';el('.dl').innerHTML=dif(antes,S.din);
   const frase=S.din>=antes*1.3?'Você devia abrir um banco. Melhor não.':S.din>=antes?'Deu lucro! Ninguém sabe como, nem a planilha.':S.din===0?'Zerou. Pelo menos agora não tem mais imposto.':S.din<antes*.5?'O mercado reagiu mal. O mercado sempre reage mal.':'Perdeu um pouco. O nome técnico é "ajuste".';
