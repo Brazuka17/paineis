@@ -25,10 +25,11 @@ function triade(){J.tri=12;if(!J.morto)cura(vidaMax(S)*.25,1);SOM.toca('nivel');
 // ---------- habilidades vistas e sentidas pelos amigos
 const paraG=m=>{if(CO)CO.host?todos({gr:m}):paraH({gr:m})};
 const VISH={guardiao:['anel','anel'],mago:['nova','raio'],cacador:['chuva','lascas'],curandeiro:['cura','feixe'],ladino:['poeira','poeira'],necromante:['alma','alma'],druida:['raizes','raizes']};
-function usouHab(k){if(!CO||!S.cl)return;paraG({hb:[S.cl,k,r2(J.x),r2(J.y),r2(J.z)]});if(S.cl==='curandeiro')paraG(k?{lz:[r2(J.x),fl(J.y+.1),r2(J.z)]}:{cu:[.25,r2(J.x),r2(J.z),9]})}
+function usouHab(k){if(!CO||!S.cl)return;paraG({hb:[S.cl,k,r2(J.x),r2(J.y),r2(J.z)]});if(S.cl==='curandeiro')(!k||!temCj('aurora',6))&&paraG(k?{lz:[r2(J.x),fl(J.y+.1),r2(J.z),temCj('aurora',4)?12:8]}:{cu:[.25,r2(J.x),r2(J.z),9]})}
 function evG(m){if(!m||typeof m!=='object')return;if(Array.isArray(m.hb)){const[cl,k]=m.hb,[x,y,z]=m.hb.slice(2).map(v=>num(v));if(Object.hasOwn(VISH,cl)&&distE({x,z},J)<60){SOM.toca(SOMH[cl][k?1:0],{x,z});efeito(VISH[cl][k?1:0],x,y+1.2,z,cl==='mago'&&!k||cl==='guardiao'?10:4,{t:.7,de:.2});anel(x,y,z,2.4,[CLASSES[cl].c,'#ffffff'],24)}}
   else if(Array.isArray(m.cu)){const[p,x,z,r]=m.cu.map(v=>num(v));if(!J.morto&&distE({x,z},J)<Math.min(12,r)){cura(vidaMax(S)*Math.min(.35,Math.max(0,p)),1);S.veneno=0;J.est.preso=0;efeito('cura',J.x,J.y+1.3,J.z,2.6,{t:.8,sobe:.8})}}
-  else if(Array.isArray(m.lz)){const[x,y,z]=m.lz.map(v=>num(v));if(distE({x,z},J)<70&&ZONAS.length<14)zona({x,y,z,r:4.5,t:8,cada:.5,tipo:'luz',c:'#d9ff8a',fn:q=>{if(!J.morto&&distE(J,q)<q.r&&Math.abs(J.y-q.y)<3)cura(vidaMax(S)*.022);solta(q.x+rnd(-3,3),q.y+.2,q.z+rnd(-3,3),['#d9ff8a','#ffffff'],3,1.2,.7,.11,-2)}})}}
+  else if(Array.isArray(m.ec)){const[x,z,q,v]=m.ec.map(v=>num(v));if(!J.morto&&distE({x,z},J)<Math.min(12,q)){J.esc=6;J.esp=Math.max(0,Math.min(v,dps(S)*4));efeito('feixe',J.x,J.y+2,J.z,4,{t:.7,de:.7})}}
+  else if(Array.isArray(m.lz)){const[x,y,z,tz]=m.lz.map(v=>num(v));if(distE({x,z},J)<70&&ZONAS.length<14)zona({x,y,z,r:4.5,t:tz>8?12:8,cada:.5,tipo:'luz',c:'#d9ff8a',fn:q=>{if(!J.morto&&distE(J,q)<q.r&&Math.abs(J.y-q.y)<3)cura(vidaMax(S)*.022);solta(q.x+rnd(-3,3),q.y+.2,q.z+rnd(-3,3),['#d9ff8a','#ffffff'],3,1.2,.7,.11,-2)}})}}
 // ---------- cair e levantar
 const DEPE=25,temGenteDePe=()=>!!CO&&(CO.host?CO.g.some(g=>g.dentro&&g.P.C.vivo&&!(g.o.f&1)):CO.pronto&&CO.P.C.vivo&&[...CO.o.values()].some(o=>!(o.f&1)&&performance.now()-o.visto<5000));
 const caidoPerto=()=>CO&&!J.morto?outros().filter(o=>o.f&1&&o.veio&&distE(o,J)<2.8&&Math.abs(o.y-J.y)<2.5).sort((a,b)=>distE(a,J)-distE(b,J))[0]:null;
@@ -42,7 +43,7 @@ const nJog=()=>souH()?1+CO.g.filter(g=>g.dentro&&g.P.C.vivo).length:1;
 function reforca(l){const n=nJog();if(n<2)return l;const q=l.filter(t=>/_(soldado|atirador|especialista)$/.test(t)),m=Math.round(q.length*.4*(n-1));for(let i=0;i<m;i++)l.push(q[i%q.length]);return l}
 const vidaCerco=e=>{const n=nJog();if(n<2)return;e.max=Math.round(e.max*(1+(e.b.papel||e.cap||e.b.elite?.55:.15)*(n-1)));e.hp=e.max};
 // ---------- votação
-const VOTO_T=25,VOTOS={firma:d=>[`Pacto com os ${POVOS[d.povo].n}?`,PACTOS[d.povo].renuncia],adeus:()=>[`Encerrar o pacto com os ${nPac()}?`,`Despedida honrada: ${txtCusto(custoAdeus(S))}, da mochila do anfitrião.`],fenda:d=>[`Entrar na ${FEN[d.povo].n}?`,'O grupo inteiro vai junto. O tempo de fora para.'],sairf:()=>['Desistir da Fenda?','O grupo inteiro sai, e ela recomeça do início.'],traicao:()=>[`Trair os ${nPac()}?`,'Sai de graça, mas eles atacam em dobro no próximo Cerco.']};
+const VOTO_T=25,VOTOS={firma:d=>[`Pacto com os ${POVOS[d.povo].n}?`,PACTOS[d.povo].renuncia],adeus:()=>[`Encerrar o pacto com os ${nPac()}?`,`Despedida honrada: ${txtCusto(custoAdeus(S))}, da mochila do anfitrião.`],fenda:d=>[`Entrar: ${DEFF(d.povo).n}?`,'O grupo inteiro vai junto. O tempo de fora para.'],sairf:()=>['Desistir da Fenda?','O grupo inteiro sai, e ela recomeça do início.'],traicao:()=>[`Trair os ${nPac()}?`,'Sai de graça, mas eles atacam em dobro no próximo Cerco.']};
 function propoe(n,nome,tipo,d={}){if(!CO?.host)return;if(CO.voto)return n?CO.g.find(g=>g.n===n)?.ev.push({av:['Já há uma votação aberta']}):avisa('Já há uma votação aberta');if(['adeus','traicao'].includes(tipo)&&!S.pac||(tipo==='sairf')!==!!FN)return;if(C)return n||avisa('Não dá durante o Cerco');const[a,b]=VOTOS[tipo](d),id=(CO.vid=(CO.vid||0)+1);CO.voto={id,tipo,d,v:new Map([[n,1]]),t:VOTO_T};const m=[id,`${nome} propõe`,a,b];for(const g of CO.g)if(g.dentro)g.ev.push({vt:[...m,g.n===n?1:0]});mostraVoto([...m,n===0?1:0]);contaVoto()}
 function votou(n,id,s){const v=CO?.voto;if(!v||v.id!==id)return;v.v.set(n,s?1:0);contaVoto()}
 function contaVoto(fim){const v=CO?.voto;if(!v)return;const l=[0,...CO.g.filter(g=>g.dentro&&g.P.C.vivo).map(g=>g.n)],q=l.filter(n=>v.v.has(n)),s=q.filter(n=>v.v.get(n)).length,nao=q.length-s;if(!fim&&q.length<l.length&&s<=l.length/2&&nao<=l.length/2){const m={vn:[s,nao,l.length]};todos(m);return placar(m.vn)}
@@ -60,7 +61,7 @@ function animaGrupo(dt){if(J.esc>0)J.esc-=dt;if(J.tri>0)J.tri-=dt;S.tri=J.tri>0?
 const combosDaSala=()=>{const l=[...new Set([S.cl,...outros().map(o=>o.cl)].filter(Boolean))],r=[];for(let i=0;i<l.length;i++)for(let k=i+1;k<l.length;k++){const[n,ef]=COMBOS[COMBOK[comboDe(l[i],l[k])]];r.push(`<li><b>${n}</b> <small>${CLASSES[l[i]].n} e ${CLASSES[l[k]].n}</small><br>${COMBOT[ef]}</li>`)}return`<h3>Combos desta sala</h3><p style="font-size:14px">Uma habilidade marca o inimigo por 5 segundos. O golpe de um amigo de outra classe fecha o combo. Tanque, dano e suporte juntos em 20 segundos formam a Tríade: cura e +25% de dano.</p>${r.length?`<ul class="cbs">${r.join('')}</ul>`:'<p style="font-size:14px;color:var(--fraca)">Os combos aparecem quando houver duas classes diferentes na sala.</p>'}`};
 // ---------- parte 3: Fendas em grupo
 // O grupo inteiro entra e sai junto. O anfitrião controla salas, Soberano e chão; cada um abre o baú e ganha o próprio prêmio.
-const DEPE_F=40,emGrupo=()=>souC()||nJog()>1,quemPode=k=>S.nv>=FEN[k].nv&&!presoF(k)&&!faltaF(k);
+const DEPE_F=40,emGrupo=()=>souC()||nJog()>1,quemPode=k=>S.nv>=DEFF(k).nv&&!presoF(k)&&!faltaF(k);
 function propoeF(k){if(C)return avisa('Não dá para sair durante o Cerco');if(!quemPode(k))return avisa(situF(k));if(souC())paraH({vp:'fenda',k});else propoe(0,meuNome(),'fenda',{povo:k})}
 function saiGrupo(){if(FN.fim){if(souC())paraH({vp:'sairf'});else voltaG('fim');return}if(souC())paraH({vp:'sairf'});else propoe(0,meuNome(),'sairf')}
 // troca o grupo de mundo. Os blocos que faltavam mandar vão antes, cada lote com a marca do mundo a que pertence
@@ -70,8 +71,8 @@ function entraG(k){if(FN||C||J.morto||CO.g.some(g=>g.dentro&&g.J.morto))return g
 function voltaG(como){mandaBl();for(const g of CO.g)g.sabe.clear();todos({fv:como});fechaFenda(como)}
 function fechaFenda(como){if(!FN)return;J.lev=null;if(J.morto||como==='queda'){J.morto=0;J.caido=0;cartT=0;$('#cartaz').hidden=true}if(como==='queda')return expulsa();if(S.hp<=0)S.hp=vidaMax(S)*.5;saiF1()}
 const vidaFenda=e=>{const n=nJog();if(n<2)return;e.max=Math.round(e.max*(1+(e.b.papel?.8:e.b.totem?.4:.15)*(n-1)));e.hp=e.max};
-const estF=()=>FN?{s:FN.sala,r:FN.raio||0,a:FN.areia||0,f:FN.fim?1:0}:null;
-function copiaF(q){if(!FN||!q||typeof q!=='object')return;FN.sala=num(q.s,0,6)|0;FN.raio=num(q.r,0,20)||undefined;FN.areia=num(q.a,0,1);if(q.f)FN.fim=1}
+const estF=()=>FN?{s:FN.sala,r:FN.raio||0,a:FN.areia||0,f:FN.fim?1:0,c:FN.chv||0}:null;
+function copiaF(q){if(!FN||!q||typeof q!=='object')return;FN.sala=num(q.s,0,6)|0;FN.raio=num(q.r,0,20)||undefined;FN.areia=num(q.a,0,1);if(FN.alas)FN.chv=num(q.c,0,4)|0;if(q.f)FN.fim=1}
 // quem ficou para trás quando a arena fecha aparece lá dentro
 function juntaArena(){for(const g of CO?.host?CO.g:[])if(g.dentro&&FZ-g.J.z<85)g.ev.push({tp:[FX+.5,FCH+1,FZ-87.5]});if(FZ-J.z<85){J.x=FX+.5;J.y=FCH+1;J.z=FZ-87.5}}
 let quedaT=0;function vigiaQueda(dt){if(!CO?.host||!FN||nJog()<2){quedaT=0;return}const todosF=J.morto&&CO.g.every(g=>!g.dentro||!g.P.C.vivo||g.J.morto);quedaT=todosF?quedaT+dt:0;if(quedaT>1.6){quedaT=0;voltaG('queda')}}

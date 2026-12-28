@@ -143,3 +143,11 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Incursão: `lvInc(q)` = porte + vezes + S.nf/3; `nvFt`, `guarnicao` e `premioFt(...,lv)` seguem. `FT_VOLTA=5`. Fenda: `lvF(k)` = 1 + vitórias; `nvF(k)`; `maisF`; mensagem `fe:[k,sem,nv,lv]`.
 - `mercado.js`: banca vira a cada 15 min jogados (`S.tj`, pessoal), não por dia do mundo. Peça criada (`s.c`) não vende.
 - Código do jogo `T2.` (binário por trechos em `empacota`); `T1.` continua abrindo. O Menu não mostra mais o texto.
+
+## v34 (28/12/2026): conjuntos, combo da classe e Masmorras (a v33 não foi publicada sozinha)
+- `conjuntos.js`: `SETS` (21, três por classe), peça = item r 4 com `cj`. `temCj(k,n)`, `setSoma` (dentro de `soma`), `setDano`, `setVida`, `setEsp`, `luaM`. Efeitos: `poderHab(k)` depois da habilidade, `golpeu(e,d,tiro,tok)` depois do golpe, `caiuCj(e)` na queda, `vigiaCj(dt)`. Estado curto em `FXS` (não salva; `limpaClasses` zera). Espera nunca passa abaixo de 2,5 s com desconto. Toda peça: +6% dano, -3% dano recebido.
+- Efeito de set usa sempre o `S` e o `J` locais: nunca ligar efeito em `fere` sem checar `!CBX&&!J.remoto`.
+- Coleção `S.cs`, item `fragcj` (criar 12, subir 4, reciclar dá 4). Combo solo: `fechaSeq`, `seqGolpe`, `FINAL`. `golpeAli` para aliados do pacto.
+- `masmorra.js`: `MAS` (em dados.js), `DEFF(k)`=FEN ou MAS, `emM()`. Mundo pelo `geraF` com `zonaM` (6 ala, 7 passagem). `FN.alas`, `FN.chv`; 2 chaves abrem o covil. Tipos de ala em `ALA_N`. Dragões em `DRG`/`golpeDrg`/`voaDrg`; modelo `dragao()` com `def.asa` (7 ossos, `MAXO=7`). Elites: `AFX`, `viraElite`. Masmorra i dá o set i da classe. Escama leva peça de conjunto do +10 ao +15.
+- Mensagens novas: `ec` (escudo do grupo), `ma` (prêmio da ala), `rn` (runa tocada). `COV` 10. `S.pac.st` = Cerco sem tributo.
+- Testes: conjuntos, masmorra, masgrupo.

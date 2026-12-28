@@ -169,3 +169,10 @@ body:has(#painel:not([hidden])) #avisos div{background:#191716f5;border:2px soli
 .pvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}.pvs .mf{margin:0}
 .mtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mtop img{width:30px;height:30px}.mtop b{font-size:18px;color:#ffe2a0}.mtop span{font-size:14px;color:var(--fraca);flex:1 1 200px}.merc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}.merc>p{grid-column:1/-1}.merc .mf{margin:0;min-height:62px}.merc .mf.vz{opacity:.55}.merc .ok{color:#a5e08c}.merc .bt{white-space:nowrap}
 @media(orientation:portrait){.abas{flex-wrap:wrap;padding-right:46px!important;position:relative}.abas button{flex:1 0 22%;min-height:38px}.abas .x{position:absolute;right:3px;top:5px;bottom:0;width:40px;min-height:0}.merc .mf{flex-wrap:wrap}}
+
+.sl[data-cjs]{border-color:#3fe08f!important;box-shadow:0 0 7px #3fe08f88,inset 0 0 9px #3fe08f55}
+.cjl{list-style:none;margin:6px 0;padding:0;font-size:14px}.cjl li{padding:4px 8px;margin:3px 0;border-left:3px solid #5d574e;color:var(--fraca)}.cjl li b{color:inherit}.cjl li.on{border-color:#3fe08f;color:#c9f5dc;background:#3fe08f14}
+.cjp6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px;text-align:center}.cjp6>div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.cjp6 small{font-size:11px;color:var(--fraca);line-height:1.1}.cjp6 .falta .sl{opacity:.35;filter:grayscale(1)}.cjp6 .bt{font-size:12px;padding:4px 6px;min-width:0;width:100%}.cjp6 .ok{font-size:12px;color:#3fe08f;font-weight:800}
+.cjp{width:34px;height:34px;border-radius:50%;border:3px solid var(--c);display:grid;place-items:center;font-weight:800;flex:none}.cjf{display:flex;align-items:center;gap:7px;margin:8px 0 2px}.cjf img{width:24px;height:24px}
+@media(orientation:portrait){.cjp6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#hud #bts .hab.fin{border-color:#7df3ff;animation:cjfin .7s infinite alternate}@keyframes cjfin{from{box-shadow:0 0 4px #7df3ff}to{box-shadow:0 0 20px #7df3ff,0 0 6px #fff}}

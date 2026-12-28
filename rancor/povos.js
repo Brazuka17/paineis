@@ -20,6 +20,6 @@ const painelPovos=()=>{const pv=povoDoCerco(S.px,S);return`<h3>Os povos</h3><div
 const rancMax=()=>Math.max(0,...Object.keys(POVOS).filter(k=>k!==S.pac?.povo&&!(POVOS[k].min>kCerco(S.dia))).map(k=>S.c[k]||0)),interC=()=>{const r=rancMax();return r>=24?2:r>=14?3:r>=6?4:DIAS_CERCO};
 // quantos Cercos este mundo já viu. A dificuldade segue o maior entre isso e o dia: adiantar o Cerco também o faz crescer
 const numC=()=>Math.max(kCerco(S.dia),S.nc||0),diaC=()=>Math.max(S.dia,CERCO1+DIAS_CERCO*(numC()-1));
-function adiantaC(){if(C||!S.cerco||S.px-S.dia<2)return;const n=Math.max(S.dia+1,S.cerco+interC());if(n<S.px){S.px=n;const d=n-S.dia;geral(()=>cartaz('O Cerco adiantou',`O rancor cresceu, e eles não vão esperar. Faltam ${d} dia${d>1?'s':''}.`,POVOS[povoDoCerco(S.px,S)].em))}}
+function adiantaC(){if(C||!S.cerco||S.px-S.dia<2)return;const n=Math.max(S.dia+1,S.cerco+interC());if(n<S.px){const pg=S.pac&&pagoPac();S.px=n;if(pg)S.pac.pago=n;const d=n-S.dia;geral(()=>cartaz('O Cerco adiantou',`O rancor cresceu, e eles não vão esperar. Faltam ${d} dia${d>1?'s':''}.`,POVOS[povoDoCerco(S.px,S)].em))}}
 // na véspera e no dia: quem do seu lado vem, ou por que não vem
 const avisoAli=()=>!S.pac?'':pagoPac()||S.pac.povo==='rochanos'&&temTudo(S,tributo(S))?` Os ${nPac()} vêm com ${TROPA_ALI[nivelPac(S)].length} guerreiros.`:` Os ${nPac()} só vêm se o tributo for pago: abra Pactos.`;
