@@ -78,7 +78,7 @@ const POVOS={verdanos:{n:'Elfos',p:'ver',c:'#4f9a3a',dica:'Ágeis: desviam de go
 const LENDX={inverno:['escudo','Égide do Inverno Quebrado','Bloquear congela quem estiver à sua frente, e o próximo Estilhaço alcança o dobro'],calice:['amuleto','Cálice do Rancor','Quanto mais rancor os povos somam contra você, mais forte o seu crítico e mais raro o que eles deixam cair'],quebramundos:['martelo','Quebra-Mundos','Quebra a pedra natural de 3 em 3. A cada 3 golpes, lança lascas que atravessam os inimigos']};
 // Pactos: um por vez, pelo estandarte do povo fincado na base. Três níveis de confiança
 const PACTOS={verdanos:{bloco:'pacver',ganha:['Lobos em paz, passo mais rápido na mata, 8 troncos caídos por dia e a armadilha de cipó','Arco 20% mais forte e 12 flechas por dia','Esquiva recarrega na metade do tempo'],renuncia:'Não derrube árvores vivas. Na terceira, o pacto acaba.'},
-  rochanos:{bloco:'pacroc',ganha:['Basalto reforçado e Forja 30% mais barata em insígnias','A Forja sobe um nível além do limite da raridade','Balista que atira sozinha'],renuncia:'Pague o tributo antes de cada Cerco. O peso dos costumes deixa você 6% mais lento.'}};
+  rochanos:{bloco:'pacroc',ganha:['Basalto reforçado e Forja 30% mais barata em insígnias','A Forja sobe um nível além do limite da raridade','Balista que atira sozinha'],renuncia:'Pague o tributo antes de cada Cerco. Sua esquiva fica 10% pior.'}};
 const DIAS_CERCO=5,CERCO1=3,FORJA_MAX=[2,4,6,8,10],DIA_SEG=480;
 
 // r: receita que o toque na missão abre

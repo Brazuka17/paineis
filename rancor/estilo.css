@@ -1,5 +1,5 @@
 @font-face{font-family:Titulo;font-weight:400;src:url(fontes/titulo.woff2) format("woff2")}@font-face{font-family:Nunito;font-weight:600;src:url(fontes/texto.woff2) format("woff2")}@font-face{font-family:Nunito;font-weight:800;src:url(fontes/forte.woff2) format("woff2")}
-:root{--fundo:#262238;--fundo2:#353049;--linha:#4d466a;--tinta:#fbf4e4;--fraca:#bfb6cf;--ouro:#f6c445;--vida:#e5484d;--fome:#e99a3c;--sede:#3fa7e0;--xp:#7bcf5c;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{--fundo:#262238;--fundo2:#353049;--linha:#4d466a;--tinta:#fbf4e4;--fraca:#bfb6cf;--ouro:#dfae43;--vida:#e5484d;--fome:#e99a3c;--sede:#3fa7e0;--xp:#7bcf5c;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#1d1a33;color:var(--tinta);font:600 15px/1.35 Nunito,system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
 h1{font-family:Titulo,Nunito,sans-serif;font-weight:400;line-height:1.05}h2,h3{font-weight:800;line-height:1.1}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
@@ -42,3 +42,4 @@ h1{font-family:Titulo,Nunito,sans-serif;font-weight:400;line-height:1.05}h2,h3{f
 @media(orientation:portrait){#est{grid-template-columns:minmax(0,1fr)}.vida b{left:50%;transform:translateX(-50%);text-shadow:0 0 3px #1d1a33,0 0 3px #1d1a33,0 1px 2px #1d1a33}}
 @media(orientation:landscape){#avisos,#hud:has(#bcerco:not([hidden])) #avisos{left:calc(10px + var(--sl));top:calc(78px + var(--st));transform:none;justify-items:start;width:min(30vw,300px)}#avisos div{text-align:left}body:has(#cartaz:not([hidden])) #bcerco,body:has(#cartaz:not([hidden])) #mis{opacity:0}}
 .bt.nao{opacity:.5}#painel .lado .bs .bt{padding-top:6px;padding-bottom:6px}
+#vara,#bts{opacity:var(--op,1);scale:var(--es,1)}#vara{transform-origin:0 100%}#bts{transform-origin:100% 100%}@media(max-width:700px){#vara,#bts{scale:min(var(--es,1),1)}}
