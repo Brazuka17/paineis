@@ -139,3 +139,4 @@ body:has(#painel:not([hidden])) #avisos div{background:#191716f5;border:2px soli
 .vidaE.mk::before{content:'◆';position:absolute;left:50%;top:-19px;transform:translateX(-50%);color:var(--m);font-size:17px;text-shadow:0 0 3px #000,0 0 3px #000}.vidaE.amg.caiu b{color:#ff9a8a!important}.vidaE.amg.caiu i{display:none}
 .cbs{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;font-size:13px}.cbs li{padding:6px 9px;border:1px solid #6f5626;border-radius:6px;background:#1c1a19}.cbs b{color:#ffe2a0}.cbs small{color:var(--fraca)}
 @media(orientation:portrait){#voto{top:calc(150px + var(--st));width:min(88vw,330px)}}
+.rato #bmapa::before{content:'M'}
