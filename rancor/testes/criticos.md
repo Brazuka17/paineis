@@ -1,0 +1,18 @@
+# Rancor: lista fixa dos críticos
+Herdada do Curumim. Todo bug que o dono achar vira linha aqui e é repetido a cada versão.
+Regras: jogar, não só ler. Celular 360x780 com device_scale_factor 3, em pé e deitado. Fotografar e olhar cada foto. Comparar com o que o dono pediu, não com o que o código diz.
+
+## Equipe (um escreve, os outros só leem uma cópia)
+1. Bugs e regras  2. Arte  3. Jogador novato  4. Equilíbrio (simulação)  5. Desempenho e rede (na etapa do co-op)
+De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a tela mudar.
+
+## Conferir sempre
+1. Atualizar da versão anterior sem perder o progresso.
+2. Texto cortado, sobreposto ou fora da tela em 360 de largura.
+3. Imagem borrada ou resoluções diferentes na mesma tela.
+4. Conta mostrada fecha com o dano que saiu.
+5. Co-op: ninguém trava, todos veem o mesmo, quem espera sabe por quê.
+6. Cache e localStorage só com prefixo "rancor-": o endereço é dividido com Painéis, Carteira, Maestro e Curumim.
+7. Abrir com rede lenta, não só sem rede.
+8. Publicar tudo num commit só e conferir que o site subiu.
+9. Android e iPhone.

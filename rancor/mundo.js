@@ -1,0 +1,73 @@
+// O mundo: gerado por uma semente, em pedaços de 16x16. Só as mudanças do jogador são guardadas (e, no co-op, só elas viajam pela rede).
+function criaMundo(sem){
+  const h2=(x,z,k=0)=>{let h=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(sem+k*7919,1274126177);h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return(h>>>0)/4294967296},h3=(x,y,z,k)=>h2(x+y*7793,z-y*3571,k);
+  const sv=t=>t*t*(3-2*t);
+  const n2=(x,z,k)=>{const a=Math.floor(x),b=Math.floor(z),u=sv(x-a),v=sv(z-b),p=h2(a,b,k),q=h2(a+1,b,k),r=h2(a,b+1,k),s=h2(a+1,b+1,k);return p+(q-p)*u+(r-p+(p-q-r+s)*u)*v};
+  const n3=(x,y,z,k)=>{const b=Math.floor(y),t=sv(y-b),lo=n2(x,z,k+b*31),hi=n2(x,z,k+(b+1)*31);return lo+(hi-lo)*t};
+  const bruto=(x,z)=>{const c=n2(x/90,z/90,1)*.6+n2(x/38,z/38,2)*.3+n2(x/14,z/14,3)*.1,m=Math.max(0,n2(x/70,z/70,4)-.58)*2.4;return Math.floor(12+c*24+m*m*34)};
+  const bioma=(x,z)=>{const t=n2(x/130,z/130,8),u=n2(x/110,z/110,9);return t>.62?'deserto':t<.34?'neve':u>.47?'mata':'campo'};
+  const ang=h2(5,5,77)*6.283,ALTARES=[70,150,240].map((dist,i)=>{const a=ang+i*2.1,x=Math.round(Math.cos(a)*dist),z=Math.round(Math.sin(a)*dist);return{x,z,y:Math.min(44,Math.max(MAR+3,bruto(x,z)))}});
+  const altura=(x,z)=>{let h=bruto(x,z);for(const a of ALTARES){const d=Math.hypot(x-a.x,z-a.z);if(d<16)return a.y;if(d<24)h=Math.round(a.y+(h-a.y)*(d-16)/8)}return Math.min(56,h)};
+  const naArena=(x,z)=>ALTARES.some(a=>Math.hypot(x-a.x,z-a.z)<18);
+  const P=new Map(),mud=new Map(),ch=(a,b)=>(a+32768)*65536+b+32768,ix=(x,y,z)=>(x*16+z)*ALT+y;
+  function gera(cx,cz){
+    const b=new Uint8Array(256*ALT),X=cx*16,Z=cz*16;let topo=MAR+1;const poe=(x,y,z,id,so)=>{x-=X;z-=Z;if(x<0||z<0||x>15||z>15||y<1||y>=ALT-2)return;const i=ix(x,y,z);if(so&&b[i])return;b[i]=id;if(y>topo)topo=y};
+    for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),bi=bioma(wx,wz),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
+      for(let y=0;y<=h;y++){let id=B.pedra;
+        if(y===0)id=B.base;else if(ar&&y===h)id=(wx+wz)&1?B.tijolo:B.pedra;else if(y>h-4&&!ar)id=praia||bi==='deserto'?B.areia:y===h?(bi==='neve'||h>46?B.neve:bi==='campo'?B.gramac:B.grama):B.terra;
+        else{ // grumos de minério: quanto mais fundo, melhor
+          const g=h3(wx>>1,y>>1,wz>>1,20),f=h3(wx,y,wz,21);if(f<.62){if(y<48&&g<.022)id=B.mcarvao;else if(y<32&&g>.976)id=B.mferro;else if(y<15&&g>.4&&g<.414)id=B.mcristal;else if(y<10&&g>.6&&g<.622&&wx*wx+wz*wz>19600)id=B.mestelar}}
+        if(y>1&&y<h+1&&!(praia&&y>h-5)&&!(ar&&y>h-6)){const a=n3(wx/15,y/10,wz/15,40)-.5,c=n3(wx/15,y/10,wz/15,400)-.5;if(a*a+c*c<.0042+(y<16?.0022:0)&&!(y>h-3&&n2(wx/40,wz/40,12)<.6))id=0}
+        b[ix(x,y,z)]=id}
+      for(let y=h+1;y<=MAR;y++)b[ix(x,y,z)]=B.agua;
+      if(!ar&&!praia&&b[ix(x,h,z)]){const r=h2(wx,wz,30);if(bi==='deserto'){if(r<.006)for(let k=1;k<=2+(r*1e4%2|0);k++)poe(wx,h+k,wz,B.cacto)}else if(bi!=='neve'&&h<=46){if(r<.09)b[ix(x,h+1,z)]=B.capim;else if(r<.102)b[ix(x,h+1,z)]=B.flor;if(h+1>topo)topo=h+1}}}
+    // árvores: uma por célula de 6x6, sorteada pela semente; as que nascem no pedaço vizinho entram também
+    for(let gx=Math.floor((X-4)/6);gx<=Math.floor((X+19)/6);gx++)for(let gz=Math.floor((Z-4)/6);gz<=Math.floor((Z+19)/6);gz++){const wx=gx*6+1+(h2(gx,gz,50)*4|0),wz=gz*6+1+(h2(gx,gz,51)*4|0),bi=bioma(wx,wz),h=altura(wx,wz);
+      if(h<=MAR+1||h>46||bi==='deserto'||naArena(wx,wz)||h2(gx,gz,52)>(bi==='mata'?.8:bi==='campo'?.17:.16))continue;const t=4+(h2(gx,gz,53)*3|0),pin=bi==='neve';
+      for(let y=pin?2:t-2;y<=t+1+(pin?1:0);y++){const r=pin?Math.max(0,Math.ceil((t+2-y)/2)):y>t?1:2;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(r===0||Math.abs(i)+Math.abs(j)<2*r-(y===t+1?0:h3(wx+i,y,wz+j,54)<.5?0:-1))poe(wx+i,h+y,wz+j,B.folhas,1)}
+      for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}
+    ALTARES.forEach(a=>{if(Math.abs(a.x-X-8)>24||Math.abs(a.z-Z-8)>24)return;poe(a.x,a.y+1,a.z,B.altar);for(let k=0;k<8;k++){const g=k*Math.PI/4+.39,x=a.x+Math.round(Math.cos(g)*11),z=a.z+Math.round(Math.sin(g)*11);for(let y=1;y<=4;y++)poe(x,a.y+y,z,B.tijolo)}});
+    const k=ch(cx,cz),m=mud.get(k);if(m)for(const[i,id]of m){b[i]=id;const y=i%ALT;if(id&&y>topo)topo=y}
+    const c={cx,cz,b,topo,luz:null};P.set(k,c);return c}
+  const W={sem,P,mud,ALTARES,altura,bioma,h2,n2,ch,ix,pega:(cx,cz)=>P.get(ch(cx,cz)),garante:(cx,cz)=>P.get(ch(cx,cz))||gera(cx,cz),
+    le(x,y,z){if(y<0)return B.base;if(y>=ALT)return 0;const c=P.get(ch(x>>4,z>>4));return c?c.b[ix(x&15,y,z&15)]:B.base},
+    poe(x,y,z,id){if(y<1||y>=ALT-2)return false;const c=P.get(ch(x>>4,z>>4));if(!c)return false;const i=ix(x&15,y,z&15),k=ch(x>>4,z>>4);c.b[i]=id;if(id&&y>c.topo)c.topo=y;let m=mud.get(k);if(!m)mud.set(k,m=new Map());m.set(i,id);return true},
+    luz(x,y,z){if(y>=ALT)return[15,0];const c=P.get(ch(x>>4,z>>4));if(!c||!c.luz||y<0)return[15,0];const v=c.luz[ix(x&15,y,z&15)];return[v>>4,v&15]},
+    salva(){const o={};for(const[k,m]of mud)if(m.size)o[k]=[...m].flat();return o},abre(o){for(const k in o){const m=new Map();for(let i=0;i<o[k].length;i+=2)m.set(o[k][i],o[k][i+1]);mud.set(+k,m)}},
+    nasce(){if(W.ini)return W.ini;let ok=null;
+      // começo acolhedor: chão firme, mata ou campo, e água a poucos passos
+      const agua=(x,z)=>{for(const r of[8,14,20])for(let k=0;k<12;k++)if(altura(Math.round(x+Math.cos(k*.524)*r),Math.round(z+Math.sin(k*.524)*r))<MAR)return true;return false};
+      for(let r=0;r<260;r++)for(let k=0;k<12;k++){const x=Math.round(Math.cos(k*.524+r)*r*3),z=Math.round(Math.sin(k*.524+r)*r*3),h=altura(x,z),b=bioma(x,z);if(h<=MAR+1||h>=40||b==='deserto'||b==='neve'||naArena(x,z))continue;const p={x:x+.5,y:h+1,z:z+.5};ok=ok||p;if(b==='mata'&&agua(x,z))return W.ini=p}return W.ini=ok||{x:.5,y:50,z:.5}},
+    longe(x,z){const n=W.nasce();return Math.hypot(x-n.x,z-n.z)}};
+  return W}
+
+// Malha de um pedaço, com luz do céu e das tochas espalhada bloco a bloco, sombra nos cantos e só as faces visíveis
+const criaMalha=(()=>{
+  const M=13,S=16+2*M,SH=S*ALT,T=S*SH,bl=new Uint8Array(T),ce=new Uint8Array(T),to=new Uint8Array(T),fila=new Int32Array(1<<19),FM=(1<<19)-1,VZ=[SH,-SH,ALT,-ALT,1,-1];
+  const pt=BL.map(b=>b.o?0:b.agua||b===BL[B.folhas]?2:1); // quanto a luz perde ao entrar; 0 = não entra
+  const F=[[SH,.8,[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],1],[-SH,.8,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],1],[ALT,.68,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],1],[-ALT,.68,[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],1],[1,1,[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],0],[-1,.5,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],2]];
+  const UV=[[0,1],[1,1],[1,0],[0,0]],MX=90000,pos=new Float32Array(MX*3),uvl=new Uint8Array(MX*4),lz=new Uint8Array(MX*4),ind=new Uint32Array(MX*1.5);let nv=0,ni=0;
+  const espalha=(L,a,z)=>{while(a!==z){const i=fila[a];a=a+1&FM;const l=L[i];if(l<2)continue;for(let d=0;d<6;d++){const j=i+VZ[d],p=pt[bl[j]];if(p&&L[j]<l-p){L[j]=l-p;fila[z]=j;z=z+1&FM}}}};
+  return(W,cx,cz,camada)=>{
+    let topo=0;const v=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=W.pega(cx+i,cz+j);if(!c)return null;v.push(c);if(c.topo>topo)topo=c.topo}
+    const Y=Math.min(ALT-2,topo+2);
+    for(let x=0;x<S;x++)for(let z=0;z<S;z++){const wx=x-M+16,wz=z-M+16,c=v[(wx>>4)*3+(wz>>4)],o=((wx&15)*16+(wz&15))*ALT;bl.set(c.b.subarray(o,o+ALT),(x*S+z)*ALT)}
+    ce.fill(0);to.fill(0);let q=0;
+    for(let x=0;x<S;x++)for(let z=0;z<S;z++){const o=(x*S+z)*ALT,borda=x===0||z===0||x===S-1||z===S-1;if(borda){bl.fill(B.base,o,o+ALT);continue}bl[o]=B.base;let l=15;for(let y=ALT-2;y>0;y--){const p=pt[bl[o+y]];if(!p)break;l-=p-1;if(l<1)break;ce[o+y]=l}bl[o+ALT-1]=B.base}
+    for(let x=1;x<S-1;x++)for(let z=1;z<S-1;z++){const o=(x*S+z)*ALT;for(let y=1;y<=Y;y++){const i=o+y,l=ce[i],e=BL[bl[i]].l;if(l>1)for(let d=0;d<4;d++){const j=i+VZ[d];if(pt[bl[j]]&&ce[j]<l-1){fila[q++]=i;break}}}}
+    espalha(ce,0,q&FM);q=0;for(let x=1;x<S-1;x++)for(let z=1;z<S-1;z++){const o=(x*S+z)*ALT;for(let y=1;y<=Y;y++){const e=BL[bl[o+y]].l;if(e){to[o+y]=e;fila[q++]=o+y}}}espalha(to,0,q);
+    const meu=v[4];meu.luz=meu.luz||new Uint8Array(256*ALT);for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT,p=(x*16+z)*ALT;for(let y=0;y<ALT;y++)meu.luz[p+y]=ce[o+y]<<4|to[o+y]}
+    const vert=(x,y,z,u,w,cam,a,b,c)=>{pos[nv*3]=x;pos[nv*3+1]=y;pos[nv*3+2]=z;uvl[nv*4]=u;uvl[nv*4+1]=w;uvl[nv*4+2]=cam;lz[nv*4]=a;lz[nv*4+1]=b;lz[nv*4+2]=c;nv++};
+    const partes=[];
+    for(let passe=0;passe<2;passe++){nv=ni=0;
+      for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT;for(let y=1;y<=Y;y++){const i=o+y,id=bl[i];if(!id||(id===B.agua)!==(passe===1)||nv>MX-40)continue;const d=BL[id];
+        if(d.x){const cam=camada(id,1),a=ce[i]*17,b=to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
+        for(let f=0;f<6;f++){const[dn,som,cs,lado]=F[f],j=i+dn,viz=bl[j];if(!d.h||f>3){if(BL[viz].o||(viz===id&&(d.agua||id===B.vidro)))continue}if(d.agua&&viz&&f!==4&&BL[viz].s)continue;if(d.h&&f===5&&BL[viz].o)continue;
+          const n=nv,cam=camada(id,f===2?3:lado),alt=d.h||(d.agua&&bl[i+1]!==B.agua?.88:1),A=[];
+          for(let k=0;k<4;k++){const c=cs[k];let s1,s2;if(f<2){s1=c[1]?1:-1;s2=c[2]?ALT:-ALT}else if(f<4){s1=c[1]?1:-1;s2=c[0]?SH:-SH}else{s1=c[0]?SH:-SH;s2=c[2]?ALT:-ALT}
+            const a=j+s1,b=j+s2,g=j+s1+s2,oa=BL[bl[a]].o?1:0,ob=BL[bl[b]].o?1:0,og=BL[bl[g]].o?1:0,ao=oa&&ob?0:3-oa-ob-og;
+            let L=BL[bl[j]].o?ce[i]:ce[j],R=BL[bl[j]].o?to[i]:to[j],q=1;if(!oa){L+=ce[a];R+=to[a];q++}if(!ob){L+=ce[b];R+=to[b];q++}if(!og&&!(oa&&ob)){L+=ce[g];R+=to[g];q++}
+            A.push(ao);vert(x+c[0],y+(c[1]?alt:0),z+c[2],UV[k][0],UV[k][1],cam,L/q*17,R/q*17,255*som*(d.agua?1:.55+.15*ao))}
+          if(A[0]+A[2]>=A[1]+A[3]){ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}else{ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n+3;ind[ni++]=n+1;ind[ni++]=n+3;ind[ni++]=n}}}}
+      partes.push(ni?{pos:pos.slice(0,nv*3),uvl:uvl.slice(0,nv*4),lz:lz.slice(0,nv*4),ind:ind.slice(0,ni)}:null)}
+    return{partes,topo:Y}}})();

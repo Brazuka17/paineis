@@ -23,3 +23,8 @@ Antes se chamava Encantaria; a pasta, os ícones, o cache e a chave do progresso
 `encantaria/` é um jogo à parte, com manifesto, ícone e service worker próprios (cache `encantaria-*`). Não usa login, planilhas nem os arquivos dos painéis.
 Balanceamento em `encantaria/dados.js`; regras de batalha (duplas) em `encantaria/batalha.js`; 3D em `encantaria/cena3d.js` (three.js r159 local). O código de SALVAR JOGO depende da ordem de `IDS` e `GOS` em `encantaria/jogo.js`: não reordene. A cada mudança, suba a `VERSION` em `encantaria/sw.js`.
 Testes: `node encantaria/testes/regras.js` (60 mil lutas aleatórias) e `encantaria/testes/tela.py` (joga pela tela e confere modelos, vida e painel; precisa de Playwright). Rode os dois antes de publicar.
+
+## Rancor (jogo)
+Sobrevivência em mundo aberto de blocos com RPG, em `rancor/`. Página: https://brazuka17.github.io/paineis/rancor/
+Progresso e cache usam só o prefixo `rancor-`, porque o endereço é dividido com os outros apps. A cada versão, subir o número em `rancor/sw.js`.
+Testes: `node rancor/testes/regras.js`, `python3 rancor/testes/jogo.py` e `python3 rancor/testes/app.py`.

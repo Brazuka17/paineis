@@ -1,0 +1,41 @@
+// Regras do jogador: progresso, mochila, itens com raridade, criação e contas de dano. Não sabem nada de tela.
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{pessoa:3,sens:1,auto:1,som:1,perto:1}});
+const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
+const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
+// só mostra na criação o que está até um material acima do seu
+const nivelMat=S=>ferram(S,'picareta')?.nv||0,naLista=(S,r)=>{const f=IT[r[0]].fer?IT[r[0]].nv:r[4]?1+MAT.findIndex(m=>m[1]===r[4]):0;return r[0]==='amuleto'?(r[4]<14||nivelMat(S)>=3):f<=nivelMat(S)+1};
+const nomeDe=s=>{const i=IT[s.i];if(!i.eq)return i.n;if(s.r===4)return`${LEND[s.i][0]}`;return(s.i==='amuleto'?i.n:`${i.n} ${matDe(s)[0]}`)+(s.f?` +${s.f}`:'')};
+// sorteia uma peça. mn e mx limitam a raridade
+function novoItem(i,nv,{mn=0,mx=4,sorte=0}={}){let r=0,t=Math.random()*100,p=RAR.map((a,k)=>k<mn||k>mx?0:k?a.p*(1+sorte):a.p),so=p.reduce((a,b)=>a+b,0);t=Math.random()*so;for(r=0;r<4;r++){if(t<p[r])break;t-=p[r]}while(r>mn&&!p[r])r--;
+  const q=RAR[r].at[0]+Math.floor(Math.random()*(RAR[r].at[1]-RAR[r].at[0]+1))+(i==='amuleto'?1:0),ks=Object.keys(ATR).sort(()=>Math.random()-.5).slice(0,q);
+  return{i,n:1,nv:Math.max(1,Math.round(nv)),r,f:0,at:ks.map(k=>{const[,a,b,c]=ATR[k],v=rnd(a,b)*(c?1+.1*(nv-1):1)*(r>2?1.2:1);return[k,v<3?Math.round(v*10)/10:Math.round(v)]})}}
+const itemQualquer=(nv,o)=>novoItem(Object.keys(EQ)[Math.random()*Object.keys(EQ).length|0],nv,o);
+const soma=(S,k)=>{let t=0;for(const e in S.eq)if(S.eq[e])for(const[a,v]of S.eq[e].at)if(a===k)t+=v;return t},lenda=(S,i)=>Object.values(S.eq).some(s=>s&&s.r===4&&s.i===i);
+const danoItem=s=>4.2*EQ[s.i].dano*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f),defItem=s=>8*EQ[s.i].def*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f);
+const armaDe=S=>S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alvos:1};
+const vidaMax=S=>Math.round((100+6*(S.nv-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50,defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(s):0),0)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
+const danoBase=S=>(S.eq.arma?danoItem(S.eq.arma):2.4)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
+const critico=S=>.05+soma(S,'crit')/100+(armaDe(S).crit||0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
+// baús perto também contam para criar, forjar e atirar
+let bausPerto=()=>[];const pilhas=S=>[S.inv,...bausPerto(S)];
+const conta=(S,i)=>pilhas(S).reduce((t,l)=>l.reduce((n,s)=>n+(s&&s.i===i?s.n:0),t),0),maxP=i=>IT[i].fer||IT[i].eq||i==='marreta'?1:99;
+const guarda=(inv,s)=>{const mx=maxP(s.i);let n=s.n;if(mx>1)for(const v of inv)if(n&&v&&v.i===s.i&&v.n<mx){const q=Math.min(n,mx-v.n);v.n+=q;n-=q}for(let k=0;k<inv.length&&n;k++)if(!inv[k]){const q=Math.min(n,mx);inv[k]={...s,n:q};n-=q}return n};
+// entra na mochila; o que não couber espera em "sobra" e entra sozinho quando abrir espaço
+const da=(S,s,n=1)=>{const o=typeof s==='string'?{i:s,n}:s,r=guarda(S.inv,o);if(r)S.sobra.push({...o,n:r});return r},puxaSobra=S=>{let m=false;S.sobra=S.sobra.filter(s=>{const r=guarda(S.inv,s);if(r<s.n)m=true;s.n=r;return r>0});return m};
+const tira=(S,i,n=1)=>{if(conta(S,i)<n)return false;for(const l of pilhas(S))for(let k=l.length-1;k>=0&&n;k--){const s=l[k];if(s&&s.i===i){const q=Math.min(n,s.n);s.n-=q;n-=q;if(!s.n)l[k]=null}}return true};
+const temTudo=(S,c)=>Object.entries(c).every(([i,n])=>conta(S,i)>=n),paga=(S,c)=>temTudo(S,c)&&Object.entries(c).every(([i,n])=>tira(S,i,n));
+const veste=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return false;const e=IT[s.i].eq;S.inv[k]=S.eq[e]||null;S.eq[e]=s;if(s.r>=2)S.c.raro=1;S.hp=Math.min(S.hp,vidaMax(S));return true},despe=(S,e)=>{const s=S.eq[e],k=S.inv.indexOf(null);if(!s||k<0)return false;S.inv[k]=s;delete S.eq[e];S.hp=Math.min(S.hp,vidaMax(S));return true};
+// criar garante até Raro; Épico e Lendário só vêm dos inimigos e do Cerco
+function cria(S,r,perto){const[i,n,c,e,nv]=r;if(e&&!perto.has(e))return'perto';if(!temTudo(S,c))return'falta';paga(S,c);const s=nv?novoItem(i,nv,{mx:2}):{i,n};da(S,s);S.c['+'+i]=(S.c['+'+i]||0)+n;if(IT[i].fer==='picareta')S.c.picareta=1;
+  if(nv){if(IT[i].eq==='arma')S.c.arma=1;if(nv>=3)S.c.nv3=1;if(nv>=7)S.c.nv7=1;const k=S.inv.indexOf(S.inv.find(v=>v&&v.i===i&&v.nv===nv&&v.at===s.at));if(k>=0&&!S.eq[IT[i].eq])veste(S,k)}return s}
+const custoForja=s=>({insignia:2+s.f*2,...(s.nv>=14||s.f>=5?{cristal:1+(s.f>>1)}:s.nv>=7?{ferro:1+s.f}:{pedra:4+s.f*4}),...(s.f>=10?{estelar:s.f-8}:{})}),forja=(S,e)=>{const s=S.eq[e];if(!s||s.f>=FORJA_MAX[s.r]||!paga(S,custoForja(s)))return false;s.f++;S.c.forja++;return true};
+// recicla o que é Comum ou Incomum e não é melhor do que o que está vestido
+const pesoItem=s=>{const e=EQ[s.i];return((e.dano?danoItem(s)/e.cd*3:0)+(e.def?defItem(s):0))*(1+s.at.length*.05)+s.at.length*2};
+const seta=(S,s)=>{const a=S.eq[EQ[s.i].eq];if(!a)return 1;const d=pesoItem(s)-pesoItem(a);return Math.abs(d)<.5?0:Math.sign(d)},recicla=S=>{let n=0,q=0;S.inv.forEach((s,k)=>{if(s&&IT[s.i].eq&&s.r<2&&!s.f&&seta(S,s)<1){q+=1+s.r*2;n++;S.inv[k]=null}});if(q)da(S,'insignia',q);return[n,q]};
+const desmonta=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return 0;const q=1+s.r*2;S.inv[k]=null;da(S,'insignia',q);return q};
+const ganhaXP=(S,x)=>{S.xp+=Math.round(x);let n=0;while(S.xp>=xpPara(S.nv)){S.xp-=xpPara(S.nv);S.nv++;n++}if(n)S.hp=vidaMax(S);return n};
+const ferram=(S,t)=>{let m=null;for(const s of S.inv)if(s&&IT[s.i].fer===t&&(!m||IT[s.i].nv>m.nv))m=IT[s.i];return m};
+const tempoQuebra=(S,id)=>{const b=BL[id];if(!b.d)return Infinity;const f=b.f&&ferram(S,b.f);if((b.t||0)>(f?f.nv:0))return Infinity;return b.d/((f?f.vel:1)*(1+soma(S,'colheita')/100))};
+const nivelInimigo=(S,dist)=>1+Math.floor(dist/45)+Math.floor((S.dia-1)/3),fInim=nv=>({hp:1+.22*(nv-1),d:1+.12*(nv-1),xp:1+.3*(nv-1)});
+const kCerco=d=>1+Math.floor(Math.max(0,d-CERCO1)/DIAS_CERCO),povoDoCerco=(d,S)=>{if(S?.povD===d&&POVOS[S.pov])return S.pov;const v=S?.c.verdanos||0,r=S?.c.rochanos||0;return v!==r?(v>r?'verdanos':'rochanos'):['verdanos','rochanos'][(kCerco(d)-1)%2]},ondas=(d,S)=>{const k=Math.min(8,kCerco(d)),pv=povoDoCerco(d,S),p=POVOS[pv].p,lb=pv==='verdanos'?['lobo','lobo']:[],q=(a,b,c,f)=>[...Array(a).fill(p+'_soldado'),...Array(b).fill(p+'_atirador'),...Array(c).fill(p+'_especialista'),...Array(f).fill(p+'_comandante')];return[q(2+k,1,0,0),[...q(1+(k>>1),1+(k>>1),1,0),...lb],q(1+k,1,1+(k>>2),1)]};
+const noite=h=>h>.56&&h<.95,sol=h=>h<.5?1:h<.58?1-(h-.5)/.08*.86:h<.93?.14:.14+(h-.93)/.07*.86;
