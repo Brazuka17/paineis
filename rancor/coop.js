@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[10,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[12,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -70,9 +70,9 @@ const meuEst=()=>[r2(J.x),r2(J.y),r2(J.z),r2(J.yaw),r2(J.pit),bandeiras(),Math.m
 const meuPerfil=()=>{const m=EU?.vv||null,l=s=>s&&{i:s.i,n:1,nv:s.nv,r:s.r,f:0,l:s.l,cj:s.cj,at:[]};return{nome:meuNome(),cl:S.cl,d:Math.round(dps(S)),eq:Object.fromEntries(Object.entries(S.eq).filter(([k])=>k!=='amuleto'&&k!=='arma').map(([k,s])=>[k,l(s)])),mao:m&&{...l(m),n:1}}};
 const recebeEst=(o,a)=>{if(!Array.isArray(a))return;const n=a.map(v=>num(v));o.tx=n[0];o.ty=num(n[1],-10,90);o.tz=n[2];o.tyaw=n[3];o.pit=n[4];o.f=n[5]|0;o.hp=num(n[6],0,100);o.nv=num(n[7],1,999)|0;if(!o.veio){o.veio=1;o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}o.visto=performance.now()};
 // estado do mundo que o visitante copia
-const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
+const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
 const estMundo=()=>({ds:DIA_SEG/60,fn:estF(),...Object.fromEntries(CMUNDO.map(k=>[k,S[k]])),c:Object.fromEntries(Object.entries(S.c).filter(([k])=>ehCM(k))),cv:C?{povo:C.povo,onda:C.onda,d:C.d,inv:C.inv||0}:null,bt:BT?[BT.k,BT.onda]:null,db:[...danoBl].slice(0,250)});
-function copiaMundo(m){if(!m||typeof m!=='object')return;const o0=S.bt?.[1]||0;const q=limpaS({...m,cv:null,v:1,sem:S.sem,gen:S.gen,inv:[]});ligaDia(m.ds);copiaF(m.fn);for(const k of CMUNDO)S[k]=q[k];for(const k in S.c)if(ehCM(k))delete S.c[k];for(const k in q.c)if(ehCM(k))S.c[k]=q.c[k];danoBl.clear();for(const d of Array.isArray(m.db)?m.db:[])if(Array.isArray(d)&&/^-?\d+,\d+,-?\d+$/.test(d[0])&&d[1]>0)danoBl.set(d[0],num(d[1]));S.bt=Array.isArray(m.bt)?[String(m.bt[0]),num(m.bt[1],0,3)|0]:null;if(S.bt&&S.bt[1]>1&&S.bt[1]!==o0&&!J.morto&&ftL?.q.k===S.bt[0])cura(vidaMax(S)*.3,1);
+function copiaMundo(m){if(!m||typeof m!=='object')return;const o0=S.bt?.[1]||0;const q=limpaS({...m,cv:null,v:1,sem:S.sem,gen:S.gen,inv:[]});ligaDia(m.ds);copiaF(m.fn);for(const k of CMUNDO)S[k]=q[k];{const o=S.hi.k.ob;NS=o?{vis:1,x:o[0],z:o[2]}:null}for(const k in S.c)if(ehCM(k))delete S.c[k];for(const k in q.c)if(ehCM(k))S.c[k]=q.c[k];danoBl.clear();for(const d of Array.isArray(m.db)?m.db:[])if(Array.isArray(d)&&/^-?\d+,\d+,-?\d+$/.test(d[0])&&d[1]>0)danoBl.set(d[0],num(d[1]));S.bt=Array.isArray(m.bt)?[String(m.bt[0]),num(m.bt[1],0,3)|0]:null;if(S.bt&&S.bt[1]>1&&S.bt[1]!==o0&&!J.morto&&ftL?.q.k===S.bt[0])cura(vidaMax(S)*.3,1);
   if(m.cv&&Object.hasOwn(POVOS,m.cv.povo)){C=C||{t:99,pausa:0,lado:0,nasceu:1,rede:1};C.povo=m.cv.povo;C.onda=num(m.cv.onda,0,6)|0;C.d=num(m.cv.d,0,1e6);C.inv=num(m.cv.inv,0,4)|0}else C=null;ultH=''}
 const infoE=e=>[e.id,e.t,e.nv,e.cap||null,e.cerco?1:0,e.ac||'',r2(e.x),r2(e.y),r2(e.z),e.max,e.ali?1:0];
 const estE=e=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.max(1,Math.round(e.hp/e.max*1000)),(e.bravo?1:0)|(e.atq>0?2:0)|(e.foge?4:0)|(e.visto>0?8:0)|(e.mk?(ORDC.indexOf(e.mk.cl)+1)<<4|e.mk.n<<7:0)|(e.aberto>0?512:0)|(e.guarda?1024:0),ESTN.reduce((t,k,i)=>t|(tem(e,k)?1<<i:0),0)];
@@ -127,8 +127,10 @@ function evH(g,m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.gr){evG(m.gr);todos({gr:m.gr},g)}
   else if(m.le){const n=m.le[0]|0,p=num(m.le[1],.2,.8);if(n!==g.n)levanta(n,p)}
   else if(m.vo)votou(g.n,m.vo[0]|0,!!m.vo[1])
-  else if(m.vp){if(m.vp==='sairf'&&FN?.fim)voltaG('fim');else if(m.vp==='fenda'){if(DEFF(String(m.k)))propoe(g.n,g.nome,'fenda',{povo:m.k})}else if(['adeus','traicao','sairf'].includes(m.vp))propoe(g.n,g.nome,m.vp)}
-  else if(m.rn){if(emM()&&Array.isArray(m.rn))tocaRuna({x:m.rn[0]|0,y:m.rn[1]|0,z:m.rn[2]|0})}
+  else if(m.vp){if(m.vp==='sairf'&&FN?.fim)voltaG('fim');else if(m.vp==='fenda'){if(DEFF(String(m.k)))propoe(g.n,g.nome,'fenda',{povo:m.k})}else if(m.vp==='inf'){const n=num(m.n,1,9999)|0;propoe(g.n,g.nome,'inf',{n,s:(Array.isArray(m.s)?m.s:[]).filter(k=>SELO_T.includes(k)).slice(0,3)})}else if(['adeus','traicao','sairf'].includes(m.vp))propoe(g.n,g.nome,m.vp)}
+  else if(m.hm)marcaH(String(m.hm));
+  else if(m.hl)soltaH(String(m.hl));
+  else if(m.rn){if((emM()||emI())&&Array.isArray(m.rn))tocaRuna({x:m.rn[0]|0,y:m.rn[1]|0,z:m.rn[2]|0})}
   else if(m.trib){if(S.pac&&TRIB[S.pac.povo]&&!pagoPac()){S.pac.pago=S.px;geral(()=>avisa(`${g.nome} pagou o tributo dos ${nPac()}`,1))}}}
 // dormir: só pula a noite quando todos pedirem
 function dormeCo(){if(souC()){paraH({sono:1});return avisa('Esperando os outros dormirem',1)}querDormir(0,meuNome())}
@@ -170,6 +172,13 @@ function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.fe){const[k,sem,nv,lv]=m.fe;if((Object.hasOwn(FEN,k)||ehM(k))&&!FN){if(J.morto){J.morto=0;J.caido=0;S.hp=vidaMax(S)*.5}abreFenda(k,num(sem,-2147483648,2147483647)|0,num(nv,1,999)|0,num(lv,1,99)|0);fecha()}}
   else if(m.fv)fechaFenda(m.fv);
   else if(m.ma)premioAla(m.ma);
+  else if(m.hf){if(NPC[m.hf[0]])fala(m.hf[0],String(m.hf[1]).slice(0,240))}
+  else if(m.hp)premioH(m.hp);
+  else if('hn'in m)NS=Array.isArray(m.hn)?{vis:1,x:num(m.hn[0],-5e5,5e5),z:num(m.hn[1],-5e5,5e5)}:null;
+  else if(m.inq){const[t,h,nv,n,s]=m.inq;if(!FN&&Object.hasOwn(INFD,String(t))){if(J.morto){J.morto=0;J.caido=0;S.hp=vidaMax(S)*.5}abreInf(t,num(h,-2147483648,2147483647)|0,num(nv,1,99999)|0,num(n,1,9999)|0,(Array.isArray(s)?s:[]).filter(k=>SELO_T.includes(k)).slice(0,3))}}
+  else if(m.iq){if(emI()){FN.inf.p=num(m.iq[0],0,100);FN.inf.t=num(m.iq[1],-1e4,INF_T)}}
+  else if(m.inp)ligaPoder(String(m.inp));
+  else if(m.lvt){if(FN&&J.morto)levantado(.5)}
   else if(m.aw){const[x,z,r,t]=m.aw.map(v=>num(v));if(FN&&AV.length<90)aviso(x,z,Math.min(9,r),Math.min(6,Math.max(.05,t)),()=>{},/^#[0-9a-f]{6}$/.test(m.aw[4])?m.aw[4]:undefined)}
   else if(m.pg){const[x,z,r]=m.pg.map(v=>num(v));if(FN)visPega({x,z,r:Math.min(9,r)},EFN.includes(m.pg[3])?m.pg[3]:'rocha')}
   else if(m.tp){const[x,y,z]=m.tp.map(v=>num(v));if(FN){J.x=x;J.y=y;J.z=z;J.vx=J.vy=J.vz=0;enche();avisa('A arena se fechou: você foi levado até o grupo',1)}}

@@ -28,12 +28,15 @@ const setsDe=cl=>Object.keys(SETS).filter(k=>SETS[k].cl===cl),nCj=(S,k)=>{let n=
 const CJ_NV={vida:1,defesa:1,regen:1},atSet=(S,k,a)=>{const v=SETS[k].a[a]||0;return CJ_NV[a]?v*(1+.1*(nivE(S)-1))*(a==='regen'?.6:1):v};
 // somado em soma(): só conta para a classe dona do set
 const setSoma=(S,a)=>{let t=0,v;for(const e in S.eq){const k=S.eq[e]?.cj;if(!k||(v||(v={}))[k])continue;v[k]=1;if(temCj(k,2,S))t+=atSet(S,k,a)}return t};
+// essência das Fendas Infinitas: melhorias pequenas e sem fim. A compra fica em infinita.js
+const ESS={dano:['Fúria','+1% de dano',999],vida:['Vigor','+1% de vida',999],pele:['Pele de Pedra','1% menos dano recebido',999],crit:['Precisão','+0,5% de crítico',30],vel:['Ímpeto','+0,5% de velocidade',20],sorte:['Fortuna','+2% de chance de achar itens',30]};
+const essN=(S,k)=>S.fi?.e?.[k]||0,custoEss=n=>1+Math.floor(n/4),essSoma=(S,a)=>a==='crit'||a==='vel'?essN(S,a)*.5:a==='sorte'?essN(S,a)*2:0;
 // estado curto de luta, que não vai para o save
 const FX0=()=>({ct:0,ctT:0,jur:0,jurT:0,lua:0,alvo:null,alvoT:0,seqK:-1,seqN:0,seqT:0,lvA:{}});let FXS=FX0();
 // toda peça de conjunto da própria classe soma um pouco, mesmo misturada
 const pecasCj=S=>{let n=0;for(const e in S.eq){const k=S.eq[e]?.cj;if(k&&SETS[k].cl===S.cl)n++}return n};
-const luaM=S=>FXS.lua>0&&temCj('lua',6,S)?1.4:1,setDano=S=>{if(!S.cl)return 1;let m=1+.06*pecasCj(S);if(temCj('juramento',4,S))m*=1+.6*Math.max(0,1-S.hp/vidaMax(S));if(FXS.jur&&temCj('juramento',6,S))m*=1+.07*FXS.jur;if(temCj('brasa',6,S))m*=1.35;m*=luaM(S);return m};
-const setVida=S=>S.cl==='mago'&&temCj('brasa',6,S)?.7:1,setEsp=k=>k===1&&temCj('tempestade',4)?.6:k===1&&temCj('armadilhas',4)?.5:1,setPressa=()=>FXS.ct&&temCj('cortes',4)?1+.05*FXS.ct:1;
+const luaM=S=>FXS.lua>0&&temCj('lua',6,S)?1.4:1,setDano=S=>{const e0=(1+.01*essN(S,'dano'))*(typeof FN!=='undefined'&&FN?.inf&&podeI('furia')?1.6:1);if(!S.cl)return e0;let m=e0*(1+.06*pecasCj(S));if(temCj('juramento',4,S))m*=1+.6*Math.max(0,1-S.hp/vidaMax(S));if(FXS.jur&&temCj('juramento',6,S))m*=1+.07*FXS.jur;if(temCj('brasa',6,S))m*=1.35;m*=luaM(S);return m};
+const setVida=S=>(1+.01*essN(S,'vida'))*(S.cl==='mago'&&temCj('brasa',6,S)?.7:1),setEsp=k=>k===1&&temCj('tempestade',4)?.6:k===1&&temCj('armadilhas',4)?.5:1,setPressa=()=>FXS.ct&&temCj('cortes',4)?1+.05*FXS.ct:1;
 // ---------- peças
 const tipoCj=(cl,e)=>e==='arma'?armasDe(cl):Object.keys(EQ).filter(i=>EQ[i].eq===e&&!EQ[i].povo&&serveCl(cl,i));
 function pecaCj(k,e,nv){const l=tipoCj(SETS[k].cl,e),s=novoItem(l[Math.random()*l.length|0],nv,{mn:4});delete s.l;s.cj=k;return s}
@@ -87,7 +90,7 @@ function vigiaCj(dt){const F=FXS;F.inv6=temCj('inverno',6);if(F.ctT>0&&(F.ctT-=d
 const FINAL={guardiao:['Julgamento','at','Atordoa todos em volta e fere forte.'],mago:['Zero Absoluto','ex','Uma explosão que congela todos em volta.'],cacador:['Caçada Mortal','pe','Um golpe enorme no alvo mais forte por perto.'],curandeiro:['Bênção do Alvorecer','cu','Cura 35% da vida, protege por 6 segundos e fere em volta.'],ladino:['Execução','pe','Um golpe enorme, e em dobro se o alvo tem menos de 40% da vida.'],necromante:['Colheita Final','pu','Puxa todos para perto, fere e enche as suas almas.'],druida:['Fúria da Mata','ve','Prende e envenena todos em volta.']};
 const SEQ_N=3,prontoSeq=k=>FXS.seqT>0&&FXS.seqN>=SEQ_N&&FXS.seqK===1-k;
 function seqGolpe(){if(FXS.seqK<0||!habAberta(1))return;if(FXS.seqN<SEQ_N&&++FXS.seqN===SEQ_N){FXS.seqT=6;SOM.toca('nivel');numero(J.x,J.y+2.5,J.z,'COMBO PRONTO','combo')}}
-function fechaSeq(k){if(!prontoSeq(k)){FXS.seqK=k;FXS.seqN=0;FXS.seqT=9;return}FXS.seqK=-1;FXS.seqN=0;FXS.seqT=0;const[n,ef]=FINAL[S.cl],f=S.forma?S.forma.d*2:forcaH(),l=perto(ef==='pe'?16:8).sort((a,b)=>b.max-a.max),[fx,c]=EFC[ef],o=ef==='pe'&&l[0]||J;numero(o.x,o.y+3.4,o.z,n.toUpperCase()+'!','combo');efeito(fx,o.x,o.y+1.2,o.z,ef==='pe'?5:10,{t:.7,de:.3});anel(o.x,o.y,o.z,3,[c,'#ffffff'],36);SOM.toca('combo');treme(.12,.4);vib(50);trava(70);S.c.combosS=(S.c.combosS||0)+1;
+function fechaSeq(k){if(!prontoSeq(k)){FXS.seqK=k;FXS.seqN=0;FXS.seqT=9;return}FXS.seqK=-1;FXS.seqN=0;FXS.seqT=0;const[n,ef]=FINAL[S.cl],f=(S.forma?S.forma.d*2:forcaH())*(S.c.prova?1.5:1),l=perto(ef==='pe'?16:8).sort((a,b)=>b.max-a.max),[fx,c]=EFC[ef],o=ef==='pe'&&l[0]||J;numero(o.x,o.y+3.4,o.z,n.toUpperCase()+'!','combo');efeito(fx,o.x,o.y+1.2,o.z,ef==='pe'?5:10,{t:.7,de:.3});anel(o.x,o.y,o.z,3,[c,'#ffffff'],36);SOM.toca('combo');treme(.12,.4);vib(50);trava(70);S.c.combosS=(S.c.combosS||0)+1;if(FN?.inf?.prova)FN.inf.cb=1;
   if(ef==='cu'){cura(vidaMax(S)*.35,1);J.esc=6}if(ef==='pu')J.almas=4;for(const e of ef==='pe'?l.slice(0,1):l){if(ef==='pu')empurra(e,J,-8);if(ef==='at')aplica(e,'tonto',2.6);if(ef==='ve'){aplica(e,'preso',3.5);aplica(e,'veneno',6,'eu',f*.4)}const d=ef==='pe'?5*(S.cl==='ladino'&&e.hp<e.max*.4?2:1):ef==='ex'?2.6:2;fere(e,f*d,{magico:1,crit:ef==='pe'});if(ef==='ex'&&!e.fora)aplica(e,'congelado',3.5)}}
 // aliado do pacto que bate em quem você marcou com habilidade
 function golpeAli(m){const rel=(CO?.J||J).rel,meu=m.msT>rel,mk=CO?.host&&m.mk?.t>0?m.mk:null;if(!meu&&!mk||(FXS.gaT||0)>rel||m.fora)return;FXS.gaT=rel+2.5;m.msT=0;S.c.combosA=(S.c.combosA||0)+1;numero(m.x,m.y+3.2,m.z,'GOLPE ALIADO!','combo');efeito('luz',m.x,m.y+1.2,m.z,4,{t:.4});SOM.toca('combo',{x:m.x,z:m.z});SEMC++;fere(m,(meu?dps(S):danoDe(mk.n))*1.8,{magico:1,crit:1});SEMC--}

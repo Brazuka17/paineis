@@ -42,7 +42,7 @@ function fimOb(como){if(!S.ob)return;if(como==='traicao'){desmontaOb();avisa('El
 const cabeOb=(x,y,z)=>{const id=W.le(x,y,z);return(id===0||id===B.agua||ehMato(id)||ehFolha(id))&&!jogadores().some(o=>x+1>o.x-.4&&x<o.x+.4&&z+1>o.z-.4&&z<o.z+.4&&y+1>o.y&&y<o.y+1.9)};
 function passoOb(o){while(o.i<o.l.length){const i=o.i,x=o.c[0]+o.l[i],y=o.c[1]+o.l[i+1],z=o.c[2]+o.l[i+2];o.i+=4;W.garante(x>>4,z>>4);if(W.le(x,y,z)===o.l[i+3]||!cabeOb(x,y,z)||!BL[W.le(x,y-1,z)].s)continue;poeOb(x,y,z,o.l[i+3]);return[x,y,z,o.l[i+3]]}return null}
 function chamaObreiro(o){if(obE.filter(e=>!e.fora).length>1||!S.pac)return;const e=poeAli('soldado');if(e){e.obr=1;obE=[...obE.filter(e=>!e.fora),e]}}
-function vigiaOb(dt){const o=S.ob;if(FN||souC()||!o)return;if(o.p&&C){for(const e of obE)e.sai=e.sai||.3;obE=[];return regenera(o,dt)}if(!S.est||S.est[0]!==o.c[0]||S.est[2]!==o.c[2]||!o.on||S.pac?.povo!==o.p)return;
+function vigiaOb(dt){const o=S.ob;if(FN||souC()||!o)return;if(o.p&&(C||NS)){for(const e of obE)e.sai=e.sai||.3;obE=[];return regenera(o,dt)}if(!S.est||S.est[0]!==o.c[0]||S.est[2]!==o.c[2]||!o.on||S.pac?.povo!==o.p)return;
   if(o.i>=o.l.length){if(o.d===S.dia&&nivelPac(S)<=o.n&&altoOb()<=o.h)return;if(S.hora<.02||S.hora>.55)return;
     // manhã: confere o tributo, melhora com a confiança e recomeça a volta
     if(nivelPac(S)>o.n||altoOb()>o.h){const sobe=nivelPac(S)>o.n;o.n=nivelPac(S);o.h=altoOb();trocaPlano(o);geral(()=>cartaz('O reforço da base cresceu',`${sobe?REFORCO[o.p][o.n-1]:'As muralhas vão ficar mais altas'}.`,POVOS[o.p].em))}

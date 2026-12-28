@@ -151,3 +151,11 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `masmorra.js`: `MAS` (em dados.js), `DEFF(k)`=FEN ou MAS, `emM()`. Mundo pelo `geraF` com `zonaM` (6 ala, 7 passagem). `FN.alas`, `FN.chv`; 2 chaves abrem o covil. Tipos de ala em `ALA_N`. Dragões em `DRG`/`golpeDrg`/`voaDrg`; modelo `dragao()` com `def.asa` (7 ossos, `MAXO=7`). Elites: `AFX`, `viraElite`. Masmorra i dá o set i da classe. Escama leva peça de conjunto do +10 ao +15.
 - Mensagens novas: `ec` (escudo do grupo), `ma` (prêmio da ala), `rn` (runa tocada). `COV` 10. `S.pac.st` = Cerco sem tributo.
 - Testes: conjuntos, masmorra, masgrupo.
+
+## v36 (28/12/2026): Fendas Infinitas e a História
+- `infinita.js`: `FN.inf` {n,p,t,T,s,pod,prova}. Tema `i_<chave>` (TEMA e INFD), mundo com `zonaM`. `SELOS` (até 3), `levaI`, `contaI`, `creditaI`, `premioI`. Lá dentro ninguém larga item nem soma rancor. `S.fi` pessoal; `ESS`/`essN` em conjuntos.js. Cair custa 20 s (`voltaI`).
+- `historia.js`: `ATOS` (passos com t, l, v, i, f, p, b, nv), `S.hi` do mundo (CMUNDO): só o anfitrião avança; visitante manda `hm` (marca) e `hl` (solta). `HIS` lugares (entram em `DEFF` e `localF`), `fincaH`, `cenaH` (gente em cena, em `CENAH`, sem entrar em E), `fala`. `NS` = Noite Sem Amanhecer (hora presa em .75; `vigiaCerco` parado). `kH().ob` marca o Obelisco para ser limpo ao recarregar. Provação = Fenda Infinita com `prova`.
+- `S.bp`: baú ganho e não aberto, pago por `pagaBau` assim que a pessoa está fora. `S.mal`: alas já premiadas no dia.
+- Inimigo com `e.fen` não some por distância. `e.sc` não larga nada.
+- Mensagens: `inq`, `iq`, `inp`, `lvt`, `hf`, `hp`, `hm`, `hl`, `hn`. `COV` 12.
+- Testes: infinita, infgrupo, historia, histgrupo.

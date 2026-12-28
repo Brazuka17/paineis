@@ -76,6 +76,6 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 
 
 ## Ordem combinada em 28/12/2026
-1. [x] Incursões (v29)  2. [x] Base e aliança, com invasões noturnas mais perigosas (v30)  3. [x] Masmorras e conjuntos (v34)  4. [ ] História no Diário (cinco atos)  5. [ ] Guerra  6. [ ] Comércio (Mercado por insígnias já na v32)
+1. [x] Incursões (v29)  2. [x] Base e aliança, com invasões noturnas mais perigosas (v30)  3. [x] Masmorras e conjuntos (v34)  4. [x] História no Diário (v36)  5. [ ] Guerra  6. [ ] Comércio (Mercado por insígnias já na v32)
 Próxima: v33 = Masmorras + 21 sets (2/4/6 peças, 3 por classe; tabela na nota do Obsidian) e combos também sozinho. Depois: Fenda Infinita, elites com poderes, extrair poder lendário, encantar. Pedir revisão também do que entrou por último na v32.
 Sobras da revisão da v29: braço em primeira pessoa com cara de caixa, ícones pequenos de comida e água, botões de texto sem moldura de metal, mapa que some ao rolar a lista deitado.
