@@ -1,0 +1,43 @@
+# co-op parte 2: combos, levantar, Cerco por jogadores e votação. RTC=0 testa sem a ligação direta
+from coop import *
+sv=subprocess.Popen(['node',os.environ.get('SERV','/home/claude/rede/servidores.js')],stdout=subprocess.DEVNULL);atexit.register(sv.kill);time.sleep(1)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    A=cel(p,b,'Ana','guardiao',12);A.evaluate("S.eq.sec=novoItem('escudo',12,{mn:1});refazEu();abreSala()");ate(A,"CO.R&&CO.R.prontas()===2");cod=A.evaluate('CO.cod')
+    print('# Cerco sozinho e em grupo');um=A.evaluate("[nJog(),reforca(ondas(8,{...S,dia:8,px:8})[0]).length]")
+    G=[]
+    for n,c,k in[('Beto','mago',9),('Caio','curandeiro',9)]:
+        g=cel(p,b,n,c,k);G.append(g);ok(n+' entrou',entra(g,cod))
+    B,D=G;T=[A,B,D]
+    for g in T:g.evaluate(PL)
+    A.evaluate("plano(12);window.X0=-26;window.Z0=fl(J.z);S.hora=.3;E.forEach(some);limpaE()");z0=A.evaluate('Z0')
+    for g in G:g.evaluate(f"window.X0=-26;window.Z0={z0}");ate(g,"W.le(X0+12,40,Z0+12)===B.pedra")
+    for g,x in zip(T,(0,2,-2)):g.evaluate(f"jt(X0+({x}),Z0);J.yaw=0")
+    ate(A,"CO.g.every(g=>Math.abs(g.o.z-Z0-.5)<.3&&g.pf?.d>1)")
+    tr=A.evaluate("[nJog(),reforca(ondas(8,{...S,dia:8,px:8})[0]).length]");ok('onda cresce com 3 jogadores',um[0]==1 and tr[0]==3 and tr[1]>um[1]*1.4,[um,tr])
+    ok('chefe ganha mais vida que soldado',A.evaluate("(()=>{const q=t=>{const a=nasceBicho(t,X0+8,41,Z0+8,3),v=a.max;vidaCerco(a);const r=a.max/v;some(a);return r};const s=q('roc_soldado'),c=q('roc_comandante');limpaE();return s>1.25&&s<1.35&&c>2})()"))
+    print('# combos');A.evaluate("window.e1=poeE('roc_soldado',0,-4,30);e1.est.preso={t:99};e1.max=e1.hp=1e5;window.e2=poeE('roc_soldado',2,-5,30);e2.est.preso={t:99};e2.max=e2.hp=1e5");ok('inimigos nos três',ate(B,"E.length===2")and ate(D,"E.length===2"))
+    A.evaluate("fere(e1,5)");A.wait_for_timeout(400);ok('golpe comum não marca',A.evaluate("!e1.mk"));B.evaluate("J.rec={};S.eq.arma=novoItem('cajado',9);usaHab(0)");ok('habilidade do Mago marca',ate(A,"e1.mk?.cl==='mago'&&e1.mk.n===1",6),A.evaluate("JSON.stringify(e1.mk)"))
+    ok('marca aparece para o Curandeiro',ate(D,"E.some(e=>marcaAmiga(e)?.cl==='mago')",4));ok('  e não para quem marcou',B.evaluate("!E.some(e=>marcaAmiga(e))"));B.evaluate("J.rec={};usaHab(0)");A.wait_for_timeout(300);A.evaluate("e1.hp=1e5;window.cb0=S.c.combosG||0;monta();roda(.1);flutua(.03);quad()");A.screenshot(path='/tmp/mk.png')
+    ok('losango na barra',A.evaluate("e1.barra.classList.contains('mk')"));A.evaluate("e1.mk={n:1,cl:'mago',t:5};fere(e1,5)");ok('golpe do Guardião fecha a Avalanche',A.evaluate("(S.c.combosG||0)===cb0+1&&e1.hp<1e5-20&&e2.hp<1e5&&!e1.mk"),A.evaluate("[e1.hp,e2.hp,S.c.combosG]"));A.evaluate("flutua(.03);quad()");A.screenshot(path='/tmp/cb.png');ok('conta para o Mago também',ate(B,"S.c.combosG===1",5))
+    ok('um uso, um combo',A.evaluate("(()=>{CO.cbT=-1e9;const n=S.c.combosG;fere(e2,5);return S.c.combosG===n})()"))
+    B.evaluate("J.rec={};S.hp=30");D.evaluate("S.hp=20;window.c0=S.c.combosG||0");A.evaluate("e1.mk={n:1,cl:'mago',t:5};CO.cbT=-1e9;S.hp=40;window.t0=J.tri||0");D.evaluate("fere(E.find(e=>e.hp>1),5)")
+    A.wait_for_timeout(200);ok('visitante também fecha: Aurora cura o grupo',ate(D,"S.c.combosG===c0+1&&S.hp>35",6)and ate(A,"S.hp>45",4)and ate(B,"S.hp>38",4),[g.evaluate("S.hp") for g in T]);ok('tanque, dano e suporte: Tríade nos três',all(ate(g,"J.tri>0&&S.tri===1",5) for g in T))
+    ok('Tríade não fica gravada',A.evaluate("limpaS(JSON.parse(pacote0())).tri===undefined"));ok('todos os pares têm combo',A.evaluate("ORDC.every(a=>ORDC.every(b=>a===b||COMBOS[COMBOK[comboDe(a,b)]]))&&COMBOK.length===21"))
+    for cl in ['cacador','ladino','necromante','druida','guardiao','curandeiro']:A.evaluate(f"CO.cbT=-1e9;e1.hp=1e5;e1.fora||combina(e1,{{n:1,cl:'mago',t:5}},2,'{cl}')")
+    ok('efeitos de todos os tipos sem erro',not errs,errs[:3]);A.evaluate("E.forEach(some);limpaE()")
+    print('# suporte');B.evaluate("S.hp=30;J.tri=0");D.evaluate("jt(X0,Z0+1)");D.wait_for_timeout(500);D.evaluate("J.rec={};usaHab(0)");ok('Toque de Luz cura os amigos',ate(B,"S.hp>55",5),B.evaluate("S.hp"));B.evaluate("S.hp=20;jt(X0+1,Z0+1)");D.evaluate("J.rec={};usaHab(1)");ok('Círculo de Luz cura os amigos',ate(B,"S.hp>32",7),B.evaluate("S.hp"))
+    print('# cair e levantar');B.evaluate("window.x0=S.xp=50;J.imune=0;S.hp=1;S.veneno=0;apanha(1e4,null,{semBloq:1})");ok('cai e espera ajuda',B.evaluate("J.caido===1&&J.morto>10&&S.xp===x0"));ok('botão de desistir',B.evaluate("acoesPerto()[0]?.[1]==='desiste'"));ate(A,"CO.g[0].o.f&1");A.evaluate("jt(X0+1,Z0+2);J.usoT=0;roda(.4);monta();J.yaw=0;J.pit=-.3;roda(.3);animaCo(.03);quad()");A.screenshot(path='/tmp/cai.png')
+    ok('botão Levantar no amigo',A.evaluate("$('#bps').innerText.includes('Levantar Beto')||$('#bps').innerText.includes('Levantando')"),A.evaluate("$('#bps').innerText"));A.evaluate("comecaLevanta(1)");ok('levanta em 3 segundos',ate(B,"!J.morto&&S.hp>10&&S.hp<vidaMax(S)*.6",9),B.evaluate("[J.morto,S.hp]"));ok('sem perder experiência',B.evaluate("S.xp>=x0||S.nv>9"))
+    B.evaluate("jt(X0+9,Z0+9);J.imune=0;S.hp=1;apanha(1e4,null,{semBloq:1})");ate(A,"CO.g[0].o.f&1");A.evaluate("comecaLevanta(1);roda(.5)");ok('longe não levanta',B.evaluate("J.morto>0"));B.evaluate("desiste()");ok('desistir renasce',ate(B,"!J.morto&&S.hp>0",5));B.evaluate("J.imune=1e9")
+    A.evaluate("J.imune=0;S.hp=1;apanha(1e4,null,{semBloq:1})");ok('anfitrião também espera',A.evaluate("J.caido===1"));B.evaluate("jt(fl(CO.o.get(0).x)+1,fl(CO.o.get(0).z))");B.wait_for_timeout(300);B.evaluate("comecaLevanta(0)");ok('visitante levanta o anfitrião',ate(A,"!J.morto",9))
+    D.evaluate("jt(fl(J.x),fl(J.z));J.imune=0;S.hp=1;apanha(1e4,null,{semBloq:1})");B.evaluate("J.imune=0;S.hp=1;apanha(1e4,null,{semBloq:1})");A.wait_for_timeout(400);A.evaluate("J.imune=0;S.hp=1;apanha(1e4,null,{semBloq:1})");ok('todos caídos: ninguém fica preso',all(ate(g,"!J.morto",9) for g in T));[g.evaluate("J.imune=1e9;S.hp=vidaMax(S)") for g in T]
+    print('# votação');A.evaluate("jt(X0,Z0);S.c.cercos=1;mudaBloco(X0,41,Z0+4,B.estandarte);S.est=[X0,41,Z0+4];S.inv.fill(null);da(S,'pacver',1);J.sel=0;S.dia=4;S.px=9;S.aviso=4;propoe(0,'Ana','firma',{povo:'verdanos',pos:[X0+3,41,Z0+4]})")
+    ok('votação chega aos visitantes',ate(B,"!$('#voto').hidden&&$('#voto').innerText.includes('Elfos')")and ate(D,"!!votoA"));B.evaluate("quad()");B.screenshot(path='/tmp/voto.png');A.evaluate("quad()");A.screenshot(path='/tmp/votoA.png');B.evaluate("vota(0)");A.wait_for_timeout(500);ok('ainda sem pacto',A.evaluate("!S.pac&&!!CO.voto"));D.evaluate("vota(1)")
+    ok('2 a 1: pacto firmado para todos',ate(A,"S.pac?.povo==='verdanos'&&W.le(X0+3,41,Z0+4)===B.pacver&&!conta(S,'pacver')",6)and ate(B,"S.pac?.povo==='verdanos'",6),A.evaluate("JSON.stringify([S.pac,!!CO.voto])"));ok('janela fecha',all(ate(g,"$('#voto').hidden",4) for g in T))
+    B.evaluate("abre('pacto');$('[data-a=ptrai]').click();P.certeza-=2000;$('[data-a=ptrai]').click()");ok('visitante propõe trair',ate(A,"CO.voto?.tipo==='traicao'&&!votoA?.ja",5));A.evaluate("vota(0)");D.evaluate("vota(0)");ok('recusado: pacto continua',ate(A,"!CO.voto",5)and A.evaluate("!!S.pac"))
+    B.evaluate("paraH({vp:'traicao'})");ate(A,"!!CO.voto",5);D.evaluate("deixaSala(null)");ok('quem sai não trava a votação',ate(A,"CO.g.length===1",8));A.evaluate("vota(0)");ok('empate vale o anfitrião',ate(A,"!CO.voto",5)and A.evaluate("!!S.pac"));B.evaluate("paraH({vp:'traicao'})");ate(A,"!!CO.voto",5);A.evaluate("CO.voto.t=.1");ok('tempo acaba e conta os votos',ate(A,"!CO.voto&&!S.pac",6))
+    A.evaluate("S.pac={povo:'rochanos',pos:[X0+3,41,Z0+4],faltas:0,pago:0,d:S.dia};S.trai='';ultH=''");ate(B,"S.pac?.povo==='rochanos'",6);B.evaluate("for(const i in tributo(S))da(S,i,tributo(S)[i]);abre('pacto');$('[data-a=ptrib]').click()");ok('visitante paga o tributo',ate(A,"pagoPac()",6))
+    print('# Cerco em dupla até o fim');A.evaluate("S.pac=null;E.forEach(some);limpaE();S.dia=8;S.px=8;S.aviso=8;S.hora=.61");ok('Cerco com tropa maior',ate(A,"C&&E.filter(e=>e.cerco).length>=6",20)and ate(B,"!!C&&E.length>=5",10),[A.evaluate("E.length"),B.evaluate("E.length")]);B.evaluate("abre('sala')");B.wait_for_timeout(300);B.screenshot(path='/tmp/sl.png');A.evaluate("fimCerco(true)")
+    B.evaluate("fecha();deixaSala('fim')");ok('sair limpa tudo',B.evaluate("!CO&&$('#voto').hidden&&S.sem===7&&!J.caido"));A.evaluate("deixaSala(null);J.imune=0;S.hp=1;apanha(1e5,null,{semBloq:1})");ok('sozinho, cai como antes',A.evaluate("!J.caido&&J.morto<=3.2"));ok('sem erros',not errs,errs[:6])
+print('RESULTADO:',falhas or 'tudo certo')

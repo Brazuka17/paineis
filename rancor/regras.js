@@ -22,7 +22,7 @@ const GARRA={dano:1,cd:.5,alc:3.6,alvos:4};
 const armaDe=S=>S.forma?GARRA:S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alvos:1};
 const vidaMax=S=>Math.round((100+6*(S.nv-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50&&S.pac?.povo!=='demonios',defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(s):0),0)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
 const afina=S=>CLASSES[S.cl]?.af.includes(S.eq.arma?.i)?1.2:1;
-const danoBase=S=>S.forma?S.forma.d*.5/(1+critico(S)):(S.eq.arma?danoItem(S.eq.arma):2.4)*afina(S)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(temPac(S,'orcs',3)&&S.hp<vidaMax(S)/2?1.2:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
+const danoBase=S=>S.forma?S.forma.d*.5/(1+critico(S)):(S.eq.arma?danoItem(S.eq.arma):2.4)*afina(S)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(S.tri?1.25:1)*(temPac(S,'orcs',3)&&S.hp<vidaMax(S)/2?1.2:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
 const critico=S=>.05+(S.cl==='ladino'?.05:0)+soma(S,'crit')/100+(armaDe(S).crit||0)+(S.fur?.15:0)+(S.mz?.1:0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
 // baús perto também contam para criar, forjar e atirar
 let bausPerto=()=>[];const pilhas=S=>[S.inv,...bausPerto(S)];

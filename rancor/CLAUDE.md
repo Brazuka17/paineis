@@ -78,3 +78,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `DIA_SEG` é variável (`ligaDia`): 15 minutos por padrão, 10 a 30 no Menu. O Cerco dura no máximo `CERCO_SEG`, seja qual for a noite. Fome e sede não dependem do dia.
 - Missão: `misA` conta 30 s (`MIS_SEG`) e encolhe `#mis` para o selo `.cur`; o primeiro toque reabre, o segundo abre o painel.
 - Mochila: `S.bol` (0 a 4) e `BOLSAS`; `S.inv` tem sempre `vagasDe(S.bol)` espaços. `VAGAS` é só o tamanho inicial.
+
+## Co-op, parte 2 (v23)
+- `grupo.js`, depois de `coop.js`. Combos: habilidade (dentro de `comHab`) marca o inimigo em `e.mk`; golpe de outra classe fecha em `hostToca`/`combina`. Tabela `COMBOS` por par de classes. Dano automático usa `SEMC++`/`SEMC--`, para não fechar combo; durante `pensa`, `CBX` bloqueia.
+- Classe nova: pôr em `PAPEIS`, `VISH` e nos pares de `COMBOS`. A marca viaja em 3 bits: até 7 classes. Com mais, aumentar os bits em `estE` e `ligeiroC`.
+- Cair em grupo: `J.caido`, 25 s, `levantado(p)`; sem ninguém de pé, volta ao renascer comum. Cerco: `reforca` (tropa) e `vidaCerco`. Votação: `propoe`, `VOTOS`, `cumpre`.
+- Teste: `python3 testes/grupo.py` (e `RTC=0`).
