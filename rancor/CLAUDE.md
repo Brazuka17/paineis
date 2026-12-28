@@ -1,0 +1,39 @@
+# Rancor: guia para quem for mexer no jogo
+
+Sobrevivência em mundo aberto de blocos, RPG de ação e saque de itens, para celular deitado e computador. Co-op para até 4 (ainda não feito). **Sem zumbis.**
+Ciclo: coletar e construir, invadir Fendas, defender a base no Cerco, vencer Soberanos, evoluir. Frase da capa: "Construa de dia. Defenda à noite."
+
+Fonte das regras: a nota "RANCOR — Bíblia de Design, Direção Visual e Engenharia", no Obsidian do Rafa. O andamento fica em `docs/PLANO.md`. As metas visuais ficam em `docs/art-refs/`.
+
+## Mundo e povos
+Nós somos os **Humanos**. Cinco raças rivais, uma por ato (nome interno entre parênteses, que os jogos salvos usam e não pode mudar):
+1. Elfos (`verdanos`), mata, Sylgor. Altos, cerca de 2,1 blocos.
+2. Anões (`rochanos`), montanha, Brakk. Baixos e largos, 1,4 bloco.
+3. Orcs, deserto, Zarakh. Curvados e maciços, 2,3 blocos.
+4. Golens, cavernas, Colosso das Profundezas. 2,8 blocos.
+5. Demônios, fim do jogo, Malgor, o Senhor da Fenda.
+
+## Sete classes, escolhidas no nível 5
+Guardião (dourado, tanque), Mago (ciano), Caçador (verde e âmbar), Curandeiro (branco e verde-limão), Ladino (cinza-azulado e amarelo), Necromante (roxo), Druida (musgo, casca e esmeralda). No nível 12, uma Provação dá uma habilidade de outra classe.
+Combo assinatura, **Estilhaço**: gelo do Mago e golpe físico de Guardião ou Ladino.
+
+## Visual
+- Blocos e bonecos de arestas vivas, sempre com textura em pontos. Nada de plástico liso nem canto chanfrado.
+- Paleta: verde `#3D612D`, madeira `#6E492A`, pedra `#5E6368`, ouro `#D9A436`.
+- Dia quente de fim de tarde; noite azul-índigo e legível; fogo âmbar. Névoa nunca magenta.
+- Brilho forte só em runas, magia, óleo em chamas e combos.
+
+## Regras que não se quebram
+- Bloco novo entra **no fim** de `DEF`, em `dados.js`: o mundo salvo guarda o número do bloco.
+- Mudança na geração do mundo só com `gen` novo, para não alterar mundos existentes.
+- `localStorage` e cache só com prefixo `rancor-`: o endereço é dividido com outros apps.
+- A cada versão, subir `V` em `sw.js` e incluir ali todo arquivo novo.
+- Tudo local: sem CDN e sem rede.
+- Capitães nascem de quem derrubou a muralha e fugiu. Nunca promover o inimigo que matou o jogador, nem criar relação entre inimigos (sistema Nemesis, patente da Warner até 2036).
+- Nomes, arte e itens próprios.
+
+## Arquivos
+`dados.js` números e textos, `mundo.js` geração e malha, `regras.js` itens e contas, `arte.js` texturas e bonecos, `motor.js` desenho, luz, céu e sons, `bichos.js` inimigos e Cerco, `pactos.js` alianças, `tela.js` HUD e painéis, `jogo.js` controles, câmera e laço.
+
+## Antes de publicar
+`node testes/regras.js`, `python3 testes/jogo.py`, `python3 testes/app.py`, e olhar fotos de verdade seguindo `testes/criticos.md`.
