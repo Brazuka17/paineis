@@ -91,9 +91,12 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Aliados no Cerco: `pactos.js`, `e.ali`, `pensaAli`, `TROPA_ALI` por nível de confiança. Dano é fração da vida do alvo: não desequilibra com o nível.
 - Testes: `testes/fendag.py`.
 
-## Som (v25)
-- `som.js` + arquivos em `som1/`, gerados por `/home/claude/rancor-som/grava.py` (instrumentos em `inst.py`, músicas em `musica.py`, efeitos em `efeitos.py`). Cache próprio `rancor-som-1`, que atravessa versões: mudou algum arquivo, criar `som2/` e trocar `PASTA_S`, o cache e o `sw.js`.
-- `SOM.toca(nome,{x,z,v,r})`: com posição, ouve de lado e longe. Dentro de `vive(e)` a posição é a do inimigo (`SOM.em`). `alvo()` decide músicas e ambientes. Músicas do Cerco e `r_<povo>` têm o mesmo andamento e entram na mesma batida.
+## Som (v25, refeito na v37)
+- `som.js` + arquivos em `som2/`, gerados por `/home/claude/rancor-som2/grava.py` (cópia em `docs/som/`): `inst.py` (instrumentos da VSCO 2 CE, cada nota medida e afinada), `musica.py`, `efeitos.py` (gravações CC0). Fontes e licenças em `docs/som/CREDITOS.md`. As amostras ficam em `/home/claude/livre`, fora do repositório.
+- **Regra:** material soa como material (criar, bater, pôr, pegar: sem nota). Nota só em recompensa e aviso, sempre em ré e no mesmo tom (`AFINA`). `FANF` abaixa a música enquanto toca. Itens pegos em sequência sobem a escala `col_a..g`.
+- **Tema do Rancor:** ré mi fá lá sol (`TEMA`), na capa, no Cerco, em `missao`, `raro` e `vitoria`. Cadência das fanfarras: si bemol, dó, ré maior. Tudo composto para o jogo: nunca citar melodia de outro jogo.
+- Cache próprio `rancor-som-2`, que atravessa versões: mudou algum arquivo já publicado, criar `som3/` e trocar `PASTA_S`, o cache, o `sw.js`, `testes/som.py` e `testes/app.py`.
+- `SOM.toca(nome,{x,z,v,r})`: com posição, ouve de lado e longe. `alvo()` decide músicas e ambientes. Músicas do Cerco e `r_<povo>` têm o mesmo andamento e entram na mesma batida.
 - Teste: `python3 testes/som.py`.
 
 ## Sem esquiva (v26)

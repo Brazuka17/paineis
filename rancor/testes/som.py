@@ -1,12 +1,12 @@
 # som: arquivos, nomes, músicas certas em cada momento, volumes sem estourar
 from base import *
 import re,json
-I=json.load(open(os.path.join(JOGO,'som1','indice.json')));nomes={re.sub(r'\d$','',k) for k in I['sfx']}|{'_vem'}|set(I['sfx'])|{'bate','quebra'};us=set()
+I=json.load(open(os.path.join(JOGO,'som2','indice.json')));nomes={re.sub(r'\d$','',k) for k in I['sfx']}|{'_vem'}|set(I['sfx'])|{'bate','quebra'};us=set()
 for f in os.listdir(JOGO):
     if f.endswith('.js') and 'three' not in f:
         for m in re.finditer(r"SOM\.toca\(([^)]*)",open(os.path.join(JOGO,f)).read()):us|={x for x in re.findall(r"(?<![=!]=)'([a-z_]{3,})'",m.group(1))}
 ok('todo efeito chamado existe',not[u for u in us if u not in nomes and u+'_' not in{n[:2]+'_' for n in nomes} and u not in('madeira','magia','flecha','agua','pedra')and not u.endswith('_')],[u for u in us if u not in nomes])
-ok('todos os arquivos existem',all(os.path.getsize(os.path.join(JOGO,'som1',k+'.mp3'))>9000 for k in list(I['mus'])+['efeitos']))
+ok('todos os arquivos existem',all(os.path.getsize(os.path.join(JOGO,'som2',k+'.mp3'))>9000 for k in list(I['mus'])+['efeitos']))
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']);g=b.new_page(viewport={'width':844,'height':390});g.on('pageerror',lambda e:errs.append(str(e)[:300]));g.goto(U);g.wait_for_function('typeof S!=="undefined"&&S&&W');J=g.evaluate
     J("RAIO=3;SOM.liga();window.vv=setInterval(()=>SOM.passo(.12),120);0");

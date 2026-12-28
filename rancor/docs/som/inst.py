@@ -1,78 +1,82 @@
-# instrumentos sintetizados para o Rancor. Tudo em 32 kHz
-import numpy as np
-from scipy.signal import butter,sosfilt,fftconvolve,lfilter
-SR=32000;R=np.random.default_rng(7);T2=2*np.pi
-def n(d):return max(1,int(d*SR))
-def t(d):return np.arange(n(d))/SR
-def lp(x,f,o=2):return sosfilt(butter(o,min(f,SR*.48),'low',fs=SR,output='sos'),x)
-def hp(x,f,o=2):return sosfilt(butter(o,f,'high',fs=SR,output='sos'),x)
-def bp(x,a,b,o=2):return sosfilt(butter(o,[a,min(b,SR*.48)],'band',fs=SR,output='sos'),x)
-def res(x,f,q):# ressonador: pico em f
-    w=T2*f/SR;a=np.sin(w)/(2*q);return lfilter([a,0,-a],[1+a,-2*np.cos(w),1-a],x)
-def ru(d):return R.standard_normal(n(d))*.35
-def rosa(d):
-    X=np.fft.rfft(R.standard_normal(n(d)));f=np.arange(len(X));f[0]=1;x=np.fft.irfft(X/np.sqrt(f),n(d));return x/np.abs(x).max()
-def env(d,a=.005,r=.1,k=0):
-    q=t(d);e=np.minimum(1,q/max(a,1e-4))*np.minimum(1,np.maximum(0,(d-q)/max(r,1e-4)));return e*np.exp(-k*q)
-def dec(d,k,a=.002):q=t(d);return np.minimum(1,q/a)*np.exp(-k*q)*np.minimum(1,(d-q)/.01)
-def freq(m):return 440*2**((m-69)/12)
-def tab(sp,N=4096):# um ciclo de onda a partir do peso de cada harmônico
-    X=np.zeros(N//2+1,complex)
-    for k,a in enumerate(sp,1):X[k]=a*np.exp(1j*(k*k*.7))
-    x=np.fft.irfft(X,N);return x/np.abs(x).max()
-def osc(tb,f,d,fase=0):# f pode variar no tempo
-    f=np.broadcast_to(f,n(d));p=(np.cumsum(f)/SR+fase)%1*len(tb);i=p.astype(int);u=p-i;return tb[i%len(tb)]*(1-u)+tb[(i+1)%len(tb)]*u
-def harm(f,fn,mx=60):return[fn(k*f) /1 if k*f<SR*.45 else 0 for k in range(1,mx)]
-def corda(f,d,br=.5,v=1):# alaúde dedilhado (Karplus-Strong em blocos)
-    N=int(SR/f);L=n(d);y=np.zeros(L+N+2);x=lp(R.standard_normal(N+1),1200+5200*br);x-=x.mean();x/=np.abs(x).max()+1e-9;p=max(1,int(N*.18));x=x-np.roll(x,p)*.7;y[:N+1]=x[:N+1];g=.5**(1/(f*(.55+.9*(1-min(1,f/900)))))
-    i=N+1
-    while i<L:
-        m=min(N-1,L-i);y[i:i+m]=g*(.62*y[i-N:i-N+m]+.38*y[i-N-1:i-N-1+m]);i+=m
-    q=np.arange(L)*(f*(N+.38)/SR);k=q.astype(int).clip(0,L-1);u=q-k;y=y[k]*(1-u)+y[(k+1).clip(0,L-1)]*u
-    y=y+.35*res(y,210,3)+.2*res(y,420,4);y*=np.minimum(1,(d-t(d))/.05);return y/np.abs(y).max()*v
-def arco(f,d,br=.5,v=1,a=.12,r=.25):# naipe de cordas: seis vozes desafinadas
-    tb=tab(harm(f,lambda h:(f/h)**1.05/(1+(h/(900+2600*br))**2)));y=0;q=t(d);vi=np.minimum(1,q/.5)
-    for k in range(6):y=y+osc(tb,f*2**((R.normal(0,7)+4.5*vi*np.sin(T2*(4.6+R.random())*q+R.random()*6))/1200),d,R.random())
-    return y/4*env(d,a,r)*v
-def coro(f,d,v=1,a=.35,r=.5,vog=(700,1150,2700)):
-    w=lambda h:(f/h)**.6*(sum(g*np.exp(-((h-c)/b)**2)for c,g,b in zip(vog,(1,.6,.22),(160,190,320)))+.03);tb=tab(harm(f,w));y=0;q=t(d)
-    for k in range(7):y=y+osc(tb,f*2**((R.normal(0,9)+11*np.sin(T2*(4.7+R.random())*q+R.random()*6))/1200),d,R.random())
-    return(y/4.5+bp(ru(d),1500,5000)*.03)*env(d,a,r)*v
-def flauta(f,d,v=1):
-    q=t(d);vi=np.clip((q-.25)/.4,0,1);f1=f*2**((14*vi*np.sin(T2*5.1*q)-25*np.exp(-q*28))/1200);tb=tab([1,.28,.16,.05,.03]);am=1+.12*vi*np.sin(T2*5.1*q+.6)
-    return(osc(tb,f1,d)*am+bp(ru(d),f*1.5,min(9000,f*8))*(.09+.35*np.exp(-q*30)))*env(d,.045,min(.14,d*.3))*v
-def trompa(f,d,v=1,br=.6,a=.06):
-    esc=tab(harm(f,lambda h:(f/h)**1.7));cl=tab(harm(f,lambda h:(f/h)**.75/(1+(h/(1500+1800*br))**3)));q=t(d);e=env(d,a,.16);fo=np.clip(e**1.6*(.6+.4*np.exp(-q*2.5))*br*1.3,0,1);y=0
-    for k in range(3):y=y+osc(esc,f*2**((R.normal(0,5)-40*np.exp(-q*35))/1200),d,.3*k)*(1-fo)+osc(cl,f*2**(R.normal(0,5)/1200),d,.3*k)*fo
-    return y/2.4*e*v
-def harpa(f,d,v=1):q=t(d);return(np.sin(T2*f*q+1.3*np.exp(-q*7)*np.sin(T2*f*3.01*q))*np.exp(-q*2.2)+.25*np.sin(T2*f*2*q)*np.exp(-q*4))*env(d,.002,.08)*v
-def pele(f,d=.7,v=1,q0=1.7,ba=.35,k=7):# tambor de pele
-    q=t(d);fr=f*(1+q0*np.exp(-q*38));ph=T2*np.cumsum(fr)/SR;y=np.sin(ph)*np.exp(-q*k)
-    for m,g,c in((1.59,.45,1.8),(2.14,.3,2.4),(2.65,.18,3),(3.16,.1,3.6)):y+=g*np.sin(ph*m)*np.exp(-q*k*c)
-    y+=lp(ru(d),2600)*np.exp(-q*90)*ba*4+bp(ru(d),200,900)*np.exp(-q*24)*ba;return np.tanh(y*1.3)*env(d,.0008,.03)*v
-def ferro(f,d=.9,v=1,k=5,am=(1,2.76,5.4,8.93,3.87,6.7)):
-    q=t(d);y=0
-    for i,m in enumerate(am):
-        if f*m<SR*.46:y=y+np.sin(T2*f*m*q*(1+R.normal(0,.0012))+R.random()*6)*np.exp(-q*k*(1+i*.55))/(1+i*.45)
-    return(y*.5+hp(ru(d),3000)*np.exp(-q*160)*1.2)*env(d,.0006,.04)*v
-def pau(f,d=.12,v=1):q=t(d);return(np.sin(T2*f*q)*np.exp(-q*55)+.5*np.sin(T2*f*2.7*q)*np.exp(-q*80)+hp(ru(d),1500)*np.exp(-q*240))*v
-def choc(d=.09,v=1):q=t(d);return hp(ru(d),4500)*np.minimum(1,q/.02)*np.exp(-q*45)*2*v
-def prato(d=1.6,v=1):q=t(d);return hp(ru(d),3500)*np.exp(-q*3.2)*np.minimum(1,q/.004)*v
-_ir={}
-def sala(x,seg=1.8,mix=.25,cor=3800,ciclo=None):# reverberação; com ciclo, a cauda volta ao começo e o laço não tem emenda
-    if x.ndim==1:x=np.stack([x,x])
-    if(seg,cor)not in _ir:
-        q=t(seg);_ir[seg,cor]=[(lambda h:h/np.sqrt((h**2).sum()))(lp(R.standard_normal(n(seg))*np.exp(-q*6.2/seg)*np.minimum(1,q/.012),cor,1))for _ in(0,1)]
-    y=np.stack([fftconvolve(x[c],_ir[seg,cor][c])for c in(0,1)])
-    if ciclo:
-        o=np.zeros((2,ciclo))
-        for i in range(0,y.shape[1],ciclo):p=y[:,i:i+ciclo];o[:,:p.shape[1]]+=p
-        return x[:,:ciclo]*(1-mix*.3)+o*mix
-    z=np.zeros_like(y);z[:,:x.shape[1]]=x;return z*(1-mix*.3)+y*mix
-class Faixa:# grade de compassos, em laço
-    def __init__(s,bpm,comp,tempos=4):s.b=60/bpm;s.N=n(comp*tempos*s.b);s.x=np.zeros((2,s.N));s.tp=tempos;s.seco=np.zeros((2,s.N))
-    def p(s,em,y,pan=0,v=1,seco=False):# em = tempo (batida)
-        i=int(em*s.b*SR)%s.N;L=np.cos((pan+1)*np.pi/4)*v*1.2;D=np.sin((pan+1)*np.pi/4)*v*1.2;k=0;d=s.seco if seco else s.x
-        while k<len(y):m=min(s.N-i,len(y)-k);d[0,i:i+m]+=y[k:k+m]*L;d[1,i:i+m]+=y[k:k+m]*D;k+=m;i=0
-    def fim(s,seg=2.2,mix=.35,cor=3800,alvo=.16):
-        y=sala(s.x,seg,mix,cor,s.N)+s.seco;y=np.stack([np.fft.irfft(np.fft.rfft(c)*(1/(1+(28/np.maximum(np.fft.rfftfreq(s.N,1/SR),.01))**4)),s.N)for c in y]);rms=np.sqrt((y**2).mean());y*=alvo/rms;return np.tanh(y*1.05)/1.05
+# instrumentos de verdade: amostras da VSCO 2 Community Edition (CC0). Cada nota tem a altura medida e corrigida.
+from base_inst import *
+import base_inst,glob,re,os,subprocess
+from scipy.signal import resample_poly
+V='/home/claude/livre/vsco/';_c={};_s={}
+def ler(f,sr=SR):
+    if f not in _c:
+        r=subprocess.run(['ffmpeg','-loglevel','error','-i',f,'-ac','1','-ar',str(sr),'-f','f32le','-'],capture_output=True).stdout;x=np.frombuffer(r,np.float32).astype(float);x=x-x.mean();a=np.abs(x);k=np.nonzero(a>a.max()*.02)[0];_c[f]=x[max(0,k[0]-32):k[-1]+1]
+    return _c[f]
+def muda(x,r):# toca r vezes mais rápido
+    if abs(r-1)<1e-4:return x
+    if r>1.15:x=lp(x,SR*.47/r,4)
+    i=np.arange(int((len(x)-2)/r))*r;k=i.astype(int);u=i-k;p=np.concatenate([[0],x,[0,0]]);a,b,c,d=p[k],p[k+1],p[k+2],p[k+3];return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))
+NO={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
+def altura(x,alvo):# f0 perto do alvo (±1,2 semitom), pela autocorrelação
+    a=int(.12*SR);s=x[a:a+int(.5*SR)]
+    if len(s)<3000:s=x[:int(.5*SR)]
+    s=s*np.hanning(len(s));N=1<<(2*len(s)-1).bit_length();S=np.fft.rfft(s,N);c=np.fft.irfft(np.abs(S)**2,N);w=np.hanning(len(s));cw=np.fft.irfft(np.abs(np.fft.rfft(w,N))**2,N);L=int(SR/alvo*1.09)+2;c=c[:L+3]/np.maximum(cw[:L+3],1e-9);l0=max(2,int(SR/alvo/1.09));k=l0+int(np.argmax(c[l0:L]));A,B,C=c[k-1],c[k],c[k+1];k=k+.5*(A-C)/(A-2*B+C+1e-12);return SR/k,B/c[0]
+class Banco:
+    def __init__(s,pasta,filtro='*',oit=0):
+        s.n={}
+        for f in sorted(glob.glob(V+glob.escape(pasta)+'/'+filtro+'.wav')):
+            m=re.search(r'_([A-G])(#?)(\d)(?:_|\.)',os.path.basename(f))
+            if m:s.n.setdefault(NO[m[1]]+(m[2]=='#')+12*(int(m[3])+1+oit),[]).append(f)
+        s.f={};s.nome=pasta
+    def nota(s,f):
+        m=69+12*np.log2(f/440);k=min(s.n,key=lambda q:(abs(q-m),q));l=s.n[k];g=l[base_inst.R.integers(len(l))]
+        if g not in s.f:h,q=altura(ler(g),440*2**((k-69)/12));s.f[g]=h if q>.5 else 440*2**((k-69)/12)
+        x=ler(g)
+        if not s.nome.endswith('Harp'):# começa onde a nota já soa: arco e sopro demoram a encher
+            if g not in _s:e=np.sqrt(np.convolve(x[:SR]**2,np.ones(320)/320,'same'));_s[g]=max(0,int(np.argmax(e>e.max()*(.45 if 'us'in s.nome else .3)))-160)
+            x=x[_s[g]:];k=min(len(x),160);x=x.copy();x[:k]*=np.linspace(0,1,k)
+        return muda(x,f/s.f[g])
+def segura(x,d):# estica a parte sustentada, com emenda suave
+    L=n(d);
+    while len(x)<L+n(.1):
+        a,b=int(len(x)*.4),int(len(x)*.72);k=int((b-a)*.45);w=np.linspace(0,1,k);j=x[b-k:b]*np.cos(w*np.pi/2)+x[a-k if a>k else 0:][:k]*np.sin(w*np.pi/2);x=np.concatenate([x[:b-k],j,x[a:]])
+    return x[:L].copy()
+def niv(x,v):p=np.sqrt(np.convolve(x**2,np.ones(1600)/1600,'same').max())if len(x)>1600 else np.sqrt((x**2).mean())*1.4;return x/(p+1e-9)*.32*v
+HAR=Banco('Strings/Harp',oit=0);TRP=Banco('Brass/F Horn/sus','*_v[23]_*',1);TRS=Banco('Brass/F Horn/sus','*_v1_*',1);TBN=Banco('Brass/Tenor Trombone/sus','*_v[23]_*',1)
+VLN=Banco('Strings/Violin Section/susVib','*',1);VLA=Banco('Strings/Viola Section/susvib','*',1);VCL=Banco('Strings/Cello Section/susvib','*',1);CTB=Banco('Strings/Solo Contrabass/SusVib','*',1)
+VLs=Banco('Strings/Violin Section/Spic','*',1);VCs=Banco('Strings/Cello Section/spic','*',1);CBs=Banco('Strings/Solo Contrabass/Spic','*',1);FLA=Banco('Woodwinds/Flute/susvib','*',1)
+def corda(f,d,br=.5,v=1):x=HAR.nota(f);x=x[:n(d)].copy();return niv(x,v*1.25)[:n(d)]*np.minimum(1,(len(x)-np.arange(len(x)))/(SR*.12))
+harpa=lambda f,d,v=1:corda(f,d,.5,v*.85)
+def arco(f,d,br=.5,v=1,a=.12,r=.25):
+    curto=d<.45;m=69+12*np.log2(f/440)
+    if curto:b=CBs if m<33 else VCs if m<57 else VLs;x=b.nota(f)[:n(max(d,.3)*1.2)].copy();return niv(x,v*1.1)*np.minimum(1,(len(x)-np.arange(len(x)))/(SR*.06))
+    b=CTB if m<36 else VCL if m<55 else VLA if m<66 else VLN;y=niv(segura(b.nota(f),d),v)
+    if m<30:y=lp(y,900)
+    return y*env(d,a*.6,r)
+def coro(f,d,v=1,a=.35,r=.5,vog=None):# não há coro gravado: violas e violinos em surdina no lugar
+    m=69+12*np.log2(f/440);b=VLA if m<67 else VLN;y=niv(segura(b.nota(f),d),v*.85);return lp(y,2600)*env(d,a,r)
+def flauta(f,d,v=1):return niv(segura(FLA.nota(f),d),v)*env(d,.02,min(.14,d*.3))
+def trompa(f,d,v=1,br=.6,a=.06):m=69+12*np.log2(f/440);b=TBN if m<44 else TRP if br>.5 else TRS;return niv(segura(b.nota(f),d),v*1.05)*env(d,.012,.14)
+P=V+'VSCO 1 Percussion/';_p=lambda *g:[f for q in g for f in sorted(glob.glob(P+q+'.wav'))]
+BOM=_p('drums/bass/bdrum_f_*','drums/bass/bdrum_ff_*');GIG=_p('drums/other/ethnic/giant/mallet/*_f*');MAO=_p('drums/other/ethnic/giant/hand/*_f*');TEN=_p('drums/tenor/tenor_lower/tenor_[mf]*');CON=_p('drums/other/ethnic/congo/open/*_f_*');SEC=_p('drums/other/ethnic/congo/muted/*_[fm]*')
+FER=_p('varMetal/various/brake_*');CHA=_p('varWood/shake[1-8]',"varWood/Camo's Shaker/*");PRA=_p('varMetal/Cymbals/susp/susp_hit_hardmall*');CLA=_p('varWood/claves_m*');LEN=_p('varWood/log_drum/slitdrum*_mp*');GON=[f for f in _p('varMetal/Gong/*','varMetal/Gong/gong/*')if'hit'in f or'gong'in f.lower()]
+um=lambda l:l[base_inst.R.integers(len(l))]
+def bat(l,d,v,r=1):x=muda(ler(um(l)),r*base_inst.R.uniform(.985,1.015));x=x[:n(d)].copy();x=x/np.abs(x).max()*v;return x*np.minimum(1,(len(x)-np.arange(len(x)))/(SR*.05))
+def pele(f,d=.7,v=1,*_):l,b=(GIG+BOM,46)if f<56 else(MAO,64)if f<80 else(TEN,100)if f<115 else(CON,150);return bat(l,max(d,.5)*1.3,v*.8,np.clip(f/b,.75,1.3))
+def ferro(f,d=.9,v=1,*_,**k):return bat(FER,max(.5,d),v*.55,np.clip(f/1000,.8,1.3))
+def pau(f,d=.12,v=1):return bat(LEN if f<800 else CLA,.5,v*.6,1)
+def choc(d=.09,v=1):return bat(CHA,.22,v*1.3)
+def prato(d=1.6,v=1):return bat(PRA,d*1.6,v)
+MAR=Banco('Percussion/Marimba','*',1);GLO=Banco('Percussion/Glock','*',1);XIL=Banco('Percussion/Xylo','*',1);VPZ=Banco('Strings/Violin Section/Pizz','*',1);CPZ=Banco('Strings/Cello Section/pizzT','*',1);BPZ=Banco('Strings/Solo Contrabass/Pizz','*',1)
+CLR=Banco('Woodwinds/Clarinet/susLong','*_v2_*',1);OBO=Banco('Woodwinds/Oboe/Vib','*',1);TPT=Banco('Brass/Trumpet/sus','*',1)
+
+def dedo(b,f,d,v):x=b.nota(f)[:n(d)].copy();return niv(x,v)*np.minimum(1,(len(x)-np.arange(len(x)))/(SR*.05))
+marimba=lambda f,d=.6,v=1:dedo(MAR,f,d,v);sininho=lambda f,d=1,v=1:dedo(GLO,f,d,v*.7);xilo=lambda f,d=.4,v=1:dedo(XIL,f,d,v*.7)
+def pizz(f,d=.6,v=1):m=69+12*np.log2(f/440);return dedo(BPZ if m<43 else CPZ if m<62 else VPZ,f,d,v)
+def sopro(b,f,d,v):return niv(segura(b.nota(f),d),v)*env(d,.012,min(.1,d*.25))
+clarineta=lambda f,d,v=1:sopro(CLR,f,d,v);oboe=lambda f,d,v=1:sopro(OBO,f,d,v);trompete=lambda f,d,v=1:sopro(TPT,f,d,v)
+CAI=_p('drums/snare/drum3_marching/snare3_[fm]*');caixa=lambda v=1:bat(CAI,.25,v)
+# eco curto em colcheia pontuada, cruzando os lados: a marca dos consoles de 16 bits
+_fim=Faixa.fim
+def fim(s,seg=2.2,mix=.35,cor=3800,alvo=.16,ecoa=.2):
+    if ecoa:
+        k=int(.75*s.b*SR);x=s.x;y=x.copy();g=ecoa
+        for i in(1,2,3):x=np.roll(x[::-1],k,1);x=np.stack([lp(c,3600)for c in x]);y=y+x*g;g*=.45
+        s.x=y
+    return _fim(s,seg,mix*.8,cor,alvo)
+Faixa.fim=fim
