@@ -165,3 +165,7 @@ body:has(#painel:not([hidden])) #avisos div{background:#191716f5;border:2px soli
 
 #dia{position:relative;padding-bottom:9px!important;height:auto!important;min-height:36px}#dia .rel{color:#ffe2a0;font-size:1.12em}#dia .dbar{position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:2px;background:linear-gradient(90deg,#f6c445 0 54%,#e0703a 56%,#4a5aa8 60% 92%,#e0a06a 97%)}#dia .dbar::after{content:'';position:absolute;left:var(--h);top:-2px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
 @media(orientation:landscape){#dia{position:absolute!important}}
+
+.pvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}.pvs .mf{margin:0}
+.mtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mtop img{width:30px;height:30px}.mtop b{font-size:18px;color:#ffe2a0}.mtop span{font-size:14px;color:var(--fraca);flex:1 1 200px}.merc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}.merc>p{grid-column:1/-1}.merc .mf{margin:0;min-height:62px}.merc .mf.vz{opacity:.55}.merc .ok{color:#a5e08c}.merc .bt{white-space:nowrap}
+@media(orientation:portrait){.abas{flex-wrap:wrap;padding-right:46px!important;position:relative}.abas button{flex:1 0 22%;min-height:38px}.abas .x{position:absolute;right:3px;top:5px;bottom:0;width:40px;min-height:0}.merc .mf{flex-wrap:wrap}}

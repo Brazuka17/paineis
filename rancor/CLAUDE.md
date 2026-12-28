@@ -135,3 +135,11 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `chao.js`: itens largados (`larga1`, `CHAO`). O anfitrião decide quem pega (`lg`, `pgc`, `chp`, `chx`, `chg`). Somem em 15 minutos, no máximo 40.
 - PC: Tab abre a mochila, E e F usam o que está perto, Q larga.
 - `horaJ`: hora 0 do dia = 6h.
+
+## v32 (28/12/2026): povos sobem de nível, Mercado, Cerco por rancor, níveis de incursão e Fenda
+- `povos.js`: `S.gp` (força do povo), `nivelPv`, `ondaC`. `interC()` dá 5/4/3/2 dias entre Cercos pelo maior rancor (0/6/14/24); `adiantaC` roda a cada manhã e nunca marca para hoje. `numC()` = maior entre kCerco(dia) e `S.nc` (Cercos já ocorridos, somado só em `fimCerco`): `ondasC`, `parteC` e `ondaC` usam isso.
+- `C.fila`: quem não cabe na tela espera e entra quando sobra vaga.
+- Tributo: Anões pagam sozinhos quando há material; sem tributo eles não vêm (`C.ali=1`) e o pacto só acaba na 3ª falta. `avisoAli()` diz quem vem.
+- Incursão: `lvInc(q)` = porte + vezes + S.nf/3; `nvFt`, `guarnicao` e `premioFt(...,lv)` seguem. `FT_VOLTA=5`. Fenda: `lvF(k)` = 1 + vitórias; `nvF(k)`; `maisF`; mensagem `fe:[k,sem,nv,lv]`.
+- `mercado.js`: banca vira a cada 15 min jogados (`S.tj`, pessoal), não por dia do mundo. Peça criada (`s.c`) não vende.
+- Código do jogo `T2.` (binário por trechos em `empacota`); `T1.` continua abrindo. O Menu não mostra mais o texto.

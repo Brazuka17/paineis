@@ -66,7 +66,7 @@ function saiGrupo(){if(FN.fim){if(souC())paraH({vp:'sairf'});else voltaG('fim');
 // troca o grupo de mundo. Os blocos que faltavam mandar vão antes, cada lote com a marca do mundo a que pertence
 const mundoN=()=>FN?1:0,mandaBl=()=>{const l=CO.bl;CO.bl=[];for(let i=0;i<l.length;i+=1200){const m={bl:l.slice(i,i+1200),w:mundoN()};CO.host?todos(m):paraH(m)}};
 function noMundo(w,f){w=w?1:0;if(w===mundoN())return f(0);if(w||!FN)return;const F=FN,W1=W;W=F.W0;FN=null;CO.ap=1;try{f(1)}finally{CO.ap=0;W=W1;FN=F}}
-function entraG(k){if(FN||C||J.morto||CO.g.some(g=>g.dentro&&g.J.morto))return geral(()=>avisa('Alguém está caído ou o Cerco começou: a entrada foi cancelada',1));mandaBl();const nvs=[S.nv,...CO.g.filter(g=>g.dentro).map(g=>g.o.nv)],nv=Math.max(FEN[k].ni,Math.round(nvs.reduce((a,b)=>a+b)/nvs.length*.45)),sem=(S.sem^S.dia*7919)|0;for(const g of CO.g){g.sabe.clear();g.J.x=FX+.5;g.J.y=FCH+1;g.J.z=FZ+3.5}todos({fe:[k,sem,nv]});abreFenda(k,sem,nv)}
+function entraG(k){if(FN||C||J.morto||CO.g.some(g=>g.dentro&&g.J.morto))return geral(()=>avisa('Alguém está caído ou o Cerco começou: a entrada foi cancelada',1));mandaBl();const nv=nvF(k),lv=lvF(k),sem=(S.sem^S.dia*7919)|0;for(const g of CO.g){g.sabe.clear();g.J.x=FX+.5;g.J.y=FCH+1;g.J.z=FZ+3.5}todos({fe:[k,sem,nv,lv]});abreFenda(k,sem,nv,lv)}
 function voltaG(como){mandaBl();for(const g of CO.g)g.sabe.clear();todos({fv:como});fechaFenda(como)}
 function fechaFenda(como){if(!FN)return;J.lev=null;if(J.morto||como==='queda'){J.morto=0;J.caido=0;cartT=0;$('#cartaz').hidden=true}if(como==='queda')return expulsa();if(S.hp<=0)S.hp=vidaMax(S)*.5;saiF1()}
 const vidaFenda=e=>{const n=nJog();if(n<2)return;e.max=Math.round(e.max*(1+(e.b.papel?.8:e.b.totem?.4:.15)*(n-1)));e.hp=e.max};
