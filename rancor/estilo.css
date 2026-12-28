@@ -60,7 +60,7 @@ h1{font-family:Titulo,Nunito,sans-serif;font-weight:400;line-height:1.05}h2,h3{f
 .det{border:2px solid #57514a;border-radius:7px}.bt{background:linear-gradient(#6c655a,#544e46);border-bottom:3px solid #2b2825;text-shadow:0 1px 1px #0006}.bt.p{background:linear-gradient(#e6b850,#c48f2f);color:#241c0c;text-shadow:none}.rec{border:2px solid #4c4740}.rec.on{border-color:var(--ouro)}
 .tres{display:grid;gap:12px}.eqp{display:grid;grid-template-columns:1fr;gap:4px;position:relative}.eqp>div[data-e]{display:grid;grid-template-columns:38px 1fr;gap:7px;align-items:center;cursor:pointer;border-radius:6px}.eqp .sl{width:38px}.eqp small{display:block;color:var(--fraca);font-size:11px;line-height:1.1}.eqp b{display:block;font-size:13px;line-height:1.15}#boneca{position:absolute;right:0;bottom:0;width:96px;height:132px;image-rendering:auto;pointer-events:none}
 .fjb{height:12px;background:#191716;border-radius:6px;overflow:hidden;margin:6px 0 10px}.fjb i{display:block;height:100%;background:linear-gradient(#f2c867,#c98a2b);box-shadow:0 0 8px #f2b54a}
-#capa .arte{display:none}
+
 @media(orientation:landscape){
 #est{left:calc(8px + var(--sl));top:calc(8px + var(--st));width:196px;transform:none}
 #cantos{flex-direction:column;gap:6px;right:calc(8px + var(--sr))}#cantos button{width:40px;height:40px}#dia{right:calc(56px + var(--sr));height:auto;min-height:40px;padding:3px 10px}#dia span{display:block;line-height:1.3}
@@ -140,3 +140,8 @@ body:has(#painel:not([hidden])) #avisos div{background:#191716f5;border:2px soli
 .cbs{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;font-size:13px}.cbs li{padding:6px 9px;border:1px solid #6f5626;border-radius:6px;background:#1c1a19}.cbs b{color:#ffe2a0}.cbs small{color:var(--fraca)}
 @media(orientation:portrait){#voto{top:calc(150px + var(--st));width:min(88vw,330px)}}
 .rato #bmapa::before{content:'M'}
+
+/* capa: o mesmo fundo em pé e deitado. Com base, a base do jogador; sem base, a arte do castelo */
+@media(orientation:portrait){#capa{display:block;padding:0;background:#191716}#capa .arte{display:block;position:absolute;inset:0;background:linear-gradient(#232c40,#4a4a58 30%,#2b2a26 62%,#191716)}#capa .arte::before{content:'';position:absolute;left:0;right:0;top:max(9vh,calc(34vh - 48vw));height:108vw;background:url(arte-capa/capa.jpg) 50% 0/auto 108vw no-repeat;-webkit-mask:linear-gradient(#0000,#000 9%,#000 70%,#0000 90%);mask:linear-gradient(#0000,#000 9%,#000 70%,#0000 90%)}#capa:not(.base) h1,#capa:not(.base) .cx>p{display:none}#capa .cx{position:absolute;left:0;right:0;bottom:calc(6vh + var(--sb));padding:0 14px;z-index:1}#capa:not(.base) .cx{bottom:calc(17vh + var(--sb))}#capa.base h1{position:fixed;left:50%;top:calc(3vh + var(--st));transform:translateX(-50%);width:min(88vw,420px);height:30vw;background-size:cover}}
+#capa.base,#capa.sem3d{background:linear-gradient(#19171600 45%,#191716d0)!important}#capa.base .arte{display:none!important}
+@media(orientation:landscape){#capa.base h1{display:block;position:fixed;left:50%;top:calc(6px + var(--st));transform:translateX(-50%);width:min(40vw,330px);height:min(28vh,104px);margin:0;background:url(arte-capa/logo.webp) 50%/cover no-repeat;font-size:0;text-shadow:none}#capa.base .cx>p{display:block;font-size:17px;margin:0 0 10px}}

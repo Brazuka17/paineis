@@ -98,3 +98,4 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## Sem esquiva (v26)
 - Removida a pedido do dono. Avisos dos Soberanos duram 22% mais, dano deles caiu 15%, e a saída é andar ou correr. Pacto dos Elfos nível 3 virou Passo leve; Anões cobram corrida mais lenta; Adaga do Sussurro cura ao estilhaçar.
+- Capa (v27): classe `base` em `#capa` quando há `S.est`; a câmera gira em volta da base, nos dois formatos.
