@@ -1,6 +1,6 @@
 // Dupla online: dois celulares, um monstro cada. O anfitrião roda as regras; o convidado recebe cada passo e responde quando é a vez dele.
 // As mensagens passam cifradas por servidores públicos (rede.js), então funciona em qualquer rede.
-const VERSAO=40,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
+const VERSAO=41,ESPERA_QUEDA=45000,ESPERA_VEZ=120000;
 const REDE=()=>window.REDE_TESTE||{};
 const letras='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',codigoSala=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>letras[n%letras.length]).join('');
 const limpaCod=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
@@ -18,7 +18,7 @@ function revela(B,f){
   f.t.forEach((s,i)=>s.forEach((q,k)=>{if(!Object.hasOwn(BICHOS,q.c.id))throw Error('criatura');if(!B.times[i][k]){const d=!i&&Array.isArray(q.mec)&&B.times[0][q.mec[0]];if(!d)throw Error('vaga');B.times[i][k]={c:{...q.c},lado:0,cond:{},rec:{},dono:d.dono,mecha:1,fus:[d],vaga:num(q.mec[1],0,1,0)}}const l=B.times[i][k];l.dentro=q.dt?1:0;if(l.mecha&&q.mec)l.ft=num(q.mec[2],0,9,0);for(const x of Object.keys(q.cond))if(!Object.hasOwn(COND,x))delete q.cond[x];Object.assign(l.c,q.c);l.c.g=l.c.g.filter(g=>Object.hasOwn(GOLPES,g));l.cond=q.cond;l.rec=q.rec;l.cg=num(q.cg,0,CARGA,0);l.ini=q.ini;l.agiu=q.agiu;l.gx=Array.isArray(q.gx)?q.gx.filter(g=>Object.hasOwn(GOLPES,g)):null;l.plano=decod(q.plano,B)}));
   B.campo=f.campo.map((s,i)=>s.map(k=>k<0?null:B.times[i][k]));B.ordem=decod(f.ordem,B);B.insp=f.insp;B.rodada=f.rodada;B.ultCombo=f.ult;B.tam=f.tam||[2,2];B.senha=Object.hasOwn(TIPOS,f.senha)?f.senha:null;if(Array.isArray(f.pb)){B.proibido=Object.hasOwn(TIPOS,f.pb[0])?f.pb[0]:null;B.proibT=num(f.pb[1],0,999,0);B.juro=f.pb[2]===null?undefined:num(f.pb[2],0,9,0)}}
 const espelho=(op,f)=>{const B={op,eu:1,times:f.t.map((s,i)=>s.map((q,k)=>({c:{...q.c},lado:i,cond:{},rec:{},dono:i?undefined:k}))),campo:[[],[]],ordem:[],insp:[0,0],rodada:0,ultCombo:[-9,-9],tam:[2,2],leve:false};consultas(B,op);revela(B,f);return B};
-const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','despertar','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza','truque','carta','ia','mecha','saiMecha'];
+const MOSTRA=['inic','vez','diz','insp','limpa','rola','efeito','critico','verdadeiro','despertar','dano','cura','cond','erra','entra','sai','semDano','cai','combo','atualiza','truque','carta','ia','metal','mecha','saiMecha'];
 // o parceiro pede o ataque duplo, que gasta a vez dos dois: precisa do seu sim
 const aceita=(B,l,alvo,quem)=>new Promise(r=>{const p=B.par(l),cb=comboDe(tipo(l),tipo(p)),ch=chancesCombo(B.afin(l,p).t);som('combo');navigator.vibrate?.(60);
   cmd.innerHTML=`<div class="tit"><b>${quem} chama um ataque duplo!</b></div><p style="font-size:18px;color:#fff">${cb.n} em ${BICHOS[alvo.c.id].n}. Gasta a vez de vocês dois. Desanda ${ch[0]}%, perfeito ${ch[3]}%.</p><div class="op"><button data-v="s" style="background:#0f8f7c"><b>Bora!</b></button><button data-v="n"><b>Agora não</b></button></div>`;
@@ -30,7 +30,7 @@ function respostaBoa(B,l,a,bolsa){
   if(!a||typeof a!=='object')return false;const al=B.vivos(1).includes(a.alvo);a.insp=!!a.insp&&B.insp[0]>0;a.leve=false;
   if(a.t==='golpe'){if(!golpesDaVez(l).includes(a.k)||l.rec[a.k])return false;if(!GOLPES[a.k].d)a.insp=false;return al}
   if(a.t==='despertar')return B.podeDesp(l);if(a.t==='mecha')return B.podeMecha(l);if(a.t==='combo')return al&&B.podeCombo(l);if(a.t==='fuga')return true;
-  if(a.t==='item')return['garapa','guarana','rapadura'].includes(a.k)&&bolsa[a.k]>0&&ehLut(a.l)&&a.l.lado===0&&(a.k==='rapadura')===(a.l.c.hp<=0);
+  if(a.t==='item')return['garapa','guarana','rapadura'].includes(a.k)&&bolsa[a.k]>0&&ehLut(a.l)&&a.l.lado===0&&(a.k==='rapadura'?querRapadura(B,a.l):a.l.c.hp>0);
   return false}
 function uiDupla(X,op){
   const C=X.C,ui=Object.create(TELA);let B=null,qid=0;const PN=X.par.nome,jaCaiu=new Set();

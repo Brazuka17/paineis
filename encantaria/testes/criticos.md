@@ -9,5 +9,6 @@ Comparar o que a tela mostra com o que o dono pediu, não com o que o código di
 5. Dados: cada conta mostrada fecha com o dano que saiu.
 6. Texto cortado, sobreposto ou fora da tela em 360 de largura.
 7. Imagem ampliada e borrada, ou resoluções diferentes na mesma tela.
+8. iPhone: todo desenho novo passa pelo motor do Safari (WebKit). Peça girada dentro do contorno sai em branco lá (foi assim que o Guarassol sumiu).
 
 Decisões do dono, não propor mudança: Garapa, Poncho, Berrante, Kame dos Juros; menus pequenos; dois visuais.

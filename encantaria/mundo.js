@@ -376,7 +376,8 @@ function usaMapa(k){const m=MAPAS[k]||MAPAS.clareira;if(m===MP)return;MP=m;GENTE
 const aberta=(m,y)=>y>9?!!m.sul:m.mundo?!!S?.f.acordao:!!m.norte&&!!S?.f[m.chefe];
 const cel=(x,y)=>{const c=MP.l[y]?.[x]||'T';return c==='G'?aberta(MP,y)?'=':'T':c==='P'?aberta(MP,0)?'=':'~':c};
 // quem está à vista: chefe some depois de vencido; lendário só aparece depois do chefe e até ser capturado
-const aVista=g=>g.so&&!S?.f[g.so]?false:g.junto?!S?.f[g.junto]||!!S.bv?.[g.junto]:g.modo&&g.depois?!!S?.f[g.depois]&&(!S.f[g.id]||!!S.bv?.[g.id]):g.lenda?!!S?.f[g.depois]&&!S.tem[g.bicho]&&!S.f[g.id]:!(g.bicho&&S?.f[g.id]&&!S.bv?.[g.id]);
+// na revanche do chefe o lendário do bioma se esconde: os dois juntos pareciam o mesmo bicho repetido
+const aVista=g=>g.so&&!S?.f[g.so]?false:g.junto?!S?.f[g.junto]||!!S.bv?.[g.junto]:g.modo&&g.depois?!!S?.f[g.depois]&&(!S.f[g.id]||!!S.bv?.[g.id]):g.lenda?!!S?.f[g.depois]&&!S.bv?.[g.depois]&&!S.tem[g.bicho]&&!S.f[g.id]:!(g.bicho&&S?.f[g.id]&&!S.bv?.[g.id]);
 let brilhos=[],chao=null;
 const sorteia=a=>a[Math.random()*a.length|0];
 function nasce(z){for(let i=0;i<60;i++){const x=z.x0+(Math.random()*(z.x1-z.x0)|0),y=z.y0+(Math.random()*(z.y1-z.y0)|0);if(cel(x,y)!==','||brilhos.some(b=>b.x===x&&b.y===y)||(S&&S.x===x&&S.y===y))continue;

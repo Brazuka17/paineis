@@ -184,14 +184,14 @@ const BICHOS={
   bodim:{n:'Bodim',t:'terra',at:[4,4,3,3,2],cd:4,g:[[1,'pedrada'],[1,'tropeco'],[5,'tremor'],[8,'soterrar']],x:'Come capim, cerca, placa e contrato. Principalmente contrato.'},
   ararinha:{n:'Ararinha-azul (Lendário)',t:'agua',at:[5,5,7,4,5],cd:12,lenda:1,brota:1,g:[[1,'jato'],[1,'rodopio'],[1,'cantiga'],[1,'pororoca']],x:'Sumiu do céu do sertão por vinte anos. Voltou, e onde ela canta, chove.'},
   harpia:{n:'Harpia (Lendário)',t:'vento',at:[7,5,7,6,5],cd:13,lenda:1,danca:1,g:[[1,'rajada'],[1,'bote'],[1,'galhada'],[1,'vendaval']],x:'A maior águia do mundo. Viu a mata inteira cair e a mata inteira voltar.'},
-  calamar:{n:'Calamar Gigante',t:'nenhum',at:[8,8,5,8,8],cd:99,chefe:1,vm:1.5,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'pororoca'],[1,'remanso'],[1,'acalanto']],x:'A fera do Seu Cachaceiro. Tem oito braços, e todos estão no bolso de alguém.'},
-  espadarte:{n:'Peixe-espada',t:'nenhum',at:[9,6,8,7,6],cd:99,chefe:1,vm:1.3,fc:1.2,g:[[1,'bote'],[1,'jato'],[1,'susto'],[1,'pororoca']],x:'A fera do Seu Pistolinha. Aponta para tudo e raramente acerta o assunto.'},
+  calamar:{n:'Calamar Gigante',t:'nenhum',at:[8,8,5,8,8],cd:99,chefe:1,vm:1.5,fc:1.02,desp:'agua',g:[[1,'abraco'],[1,'pororoca'],[1,'remanso'],[1,'acalanto']],x:'A fera do Seu Cachaceiro. Tem oito braços, e todos estão no bolso de alguém.'},
+  espadarte:{n:'Peixe-espada',t:'nenhum',at:[9,6,8,7,6],cd:99,chefe:1,vm:1.3,fc:1.02,g:[[1,'bote'],[1,'jato'],[1,'susto'],[1,'pororoca']],x:'A fera do Seu Pistolinha. Aponta para tudo e raramente acerta o assunto.'},
   acordao:{n:'Acordão',t:'nenhum',at:[10,8,7,9,8],cd:99,chefe:1,economia:1,vm:2.6,fc:1.2,desp:'agua',g:[[1,'abraco'],[1,'bote'],[1,'pesadelo'],[1,'pororoca'],[1,'motosserra']],x:'As duas feras viraram uma, amarradas em fita, papel e carimbo. Ninguém leu as letras miúdas.'},
-  lampiao:{n:'Lampião',t:'nenhum',at:[8,7,6,7,7],cd:99,chefe:1,vm:1.25,fc:1.2,desp:'fogo',g:[[1,'queimada'],[1,'bote'],[1,'visagem'],[1,'tremor']],x:'Assombração de estrela na testa. O fogo azul do lampião dele nunca apagou.'},
-  mariabonita:{n:'Maria Bonita',t:'nenhum',at:[7,6,8,6,8],cd:99,chefe:1,vm:1.05,fc:1.1,g:[[1,'vendaval'],[1,'cantiga'],[1,'acalanto'],[1,'bote']],x:'Dança com leques de fita, e cada passo é um golpe. Ninguém a chamou de Bonita por acaso.'},
+  lampiao:{n:'Lampião',t:'nenhum',at:[8,7,6,7,7],cd:99,chefe:1,vm:1.25,fc:1.02,desp:'fogo',g:[[1,'queimada'],[1,'bote'],[1,'visagem'],[1,'tremor']],x:'Assombração de estrela na testa. O fogo azul do lampião dele nunca apagou.'},
+  mariabonita:{n:'Maria Bonita',t:'nenhum',at:[7,6,8,6,8],cd:99,chefe:1,vm:1.05,fc:.94,g:[[1,'vendaval'],[1,'cantiga'],[1,'acalanto'],[1,'bote']],x:'Dança com leques de fita, e cada passo é um golpe. Ninguém a chamou de Bonita por acaso.'},
   oncapintada:{n:'Onça-pintada (Lendário)',t:'assombro',at:[5,4,5,5,4],cd:12,lenda:1,g:[[1,'mordida'],[1,'susto'],[1,'bote'],[1,'pesadelo']],x:'A dona da mata. Só há uma, e ela escolhe com quem anda.'},
   boiuna:{n:'Boiúna',t:'nenhum',at:[6,5,3,7,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'remanso'],[1,'abraco'],[1,'pororoca']],x:'A Cobra Grande. De noite, os olhos dela parecem as luzes de um barco.'},
-  mapingor:{n:'Fullnay',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
+  mapingor:{n:'Fullnay',t:'nenhum',at:[6,5,4,6,5],cd:99,chefe:1,vm:1.15,fc:1.1,g:[[1,'mordida'],[1,'susto'],[1,'visagem'],[1,'soterrar']],x:'O gigante de um olho só. Acordou de mau humor.'}
 };
 // Combos: dois monstros do time fundem os elementos. d: dados extras; alvo: condições no inimigo; eu: condição em quem usa; cura: dados de cura para a dupla
 const COMBOS={
@@ -394,7 +394,7 @@ const ITENS={
   pix:{n:'PIX',txt:'Captura uma criatura selvagem com menos de 20% da vida (lendários: 10%)',p:20},
   garapa:{n:'Garapa',txt:'Cura 80% da vida',p:20},
   guarana:{n:'Guaraná',txt:'Remove condições e dá 1 Inspiração',p:30},
-  rapadura:{n:'Rapadura',txt:'Reanima com metade da vida',p:50}
+  rapadura:{n:'Rapadura',txt:'Reanima com metade da vida. Em quem está de pé: recarrega todos os golpes e soma 1 na carga do Despertar',p:50}
 };
 
 /* ---------- golpes verdadeiros ---------- */

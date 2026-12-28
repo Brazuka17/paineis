@@ -245,3 +245,6 @@ img.lnd{animation:lnd 1.9s ease-in-out infinite}@keyframes lnd{0%,100%{filter:dr
 #docada img{display:block;width:62px;margin:0 auto;filter:drop-shadow(0 3px 0 #0006)}#docada b{display:block;margin-top:-4px;position:relative;background:#1b1026;border:2px solid #7af0a0;border-radius:7px;padding:2px 3px;font-size:14px;font-weight:400;color:#7af0a0}#docada small{display:block;margin-top:2px;background:#1b1026e0;border-radius:6px;padding:2px 4px;font-size:12px}
 #docada.mau b{border-color:#ff8a7a;color:#ff8a7a}#docada.nada b{border-color:#8a94a8;color:#c8d0e0;font-size:12px;margin-top:3px}#docada span,.sorteio i span{display:flex;align-items:center;justify-content:center;aspect-ratio:100/140;border:3px dashed #c8d0e0;border-radius:9px;background:#1b1026b0;color:#c8d0e0;font-size:14px;font-style:normal}#docada span{width:46px;margin:0 auto}
 #docada.pulsa img{animation:pulsaC .5s ease-out}@keyframes pulsaC{40%{transform:scale(1.35) rotate(-5deg)}}.sorteio b.nada{color:#c8d0e0}
+.hud .l .od{flex:none;font-style:normal;font-size:12px;line-height:16px;padding:0 4px;margin-right:4px;border-radius:6px;background:#1b1026;color:#ffd23a}.hud .l .od.ja{opacity:.4}
+.tg.jt{background:#6b6478}.tg.nv{background:#f0b020;color:#1b1026}
+.hud .l>b{margin-right:auto}

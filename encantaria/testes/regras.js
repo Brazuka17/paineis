@@ -42,6 +42,17 @@ const T=n=>Array.from({length:n},()=>{const lv=2+Math.random()*58|0,c=novo(forma
   const a=novo('emaceleste',55),b=novo('fullnayz',55);a.pd=b.pd=3;await batalha({time:[a,b],foes:[novo('saporim2',20)],tam:1,fusao:1,mochila:{},dif:DIFICULDADES.normal,ui:u}).catch(e=>bad('duas cenas: '+e.message));
   if(ev.length&&ev.slice(0,3).join()!=='c1emaceleste,c2fullnayz,d1')bad('cenas da fusão '+ev);if(ev.length)DR2++}
  if(DR2<100)bad('fusão contra rival fraco não despertou '+DR2);}
+ // v41: golpe verdadeiro só na 3ª rodada para os dois lados, troca gasta a vez, rapadura em quem está de pé
+ {let tr=0,vj=0,vr=0,rp=0;for(let i=0;i<1500;i++){let nova=null,rn=0;const du=i%2,u=Object.assign(Object.create(ui),{reserva:async()=>0,golpesFusao:async()=>null,
+   vez:async(B,l)=>{if(nova===l&&rn===B.rodada)bad('quem entrou na troca agiu na mesma rodada')},
+   escolhe:async(B,l)=>{for(const z of[...B.vivos(0),...B.vivos(1)])for(const k of z.c.g)if(GOLPES[k]?.v&&B.rodada<LIBERA&&!z.rec[k])bad('verdadeiro solto na rodada '+B.rodada);for(const f of B.vivos(1))if(GOLPES[f.plano?.k]?.v){if(B.rodada<LIBERA)bad('rival planejou verdadeiro cedo');vr++}
+    const rs=B.reserva(0);if(rs.length&&B.podeTrocar(l)&&Math.random()<.25){tr++;nova=rs[0];rn=B.rodada;return{t:'troca',l:rs[0]}}
+    if(B.op.mochila.rapadura>0&&querRapadura(B,l)&&Math.random()<.3){rp++;const a=B.op.mochila.rapadura,cg=l.cg||0,t=temDesp(l.c)&&cg<CARGA;const q={t:'item',k:'rapadura',l};l._t=[t?cg+1:cg,a-1];return q}
+    if(l._t){if(B.op.mochila.rapadura>l._t[1])bad('rapadura não gastou');delete l._t}
+    const vs=l.c.g.filter(k=>GOLPES[k]?.v&&!l.rec[k]);if(vs.length&&B.rodada>=LIBERA)vj++;const d=vs.length?{k:vs[0],alvo:B.vivos(1)[0]}:decide(l,B.vivos(1),1);return{t:'golpe',k:d.k,alvo:d.alvo}}});
+  const time=[0,1,2].map(()=>{const c=novo(formaNoNivel(R(BASES),45),45);c.g=sabe(c).slice(-4);c.pd=2;return c}),foes=Array.from({length:du?2:1},()=>{const c=novo(formaNoNivel(R(BASES),45),45);c.g=sabe(c).slice(-4);return c});
+  await batalha({time,foes,tam:du?2:1,mochila:{rapadura:2},dif:DIFICULDADES.normal,ui:u}).catch(e=>bad('v41: '+e.message))}
+  if(tr<200||vj<100||vr<100||rp<200)bad('v41 pouco coberta '+[tr,vj,vr,rp])}
  // fusão: dois Despertares seguidos, primeiro o da cabeça e depois o do corpo, cada um com o seu elemento
  {let n=0;for(let i=0;i<300;i++){let seq=[],el=[];const t=[novo('boitara3',62),novo('capibrejo3',62)].map(c=>Object.assign(c,{pd:2}));
   const u=Object.assign(Object.create(ui),{golpesFusao:async()=>null,reserva:async()=>0,despertar:async(B,a,vs,id,o)=>{if(a.fus){seq.push(id+o)}else if(o)bad('ordem em quem não é fusão')},rola:async(B,o)=>{if(o.desp&&o.l.lado&&o.parte<1)el.push(o.t)},escolhe:async(B,l)=>{if(B.podeFundir(l))return{t:'fusao',p:B.parFusao(l)[0]};if(B.podeDesp(l))return{t:'despertar'};const d=decide(l,B.vivos(1),1);return{t:'golpe',k:d.k,alvo:d.alvo}}});

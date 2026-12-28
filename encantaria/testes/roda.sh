@@ -18,6 +18,7 @@ t 2 python3 imigracao.py
 t 2 python3 mundo.py
 t 2 python3 fusao.py
 t 2 python3 leitura.py
+t 2 python3 ivan.py
 t 2 python3 dinheiro.py
 t 2 python3 eua.py
 t 2 python3 paises.py
