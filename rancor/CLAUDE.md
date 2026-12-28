@@ -10,12 +10,23 @@ Nós somos os **Humanos**. Cinco raças rivais, uma por ato (nome interno entre 
 1. Elfos (`verdanos`), mata, Sylgor. Altos, cerca de 2,1 blocos.
 2. Anões (`rochanos`), montanha, Brakk. Baixos e largos, 1,4 bloco.
 3. Orcs, deserto, Zarakh. Curvados e maciços, 2,3 blocos.
-4. Golens, cavernas, Colosso das Profundezas. 2,8 blocos.
+4. Golens, cavernas, Dorruk, o Colosso das Profundezas. 2,8 blocos.
 5. Demônios, fim do jogo, Malgor, o Senhor da Fenda.
 
 ## Sete classes, escolhidas no nível 5
 Guardião (dourado, tanque), Mago (ciano), Caçador (verde e âmbar), Curandeiro (branco e verde-limão), Ladino (cinza-azulado e amarelo), Necromante (roxo), Druida (musgo, casca e esmeralda). No nível 12, uma Provação dá uma habilidade de outra classe.
 Combo assinatura, **Estilhaço**: gelo do Mago e golpe físico de Guardião ou Ladino.
+
+Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `VISCL` (`arte.js`). O dano das habilidades parte de `dps(S)`. Equilíbrio: `python3 testes/classes.py`.
+
+## Padrão de nomes
+- **Povos:** plural, pela raça: Elfos, Anões, Orcs, Golens, Demônios.
+- **Soberanos:** nome inventado curto + aposto com artigo. Sylgor, a Raiz-Trono; Brakk, o Martelo de Basalto; Zarakh, o Tecelão de Areia; Dorruk, o Colosso das Profundezas; Malgor, o Senhor da Fenda.
+- **Inimigos:** função + povo no singular: Arqueiro Elfo, Sapador Anão. Quem lidera o Cerco é sempre Comandante + povo.
+- **Capitães:** nome próprio + apelido, sem artigo (Kolda, Papa-Tijolo). Decidido pelo Rafa em 28/12: não mudar.
+- **Classes:** uma palavra. Passiva e habilidades: substantivo + de + substantivo (Nova de Gelo, Passo de Sombra) ou substantivo + adjetivo (Raio Arcano).
+- **Lendários:** peça + de/do/da + ideia: Espada da Trovoada, Égide do Inverno Quebrado.
+- **Estandartes e pactos:** "Estandarte dos Elfos", "Pacto com os Elfos".
 
 ## Visual
 - Blocos e bonecos de arestas vivas, sempre com textura em pontos. Nada de plástico liso nem canto chanfrado.
@@ -33,7 +44,7 @@ Combo assinatura, **Estilhaço**: gelo do Mago e golpe físico de Guardião ou L
 - Nomes, arte e itens próprios.
 
 ## Arquivos
-`dados.js` números e textos, `mundo.js` geração e malha, `regras.js` itens e contas, `arte.js` texturas e bonecos, `motor.js` desenho, luz, céu e sons, `bichos.js` inimigos e Cerco, `pactos.js` alianças, `tela.js` HUD e painéis, `jogo.js` controles, câmera e laço.
+`dados.js` números e textos, `mundo.js` geração e malha, `regras.js` itens e contas, `arte.js` texturas e bonecos, `motor.js` desenho, luz, céu e sons, `bichos.js` inimigos e Cerco, `pactos.js` alianças, `classes.js` as sete classes, `tela.js` HUD e painéis, `jogo.js` controles, câmera e laço.
 
 ## Antes de publicar
 `node testes/regras.js`, `python3 testes/jogo.py`, `python3 testes/app.py`, e olhar fotos de verdade seguindo `testes/criticos.md`.

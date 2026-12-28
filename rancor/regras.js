@@ -1,5 +1,5 @@
 // Regras do jogador: progresso, mochila, itens com raridade, criação e contas de dano. Não sabem nada de tela.
-const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:3,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},trai:'',traiF:'',bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:3,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
 const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
@@ -15,10 +15,12 @@ const soma=(S,k)=>{let t=0;for(const e in S.eq)if(S.eq[e])for(const[a,v]of S.eq[
 // Cálice: o crítico cresce com o rancor do povo enfrentado
 const forcaCrit=(S,povo)=>2+(povo&&lendaX(S,'calice')?Math.min(1.5,.12*rancorTotal(S)):0);
 const danoItem=s=>4.2*EQ[s.i].dano*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f),defItem=s=>8*EQ[s.i].def*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f);
-const armaDe=S=>S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alvos:1};
+const GARRA={dano:1,cd:.5,alc:3.6,alvos:4};
+const armaDe=S=>S.forma?GARRA:S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alvos:1};
 const vidaMax=S=>Math.round((100+6*(S.nv-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50,defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(s):0),0)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
-const danoBase=S=>(S.eq.arma?danoItem(S.eq.arma):2.4)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
-const critico=S=>.05+soma(S,'crit')/100+(armaDe(S).crit||0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
+const afina=S=>CLASSES[S.cl]?.af.includes(S.eq.arma?.i)?1.2:1;
+const danoBase=S=>S.forma?S.forma.d*.5/(1+critico(S)):(S.eq.arma?danoItem(S.eq.arma):2.4)*afina(S)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
+const critico=S=>.05+(S.cl==='ladino'?.05:0)+soma(S,'crit')/100+(armaDe(S).crit||0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
 // baús perto também contam para criar, forjar e atirar
 let bausPerto=()=>[];const pilhas=S=>[S.inv,...bausPerto(S)];
 const conta=(S,i)=>pilhas(S).reduce((t,l)=>l.reduce((n,s)=>n+(s&&s.i===i?s.n:0),t),0),maxP=i=>IT[i].fer||IT[i].eq||i==='marreta'?1:99;
@@ -46,6 +48,6 @@ const desmonta=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return 0;const q=devo
 const ganhaXP=(S,x)=>{S.xp+=Math.round(x);let n=0;while(S.xp>=xpPara(S.nv)){S.xp-=xpPara(S.nv);S.nv++;n++}if(n)S.hp=vidaMax(S);return n};
 const ferram=(S,t)=>{let m=null;for(const s of S.inv)if(s&&IT[s.i].fer===t&&(!m||IT[s.i].nv>m.nv))m=IT[s.i];return m};
 const tempoQuebra=(S,id)=>{const b=BL[id];if(!b.d)return Infinity;const f=b.f&&ferram(S,b.f);if((b.t||0)>(f?f.nv:0))return Infinity;return b.d/((f?f.vel:1)*(1+soma(S,'colheita')/100))};
-const nivelInimigo=(S,dist)=>1+Math.floor(dist/45)+Math.floor((S.dia-1)/3),fInim=nv=>({hp:1+.22*(nv-1),d:1+.12*(nv-1),xp:1+.3*(nv-1)});
+const nivelInimigo=(S,dist)=>1+Math.floor(dist/45)+Math.floor((S.dia-1)/3)+Math.max(0,Math.floor((S.dia-7)/4)),fInim=nv=>({hp:1+.22*(nv-1),d:1+.12*(nv-1),xp:1+.3*(nv-1)});
 const kCerco=d=>1+Math.floor(Math.max(0,d-CERCO1)/DIAS_CERCO),povoDoCerco=(d,S)=>{if(POVOS[S?.trai])return S.trai;const al=S?.pac?.povo;if(S?.povD===d&&POVOS[S.pov]&&S.pov!==al)return S.pov;const l0=Object.keys(POVOS).filter(k=>k!==al),l1=l0.filter(k=>!(S?.c['rep_'+k]>=2)),l=l1.length?l1:l0,v=k=>S?.c[k]||0,mx=Math.max(...l.map(v)),t=l.filter(k=>v(k)===mx);return t[(kCerco(d)-1)%t.length]},ondas=(d,S)=>{const k=Math.min(8,kCerco(d)),pv=povoDoCerco(d,S),p=POVOS[pv].p,lb=pv==='verdanos'?['lobo','lobo']:[],q=(a,b,c,f)=>[...Array(a).fill(p+'_soldado'),...Array(b).fill(p+'_atirador'),...Array(c).fill(p+'_especialista'),...Array(f).fill(p+'_comandante')];const w=[q(2+k,1,0,0),[...q(1+(k>>1),1+(k>>1),1,0),...lb],q(1+k,1,1+(k>>2),1)];return S?.trai?w.map(l=>[...l,...l.filter(t=>!t.endsWith('comandante'))]):w};
 const noite=h=>h>.56&&h<.95,sol=h=>h<.5?1:h<.58?1-(h-.5)/.08*.86:h<.93?.14:.14+(h-.93)/.07*.86;

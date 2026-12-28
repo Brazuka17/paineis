@@ -1,6 +1,6 @@
 // Pactos com os povos: um estandarte por vez, com ganho, renúncia, traição e despedida honrada.
 const PAC_B=new Map(Object.entries(PACTOS).map(([k,p])=>[B[p.bloco],k]));
-const amigo=e=>!e.bravo&&!e.cerco&&!!S.pac&&(e.b.povo===S.pac.povo||e.t==='lobo'&&S.pac.povo==='verdanos');
+const amigo=e=>!e.bravo&&!e.cerco&&e.t==='lobo'&&S.cl==='druida'||!e.bravo&&!e.cerco&&!!S.pac&&(e.b.povo===S.pac.povo||e.t==='lobo'&&S.pac.povo==='verdanos');
 const nPac=()=>POVOS[S.pac.povo].n;
 // motivo para não poder fincar aqui; vazio quando pode
 function negaPac(povo,x,z){if(C)return'Agora não: o Cerco já começou';if(S.trai===povo||S.traiF===povo)return`Os ${POVOS[povo].n} só voltam a conversar depois da vingança deles`;if(S.pac)return'Um pacto por vez. Toque no estandarte atual para romper ou se despedir';if(!S.est||Math.hypot(S.est[0]-x,S.est[2]-z)>14)return'Finque perto do estandarte da sua base';return''}
