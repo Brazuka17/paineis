@@ -2,7 +2,12 @@
 // gen 1: mundos criados até a v4, que continuam iguais. gen 2: picos altos, mesetas, pinheiros e capim.
 // gen 3: deserto sem neve, mesetas em camadas com topo plano e encosta alta só de rocha.
 // gen 4: pinheiros de agulha com neve, samambaia, arbusto seco e pedras soltas
-function criaMundo(sem,gen=4){
+// ---------- Fendas: um corredor de salas até a arena, longe do mundo comum ----------
+const FX=8000,FZ=8000,FCH=24,FARE=103;
+const zonaF=(x,z)=>{const a=Math.abs(x-FX),l=FZ-z;if(l>=-8&&l<=8&&a<=7)return 1;if(a<=2&&(l>8&&l<17||l>41&&l<50||l>74&&l<84))return 2;if(a<=12&&l>=17&&l<=41)return 3;if(a<=12&&l>=50&&l<=74)return 4;return Math.hypot(a,l-FARE)<=20.4?5:0};
+const TEMA={verdanos:{chao:['tijolom','tijolom','pelfo','grama'],par:['tijolom','pelfo','viva','folhas'],pil:'viva',luz:'esmer',liq:'agua',topo:'folhas',bl:'fendav',sub:'terra'},rochanos:{chao:['lajeb','lajeb','forjaa','tijolo'],par:['forjaa','forjaa','engren','pilara'],pil:'pilara',luz:'circuito',liq:'lava',topo:'forjaa',bl:'fendar',sub:'basalto'},
+  orcs:{chao:['arenito','arenito','areia','canion'],par:['canion','argila','arenito','ossop'],pil:'arenito',luz:'magmac',liq:'movedica',topo:'ossop',bl:'fendao',sub:'argila'},golens:{chao:['lajeb','selob','basalto','cinza'],par:['basalto','circuito','lajeb','magmac'],pil:'circuito',luz:'magmac',liq:'lava',topo:'basalto',bl:'fendag',sub:'basalto'},demonios:{chao:['abissal','abissal','ferrod','cinza'],par:['abissal','corrup','runav','ferrod'],pil:'ferrod',luz:'violeta',liq:'lava',topo:'corrup',bl:'fendad',sub:'abissal'}};
+function criaMundo(sem,gen=4,tipo=''){
   const h2=(x,z,k=0)=>{let h=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(sem+k*7919,1274126177);h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return(h>>>0)/4294967296},h3=(x,y,z,k)=>h2(x+y*7793,z-y*3571,k);
   const sv=t=>t*t*(3-2*t);
   const n2=(x,z,k)=>{const a=Math.floor(x),b=Math.floor(z),u=sv(x-a),v=sv(z-b),p=h2(a,b,k),q=h2(a+1,b,k),r=h2(a,b+1,k),s=h2(a+1,b+1,k);return p+(q-p)*u+(r-p+(p-q-r+s)*u)*v};
@@ -17,7 +22,18 @@ function criaMundo(sem,gen=4){
   const altura=(x,z)=>{let h=relevo(x,z);for(const a of ALTARES){const d=Math.hypot(x-a.x,z-a.z);if(d<16)return a.y;if(d<24)h=Math.round(a.y+(h-a.y)*(d-16)/8)}return Math.min(gen<2?56:59,h)};
   const naArena=(x,z)=>ALTARES.some(a=>Math.hypot(x-a.x,z-a.z)<18);
   const P=new Map(),mud=new Map(),ch=(a,b)=>(a+32768)*65536+b+32768,ix=(x,y,z)=>(x*16+z)*ALT+y;
-  function gera(cx,cz){
+  function geraF(cx,cz){const b=new Uint8Array(256*ALT),X=cx*16,Z=cz*16,t=TEMA[tipo];let topo=FCH+2;const sorte=(l,x,z,k)=>{const r=h2(x,z,k);return B[l[r<.4?0:r<.68?1:r<.88?2:3]]};
+    for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,a=wx-FX,l=FZ-wz,q=zonaF(wx,wz),o=ix(x,0,z);b[o]=B.base;let h=FCH;
+      if(!q){let perto=0;for(let i=-2;i<3&&!perto;i++)for(let j=-2;j<3;j++)if(zonaF(wx+i,wz+j)){perto=1;break}h=FCH+(perto?7:9)+Math.floor(n2(wx/6,wz/6,5)*6);for(let y=1;y<=h;y++)b[o+y]=y<=FCH?B[t.sub]:perto?(y===h?B[t.topo]:(y-FCH)%4===0?B[t.par[0]]:sorte(t.par,wx>>1,wz>>1,y>>1)):B.pedra}
+      else{for(let y=1;y<h;y++)b[o+y]=B[t.sub];const c=q===3?29:q===4?62:0,ab=Math.abs(a),ra=Math.hypot(a,l-FARE);b[o+h]=sorte(t.chao,wx>>1,wz>>1,7);
+        const pilar=(n,luz)=>{for(let y=1;y<=n;y++)b[o+h+y]=B[t.pil];b[o+h+n+1]=B[luz?t.luz:t.topo];h+=n+1};
+        if(c&&ab>=11&&Math.abs(l-c)<10)b[o+h]=B[t.liq];if(c&&ab===7&&(Math.abs(l-c)===7))pilar(4,1);if(q===1&&ab===6&&(l===-7||l===7))pilar(3,1);
+        if(q===5){const g=Math.round(Math.atan2(a,l-FARE)/(Math.PI/6)),u=Math.round(Math.sin(g*Math.PI/6)*18),v=Math.round(Math.cos(g*Math.PI/6)*18);if(a===u&&l-FARE===v&&!(ab<4&&l<FARE))pilar(3,1);else if(ra<4.5&&ra>3.3)b[o+FCH]=B[t.luz];if(tipo==='rochanos')for(let k=0;k<6;k++){const e=k*Math.PI/3+.52;if(Math.abs(a-Math.round(Math.sin(e)*10))+Math.abs(l-FARE-Math.round(Math.cos(e)*10))<1){for(let y=1;y<=3;y++)b[o+FCH+y]=B.pilara;h=FCH+3}}if(tipo==='golens'||tipo==='demonios'){if(ra>16.5&&ra<18.2&&h===FCH&&!(ab<4&&l<FARE))b[o+FCH]=B.lava}}
+        if(q===1&&l===-6&&ab<3){for(let y=1;y<=4;y++)b[o+FCH+y]=ab===2?B[t.pil]:B[t.bl];b[o+FCH+5]=B[t.pil];h=FCH+5}
+        if(q===2&&(l===42||l===75))for(let y=1;y<=5;y++){b[o+FCH+y]=B.selo;h=FCH+5}}
+      if(h+1>topo)topo=h+1}
+    const k=ch(cx,cz),mm=mud.get(k);if(mm)for(const[i,id]of mm){b[i]=id;const y=i%ALT;if(id&&y>topo)topo=y}const c={cx,cz,b,topo,luz:null};P.set(k,c);return c}
+  function gera(cx,cz){if(tipo)return geraF(cx,cz);
     const b=new Uint8Array(256*ALT),X=cx*16,Z=cz*16;let topo=MAR+1;const poe=(x,y,z,id,so)=>{x-=X;z-=Z;if(x<0||z<0||x>15||z>15||y<1||y>=ALT-2)return;const i=ix(x,y,z);if(so&&b[i])return;b[i]=id;if(y>topo)topo=y};
     for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),rocha=gen>1&&(h>40||Math.max(altura(wx+1,wz),altura(wx-1,wz),altura(wx,wz+1),altura(wx,wz-1))-h>2),mes=gen>1&&n2(wx/26,wz/26,14)+n2(wx/9,wz/9,17)*.08>.585,bi=bioma(wx+Math.round((h2(wx,wz,60)-.5)*7),wz+Math.round((h2(wx,wz,61)-.5)*7)),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
       for(let y=0;y<=h;y++){let id=B.pedra;
@@ -53,6 +69,7 @@ function criaMundo(sem,gen=4){
       const agua=(x,z)=>{for(const r of[8,14,20])for(let k=0;k<12;k++)if(altura(Math.round(x+Math.cos(k*.524)*r),Math.round(z+Math.sin(k*.524)*r))<MAR)return true;return false};
       for(let r=0;r<260;r++)for(let k=0;k<12;k++){const x=Math.round(Math.cos(k*.524+r)*r*3),z=Math.round(Math.sin(k*.524+r)*r*3),h=altura(x,z),b=bioma(x,z);if(h<=MAR+1||h>=40||b==='deserto'||b==='neve'||naArena(x,z))continue;if(gen>1){W.garante(x>>4,z>>4);if(!BL[W.le(x,h,z)].s||BL[W.le(x,h+1,z)].s||BL[W.le(x,h+2,z)].s)continue}const p={x:x+.5,y:h+1,z:z+.5};ok=ok||p;if(b==='mata'&&agua(x,z))return W.ini=p}return W.ini=ok||{x:.5,y:50,z:.5}},
     longe(x,z){const n=W.nasce();return Math.hypot(x-n.x,z-n.z)}};
+  if(tipo){W.fenda=W.tipo=tipo;W.ALTARES=[];W.altura=(x,z)=>FCH;W.bioma=()=>'fenda';W.longe=()=>0;W.nasce=()=>({x:FX+.5,y:FCH+1,z:FZ+3.5})}
   return W}
 
 // ---------- formas feitas de caixas: [x0,y0,z0,x1,y1,z1, textura, 1 = imagem inteira na face] ----------
@@ -84,6 +101,11 @@ Object.assign(FORMA,{janela:v=>{const l=[[0,0,.42,1,1,.58,0,1]];return eixoX(v)?
   fossofogo:()=>[[0,0,0,1,.14,.12,0],[0,0,.88,1,.14,1,0],[0,0,.12,.12,.14,.88,0],[.88,0,.12,1,.14,.88,0],[.12,0,.12,.88,.05,.88,1],...chamas(2,.7)],
   grelha:()=>[[0,0,0,1,.07,1,0]],mandibula:()=>[[.38,0,.38,.62,.07,.62,0],[.1,0,.46,.9,.05,.54,0],...[0,1,2,3,4].flatMap(i=>[[.1+i*.17,0,.08,.2+i*.17,.2,.14,0],[.1+i*.17,0,.86,.2+i*.17,.2,.92,0]]),[.06,0,.12,.12,.12,.88,0],[.88,0,.12,.94,.12,.88,0]],
   totemgelo:()=>[[.08,0,.08,.92,.22,.92,0],[.22,.22,.22,.78,1.3,.78,1],[.04,.82,.34,.22,1.12,.66,0],[.78,.82,.34,.96,1.12,.66,0],[.16,1.3,.16,.84,1.44,.84,0],[.36,1.44,.36,.64,2,.64,2],[.42,2,.42,.58,2.2,.58,2]]});
+for(const k of['fendav','fendar','fendao','fendag','fendad'])FORMA[k]=v=>{const l=[[0,0,.44,1,1,.56,0,1]];return eixoX(v)?l:vira(l)};
+Object.assign(FORMA,{selo:v=>{const l=[[0,0,.35,1,1,.65,0]];return l},bauo:()=>[[.04,0,.14,.96,.72,.86,0,1],[0,.7,.1,1,.78,.9,1],[.1,.78,.2,.9,.92,.8,1]],
+  monsyl:()=>[[0,0,0,1,.3,1,0],[.14,.3,.14,.86,.5,.86,2],[.3,.5,.3,.7,2.1,.7,1],[.1,1.3,.42,.32,1.5,.58,1],[.68,1.6,.42,.95,1.8,.58,1],[-.45,2,-.45,1.45,2.6,1.45,2],[-.15,2.6,-.15,1.15,3.05,1.15,2],[.62,1,.24,.76,1.2,.32,3],[.08,1.05,.44,.2,1.3,.56,3],[.8,1.35,.44,.92,1.6,.56,3]],
+  monbra:()=>[[0,0,0,1,.35,1,0],[-.04,.35,-.04,1.04,.45,1.04,3],[.06,.45,.1,.94,1.5,.9,1],[.14,.55,.06,.86,1.25,.1,2,1],[.14,.55,.9,.86,1.25,.94,2,1],[.12,1.5,.3,.42,2.4,.7,0],[.58,1.5,.3,.88,2.4,.7,0],[.16,2.4,.34,.38,2.5,.66,4],[.62,2.4,.34,.84,2.5,.66,4]],
+  monzar:()=>[[0,0,0,1,.35,1,0],[.22,.35,.22,.78,3,.78,1],[.26,2.2,.1,.74,2.75,.24,2],[-.1,2.6,.4,.24,2.76,.6,2],[.76,2.6,.4,1.1,2.76,.6,2],[-.2,2.7,.42,-.06,3.1,.58,2],[1.06,2.7,.42,1.2,3.1,.58,2],[.28,1.1,.12,.72,1.5,.24,2],[-.2,1.7,.44,.22,1.8,.56,0],[.78,1.7,.44,1.2,1.8,.56,0],[-.16,.95,.47,.16,1.7,.53,3,1],[.84,.95,.47,1.16,1.7,.53,3,1]]});
 const FORMAS=BL.map((b,i)=>b.cx?FORMA[Object.keys(B).find(k=>B[k]===i)]:null);
 
 // Malha de um pedaço, com luz do céu e das tochas espalhada bloco a bloco, sombra nos cantos e só as faces visíveis

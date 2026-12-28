@@ -57,7 +57,7 @@ const matMundo=(agua)=>new THREE.ShaderMaterial({uniforms:{...U,alfa:{value:agua
   vertexShader:`attribute vec4 uvl;attribute vec4 lz;varying vec3 vU;varying vec4 vL;varying vec3 vP;varying vec3 vSo;uniform float tp;uniform mat4 mSombra;void main(){vU=vec3(uvl.xy/64.,uvl.z);vL=lz;vec4 w=modelMatrix*vec4(position,1.);${agua?'w.y+=sin(w.x*.9+tp*1.6)*.03+cos(w.z*.8+tp*1.3)*.03;':'if(lz.w>.9&&uvl.y<.5){w.x+=sin(tp*1.9+w.x*.7+w.z)*.09;w.z+=cos(tp*1.5+w.z*.8)*.06;}'}vP=w.xyz;vSo=(mSombra*w).xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`precision highp sampler2DArray;uniform sampler2DArray mapa;uniform highp sampler2D sombra;uniform sampler2D ruido;uniform float vivo;${GLSL}uniform float sol,nebA,nebB,mao,alfa,tp,forca,alto;uniform vec3 corSol,minimo,neb,eu,dirSol,corDir,ceuCor;varying vec3 vU;varying vec4 vL;varying vec3 vP;varying vec3 vSo;
   float claro(vec2 p,float z){return step(z,texture(sombra,p).r);}
-  void main(){vec2 u=vU.xy;if(u.x>1.001)u.x-=1.;if(u.y>1.001)u.y-=1.;${agua?'u.y+=sin(tp*.4+vP.x*.3)*.06;':''}vec4 t=texture(mapa,vec3(u,floor(vU.z+.5)));if(t.a<.45)discard;vec3 vis=vP-cameraPosition;float d=distance(vP,eu),s=pow(vL.x,2.4)*sol;
+  void main(){vec2 u=vU.xy;if(u.x>1.001)u.x-=1.;if(u.y>1.001)u.y-=1.;${agua?'u.y+=sin(tp*.4+vP.x*.3)*.06;':''}float cm=floor(vU.z+.5);if(cm>=${camIdx.lava}.&&cm<${camIdx.lava+24}.)cm+=floor(mod(tp*4.5,4.));vec4 t=texture(mapa,vec3(u,cm));if(t.a<.45)discard;vec3 vis=vP-cameraPosition;float d=distance(vP,eu),s=pow(vL.x,2.4)*sol;
   vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));float perto=1.-smoothstep(10.,30.,distance(vP,cameraPosition));
   // cada ponto do mundo tem um tom próprio, e manchas largas quebram a repetição
   vec4 rg=texture2D(ruido,(vP.xz+vP.y*.37)/61.);float lar=texture2D(ruido,(vP.xz+vP.yy*.5)/290.).r*.6+rg.r*.4,mancha=.9+.2*lar;
@@ -80,7 +80,7 @@ function poeMalha(W,cx,cz,r){const k=W.ch(cx,cz);let m=malhas.get(k);if(!m){m={g
 // Os pedaços novos são gerados e montados em outra linha de execução. Se o aparelho não deixar, tudo volta a ser feito aqui.
 const OPER={w:null,mundo:0,voo:new Map(),prontas:[],muda:[],
   inicia(W){this.mundo++;this.voo.clear();this.prontas.length=0;this.muda.length=0;if(this.w===false)return;try{if(!this.w){this.w=new Worker('operario.js');this.w.onmessage=e=>{const d=e.data;if(d.mundo===this.mundo)this.prontas.push(d)};this.w.onerror=e=>{e.preventDefault?.();this.para()}}
-    this.w.postMessage({t:'inicia',mundo:this.mundo,sem:W.sem,gen:W.gen,mud:W.salva(),tab:BL.map((b,i)=>b.tex?[0,1,2,3,4].map(l=>camadaDe(i,l)):null)});W.eco=(x,y,z,id)=>this.muda.push(x,y,z,id)}catch{this.para()}},
+    this.w.postMessage({t:'inicia',mundo:this.mundo,sem:W.sem,gen:W.gen,tipo:W.tipo||'',mud:W.salva(),tab:BL.map((b,i)=>b.tex?[0,1,2,3,4].map(l=>camadaDe(i,l)):null)});W.eco=(x,y,z,id)=>this.muda.push(x,y,z,id)}catch{this.para()}},
   para(){try{this.w?.terminate()}catch{}this.w=false;this.voo.clear();this.prontas.length=0},
   envia(){if(this.w&&this.muda.length){this.w.postMessage({t:'muda',mundo:this.mundo,l:this.muda});this.muda=[]}},
   pede(W,cx,cz){this.voo.set(W.ch(cx,cz),1);this.w.postMessage({t:'malha',mundo:this.mundo,cx,cz,n:W.edN})},

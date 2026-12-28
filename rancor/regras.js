@@ -1,5 +1,5 @@
 // Regras do jogador: progresso, mochila, itens com raridade, criação e contas de dano. Não sabem nada de tela.
-const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',ac:{},tg:[],antif:0,bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',ac:{},fen:{},pf:{},mon:{},seg:'',tg:[],antif:0,bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
 const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
@@ -20,7 +20,7 @@ const armaDe=S=>S.forma?GARRA:S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alv
 const vidaMax=S=>Math.round((100+6*(S.nv-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50,defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(s):0),0)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
 const afina=S=>CLASSES[S.cl]?.af.includes(S.eq.arma?.i)?1.2:1;
 const danoBase=S=>S.forma?S.forma.d*.5/(1+critico(S)):(S.eq.arma?danoItem(S.eq.arma):2.4)*afina(S)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(temPac(S,'orcs',3)&&S.hp<vidaMax(S)/2?1.2:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
-const critico=S=>.05+(S.cl==='ladino'?.05:0)+soma(S,'crit')/100+(armaDe(S).crit||0)+(S.fur?.15:0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
+const critico=S=>.05+(S.cl==='ladino'?.05:0)+soma(S,'crit')/100+(armaDe(S).crit||0)+(S.fur?.15:0)+(S.mz?.1:0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
 // baús perto também contam para criar, forjar e atirar
 let bausPerto=()=>[];const pilhas=S=>[S.inv,...bausPerto(S)];
 const conta=(S,i)=>pilhas(S).reduce((t,l)=>l.reduce((n,s)=>n+(s&&s.i===i?s.n:0),t),0),maxP=i=>IT[i].fer||IT[i].eq||i==='marreta'?1:99;
@@ -38,7 +38,7 @@ const tributo=(S)=>({insignia:3+kCerco(S.px),ferro:2}),custoAdeus=S=>({insignia:
 // criar garante até Raro; Épico e Lendário só vêm dos inimigos e do Cerco
 function cria(S,r,perto){const[i,n,c,e,nv]=r;if(e&&!perto.has(e))return'perto';if(travaPac(S,r[5]))return'pacto';if(!temTudo(S,c))return'falta';paga(S,c);const s=nv?novoItem(i,nv,{mx:2}):{i,n};if(nv)s.c=1;da(S,s);S.c['+'+i]=(S.c['+'+i]||0)+n;if(IT[i].fer==='picareta')S.c.picareta=1;
   if(nv){if(IT[i].eq==='arma')S.c.arma=1;if(nv>=3)S.c.nv3=1;if(nv>=7)S.c.nv7=1;const k=S.inv.indexOf(S.inv.find(v=>v&&v.i===i&&v.nv===nv&&v.at===s.at));if(k>=0&&!S.eq[IT[i].eq])veste(S,k)}return s}
-const custoForja=(s,S)=>({insignia:Math.ceil((2+s.f*2)*(temPac(S,'rochanos')?.7:1)),...(s.nv>=14||s.f>=5?{cristal:1+(s.f>>1)}:s.nv>=7?{ferro:1+s.f}:{pedra:4+s.f*4}),...(s.f>=10?{estelar:s.f-8}:{})}),forja=(S,e)=>{const s=S.eq[e];if(!s||s.f>=forjaMax(S,s)||!paga(S,custoForja(s,S)))return false;s.f++;S.c.forja++;return true};
+const custoForja=(s,S)=>({insignia:Math.ceil((2+s.f*2)*(temPac(S,'rochanos')?.7:1)*(S.mon?.rochanos?.75:1)),...(s.nv>=14||s.f>=5?{cristal:1+(s.f>>1)}:s.nv>=7?{ferro:1+s.f}:{pedra:4+s.f*4}),...(s.f>=10?{estelar:s.f-8}:{})}),forja=(S,e)=>{const s=S.eq[e];if(!s||s.f>=forjaMax(S,s)||!paga(S,custoForja(s,S)))return false;s.f++;S.c.forja++;return true};
 // recicla o que é Comum ou Incomum e não é melhor do que o que está vestido
 // peça feita na bancada devolve um pouco do material; peça ganha em luta devolve insígnias
 const devolve=s=>{const r=s.c&&RECEITAS.find(r=>r[0]===s.i&&r[4]===s.nv);if(!r)return{insignia:1+s.r*2};const[i,n]=Object.entries(r[2])[0];return{[i]:Math.max(1,n>>1)}},entrega=(S,o)=>{for(const i in o)da(S,i,o[i])};

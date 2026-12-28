@@ -9,9 +9,9 @@ function corta(e,base){const mx=lenda(S,'machadog')?10:5,n=Math.min(mx,(tem(e,'s
 
 // ---------- tempestade de areia: chega com o Cerco dos Orcs e encurta a vista
 let areia=0,arT=0,clT=0;const COR_AREIA=[.62,.45,.27];
-function tempestade(dt){const q=C?.povo==='orcs'&&C.onda&&fundoK<.5?1:0;areia+=(q-areia)*Math.min(1,dt*.5);if(areia<.01){areia=0}else{const k=areia*(lenda(S,'elmo')?.5:1),f=.42+.58*U.sol.value,m=(v)=>{v.r+=(COR_AREIA[0]*f-v.r)*k;v.g+=(COR_AREIA[1]*f-v.g)*k;v.b+=(COR_AREIA[2]*f-v.b)*k};for(const v of[U.neb.value,cena.fog.color,ceuU.a.value,ceuU.b.value,U.ceuA.value])m(v);U.nebB.value=cena.fog.far+=(30-cena.fog.far)*k;U.nebA.value=cena.fog.near+=(7-cena.fog.near)*k;
+function tempestade(dt){const q=C?.povo==='orcs'&&C.onda&&fundoK<.5?1:FN?.areia||0;areia+=(q-areia)*Math.min(1,dt*.5);if(areia<.01){areia=0}else{const k=areia*(lenda(S,'elmo')?.5:1),f=.42+.58*U.sol.value,m=(v)=>{v.r+=(COR_AREIA[0]*f-v.r)*k;v.g+=(COR_AREIA[1]*f-v.g)*k;v.b+=(COR_AREIA[2]*f-v.b)*k};for(const v of[U.neb.value,cena.fog.color,ceuU.a.value,ceuU.b.value,U.ceuA.value])m(v);U.nebB.value=cena.fog.far+=(30-cena.fog.far)*k;U.nebA.value=cena.fog.near+=(7-cena.fog.near)*k;
     if(!pausaVista()&&(arT-=dt)<=0){arT=.16;const g=rnd(0,6.28),r=rnd(3,13);efeito('areia',J.x+Math.sin(g)*r-4,J.y+rnd(.3,3.4),J.z+Math.cos(g)*r,rnd(4,7),{t:1.3,de:.9,vx:7,vz:1.5,op:.55*areia})}}
-  if(!rodando||pausaVista()||areia>.05||(clT-=dt)>0||EFX.length>12||!W)return;clT=.55;if(fundoK>.3||BL[le(J.x,J.y+1,J.z)].agua)return;const bi=W.bioma(fl(J.x),fl(J.z)),nt=noite(S.hora),g=rnd(0,6.28),r=rnd(4,12),x=J.x+Math.sin(g)*r,z=J.z+Math.cos(g)*r;
+  if(!rodando||pausaVista()||areia>.05||(clT-=dt)>0||EFX.length>12||!W)return;if(FN)return climaF();clT=.55;if(fundoK>.3||BL[le(J.x,J.y+1,J.z)].agua)return;const bi=W.bioma(fl(J.x),fl(J.z)),nt=noite(S.hora),g=rnd(0,6.28),r=rnd(4,12),x=J.x+Math.sin(g)*r,z=J.z+Math.cos(g)*r;
   if(bi==='deserto'){if(Math.random()<.6)efeito('areia',x,J.y+rnd(.2,1.6),z,4,{t:2,de:.85,vx:2.6,vz:.6,op:.4})}else if(bi==='neve')efeito('flocos',x,J.y+rnd(2,4),z,2.4,{t:2.6,de:1,sobe:-.9,vx:.4,op:.6});else if(nt)efeito('vagalume',x,J.y+rnd(.6,2),z,1.8,{t:2.4,de:.9,sobe:.2,op:.9});else if(bi==='mata'&&Math.random()<.35)efeito('folhas',x,J.y+rnd(2,4),z,1.5,{t:2.6,de:1,sobe:-.8,vx:.7,op:.8})}
 const pausaVista=()=>!$('#painel').hidden;
 
@@ -26,7 +26,7 @@ function fincaAc(q){for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)W.garante((q.x+i*8
   for(let i=-6;i<7;i++)for(let j=-6;j<7;j++){const x=q.x+i,z=q.z+j,y=chao(x,z),b=Math.max(Math.abs(i),Math.abs(j));for(let h=0;h<4;h++){const id=W.le(x,y+h,z);if(id===B.cacto||id===B.seco||BL[id].x)poe(x,y+h,z,0)}if(b<6){if(W.h2(x,z,260)<.4)poe(x,y-1,z,B.argila);continue}if(Math.abs(i)===6&&Math.abs(j)===6){for(let h=0;h<3;h++)poe(x,y+h,z,B.tronco);poe(x,y+3,z,B.tocha);continue}if(Math.min(Math.abs(i),Math.abs(j))<2)continue;poe(x,y,z,B.palicada)}
   for(const[i,j,id]of[[0,3,B.fogueira],[-3,-3,B.fogueira],[3,-3,B.espolio]])poe(q.x+i,chao(q.x+i,q.z+j),q.z+j,id);for(const k of ch)if(malhas.has(k))sujos.add(k);S.ac[q.k]=-1;return true}
 const guardas=k=>E.filter(e=>e.ac===k&&!e.fora);
-function vigiaOrcs(dt){if((acV-=dt)>0||J.morto)return;acV=1;
+function vigiaOrcs(dt){if(FN)return;if((acV-=dt)>0||J.morto)return;acV=1;
   // totem do jogador por perto
   let f=0;if(S.pac?.povo==='orcs'){const X=fl(J.x),Y=fl(J.y),Z=fl(J.z);for(let i=-9;i<10&&!f;i++)for(let k=-9;k<10&&!f;k++)for(let h=-4;h<5;h++)if(W.le(X+i,Y+h,Z+k)===B.totem){f=1;break}}S.fur=f;
   if(C)return;const p=acPerto();if(!p||p.d>95)return;const{q,d}=p,v=S.ac[q.k];if(v===undefined){if(!fincaAc(q))S.ac[q.k]=1e9}else if(v>0&&S.dia-v>=8&&d>45&&!(S.est&&Math.hypot(S.est[0]-q.x,S.est[2]-q.z)<24)){let y=q.y+3;while(y>q.y-4&&!BL[W.le(q.x+3,y,q.z-3)].o)y--;if(!W.le(q.x+3,y+1,q.z-3)){W.poe(q.x+3,y+1,q.z-3,B.espolio);const k=W.ch((q.x+3)>>4,(q.z-3)>>4);if(malhas.has(k))sujos.add(k);S.ac[q.k]=-1;acT.delete(q.k)}}
