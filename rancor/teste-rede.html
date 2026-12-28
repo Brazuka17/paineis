@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste de rede: Rancor</title>
+<style>body{background:#141210;color:#fbf4e4;font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:18px}b{color:#ffd34d}li{margin:4px 0}</style>
+<h1>Teste de rede do co-op</h1><p id="r">Testando...</p><ul id="l"></ul><script src="rede.js"></script><script>
+const diz=t=>{const e=document.createElement('li');e.textContent=t;document.getElementById('l').append(e)},dorme=t=>new Promise(r=>setTimeout(r,t));
+async function sala(sem){window.REDE_SEM=sem;const cod=aoAcaso(4),t0=Date.now();let H,V,h,v,ate=0,lig=0,rec=0,lgs=[],dir=0;const N=60,mundo='x'.repeat(9000);
+  H=await rede({cod,host:true,ouve:m=>{if(m.k==='ola'&&!h){h=par({R:H,id:'a',inicia:!sem,ouve:()=>{},ligeiro:m=>h.ligeiro({t:m.t}),estado:()=>{if(h.direta&&!dir)dir=Date.now()}});h.liga()}else if(m.k==='d')h?.chega(m.m);else if(m.k==='s')h?.ligeiro({t:m.m.t})}});
+  V=await rede({cod,host:false,ouve:m=>{if(m.k==='d')v.chega(m.m);else if(m.k==='s')lgs.push(Date.now()-m.m.t)}});
+  v=par({R:V,id:'a',inicia:false,ouve:m=>{if('p'in m)rec++},ligeiro:m=>lgs.push(Date.now()-m.t),estado:on=>{if(on&&!lig)lig=Date.now()}});v.liga();
+  while(!lig&&Date.now()-t0<20000){V.manda({k:'ola',id:'a'});if(!v.C.con)v.liga();await dorme(700)}
+  if(!lig){diz('Sala não ligou em 20 s. Servidores: '+V.prontas());H.fecha();V.fecha();return false}
+  if(!sem)for(let i=0;i<40&&!dir;i++)await dorme(200);
+  const t1=Date.now();for(let i=0;i<N;i++)h.manda({p:i,d:i<20?mundo:''});while(rec<N&&Date.now()-t1<40000)await dorme(100);const t2=Date.now();
+  for(let i=0;i<30;i++){v.ligeiro({t:Date.now()});await dorme(120)}await dorme(1200);lgs.sort((a,b)=>a-b);
+  diz(`${sem?'Pelos servidores':dir?'Ligação direta (abriu em '+((dir-lig)/1000).toFixed(1)+' s)':'Ligação direta não abriu; pelos servidores'}: sala ligou em ${((lig-t0)/1000).toFixed(1)} s, mundo de 180 KB em ${((t2-t1)/1000).toFixed(1)} s (${rec} de ${N}), posições ${lgs.length} de 30, ida e volta ${lgs[lgs.length>>1]} ms`);
+  const ok=rec===N;h.fecha();v.fecha();H.fecha();V.fecha();return ok}
+(async()=>{const R=await rede({cod:aoAcaso(4),host:true,ouve:()=>{}});await dorme(9000);for(const f of R.fios)diz(`${f.n}: ${f.pronto?'conectou em '+f.ms+' ms':'não conectou ('+(f.erro||'demorou')+')'}`);R.fecha();const a=await sala(true),b=await sala(false);document.getElementById('r').textContent=a&&b?'Pronto: o co-op funciona nesta rede.':'Pronto: houve falha, veja abaixo.'})()
+</script></html>

@@ -62,3 +62,12 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - **Fendas (`fendas.js`):** outro mundo (`criaMundo(sem,4,tipo)`), com `FN` guardando o de fora em `FN.W0`. `pacote()` sempre grava o mundo de fora. Lá dentro o relógio para, e só se quebra o que o jogador pôs e raiz viva. Chefes: `GOLPES`, `danoSob`, avisos no chão com `aviso()`. Portal: `localF` acha o lugar e `fincaF` monta como mudança do mundo.
 - **Povos com `min`:** golens (4º Cerco) e demônios (6º). `TRIB` lista os pactos com tributo.
 - **Equilíbrio:** `testes/chefes.py [povo]` põe um robô contra cada Soberano. Ele vence os três primeiros sempre; os dois últimos são de propósito mais duros.
+
+## Co-op (v19, parte 1)
+- `rede.js` (transporte, vindo do Curumim) e `coop.js` (jogo) carregam depois de `fendas.js`. `CO` é nulo fora de sala; `souC()` = visitante, `souH()` = anfitrião.
+- Transporte: `rede` manda por 6 servidores públicos MQTT, cifrado com o código; `canal` entrega tudo em ordem; `par` tenta WebRTC e volta para os servidores se cair. Mensagem tem de caber em 60 KB: tudo que é lista passa por `lote`.
+- O anfitrião manda no mundo, inimigos, Cerco e hora. O visitante simula o próprio personagem; os inimigos dele são cópias movidas por `ligeiroC`. Gravação do visitante: `pacoteC` (mundo dele + personagem atualizado).
+- `cadaJ(f)` / `comJ(p,f)` trocam `J` pelo substituto (`J.remoto`) de cada jogador. Efeito que atinge o jogador deve usar `cadaJ` e `apanha`/`aplica`, nunca mexer em `S` direto. `geral(f)`: avisos e sons de f vão para a sala toda.
+- Todo dano em inimigo passa por `fere`; todo estado, por `aplica`; toda morte, por `morreE`. Assim já funciona em rede.
+- Mudou alguma mensagem: subir o primeiro número de `COV`. Nomes globais não podem repetir entre arquivos: `node testes/nomes.js`.
+- Testes: `python3 testes/coop.py` (e `RTC=0`), com `testes/servidores.js` (aedes, ws). Página `teste-rede.html` testa a rede de verdade em qualquer aparelho. Nos testes, `RAIO` mínimo é 3: com 2 a névoa inverte e o chão some.

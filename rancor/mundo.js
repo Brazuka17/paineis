@@ -57,7 +57,7 @@ function criaMundo(sem,gen=4,tipo=''){
     const c={cx,cz,b,topo,luz:null};P.set(k,c);return c}
   const W={ed:new Map(),edN:0,eco:null,sem,gen,P,mud,ALTARES,altura,bioma,h2,n2,ch,ix,pega:(cx,cz)=>P.get(ch(cx,cz)),garante:(cx,cz)=>P.get(ch(cx,cz))||gera(cx,cz),
     le(x,y,z){if(y<0)return B.base;if(y>=ALT)return 0;const c=P.get(ch(x>>4,z>>4));return c?c.b[ix(x&15,y,z&15)]:B.base},
-    poe(x,y,z,id){if(y<1||y>=ALT-2)return false;const c=P.get(ch(x>>4,z>>4));if(!c)return false;const i=ix(x&15,y,z&15),k=ch(x>>4,z>>4);c.b[i]=id;if(id&&y>c.topo)c.topo=y;let m=mud.get(k);if(!m)mud.set(k,m=new Map());m.set(i,id);W.ed.set(k,++W.edN);W.eco?.(x,y,z,id);return true},
+    poe(x,y,z,id){if(y<1||y>=ALT-2)return false;const c=P.get(ch(x>>4,z>>4));if(!c)return false;const i=ix(x&15,y,z&15),k=ch(x>>4,z>>4);c.b[i]=id;if(id&&y>c.topo)c.topo=y;let m=mud.get(k);if(!m)mud.set(k,m=new Map());m.set(i,id);W.ed.set(k,++W.edN);W.eco?.(x,y,z,id);W.eco2?.(x,y,z,id);return true},
     // mudança vinda de fora: vale mesmo se o pedaço ainda não existe aqui
     anota(x,y,z,id){const k=ch(x>>4,z>>4),i=ix(x&15,y,z&15);let m=mud.get(k);if(!m)mud.set(k,m=new Map());m.set(i,id);const c=P.get(k);if(c){c.b[i]=id;if(id&&y>c.topo)c.topo=y}},
     // pedaço pronto que veio do operário
