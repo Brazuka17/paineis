@@ -16,3 +16,5 @@ De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a te
 7. Abrir com rede lenta, não só sem rede.
 8. Publicar tudo num commit só e conferir que o site subiu.
 9. Android e iPhone.
+10. Item na mão: girar o personagem e olhar de 6 lados. Nada atravessa nada. (O dono viu a mão furando o escudo.)
+11. Noite e sombra legíveis em tela de celular com brilho médio.

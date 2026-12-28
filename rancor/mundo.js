@@ -57,11 +57,11 @@ const criaMalha=(()=>{
     for(let x=1;x<S-1;x++)for(let z=1;z<S-1;z++){const o=(x*S+z)*ALT;for(let y=1;y<=Y;y++){const i=o+y,l=ce[i],e=BL[bl[i]].l;if(l>1)for(let d=0;d<4;d++){const j=i+VZ[d];if(pt[bl[j]]&&ce[j]<l-1){fila[q++]=i;break}}}}
     espalha(ce,0,q&FM);q=0;for(let x=1;x<S-1;x++)for(let z=1;z<S-1;z++){const o=(x*S+z)*ALT;for(let y=1;y<=Y;y++){const e=BL[bl[o+y]].l;if(e){to[o+y]=e;fila[q++]=o+y}}}espalha(to,0,q);
     const meu=v[4];meu.luz=meu.luz||new Uint8Array(256*ALT);for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT,p=(x*16+z)*ALT;for(let y=0;y<ALT;y++)meu.luz[p+y]=ce[o+y]<<4|to[o+y]}
-    const vert=(x,y,z,u,w,cam,a,b,c)=>{pos[nv*3]=x;pos[nv*3+1]=y;pos[nv*3+2]=z;uvl[nv*4]=u;uvl[nv*4+1]=w;uvl[nv*4+2]=cam;lz[nv*4]=a;lz[nv*4+1]=b;lz[nv*4+2]=c;nv++};
+    const vert=(x,y,z,u,w,cam,a,b,c,fx=0)=>{pos[nv*3]=x;pos[nv*3+1]=y;pos[nv*3+2]=z;uvl[nv*4]=u;uvl[nv*4+1]=w;uvl[nv*4+2]=cam;lz[nv*4]=a;lz[nv*4+1]=b;lz[nv*4+2]=c;lz[nv*4+3]=fx;nv++};
     const partes=[];
     for(let passe=0;passe<2;passe++){nv=ni=0;
       for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT;for(let y=1;y<=Y;y++){const i=o+y,id=bl[i];if(!id||(id===B.agua)!==(passe===1)||nv>MX-40)continue;const d=BL[id];
-        if(d.x){const cam=camada(id,1),a=ce[i]*17,b=to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
+        if(d.x){const pl=id===B.capim||id===B.flor?255:128,cam=camada(id,1),a=ce[i]*17,b=d.l?255:to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240,pl);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240,pl);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240,pl);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240,pl);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
         for(let f=0;f<6;f++){const[dn,som,cs,lado]=F[f],j=i+dn,viz=bl[j];if(!d.h||f>3){if(BL[viz].o||(viz===id&&(d.agua||id===B.vidro)))continue}if(d.agua&&viz&&f!==4&&BL[viz].s)continue;if(d.h&&f===5&&BL[viz].o)continue;
           const n=nv,cam=camada(id,f===2?3:lado),alt=d.h||(d.agua&&bl[i+1]!==B.agua?.88:1),A=[];
           for(let k=0;k<4;k++){const c=cs[k];let s1,s2;if(f<2){s1=c[1]?1:-1;s2=c[2]?ALT:-ALT}else if(f<4){s1=c[1]?1:-1;s2=c[0]?SH:-SH}else{s1=c[0]?SH:-SH;s2=c[2]?ALT:-ALT}
