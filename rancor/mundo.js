@@ -55,6 +55,22 @@ function criaMundo(sem,gen=4){
     longe(x,z){const n=W.nasce();return Math.hypot(x-n.x,z-n.z)}};
   return W}
 
+// ---------- formas feitas de caixas: [x0,y0,z0,x1,y1,z1, textura, 1 = imagem inteira na face] ----------
+const LIGA=id=>BL[id].o||id===B.palicada||id===B.cerca||id===B.portao||id===B.portaoa,PORT=id=>id===B.portao||id===B.portaoa;
+const vira=l=>l.map(([a,b,c,d,e,f,t,u])=>[c,b,a,f,e,d,t,u]);
+// v = vizinhos [x+, x-, z+, z-, cima]
+const eixoX=v=>(LIGA(v[0])?1:0)+(LIGA(v[1])?1:0)>=(LIGA(v[2])?1:0)+(LIGA(v[3])?1:0);
+const bandeira=(t,to)=>[[.08,0,.08,.92,.18,.92,0],[.2,.18,.2,.8,.62,.8,0],[.14,.62,.14,.86,.74,.86,0],[.44,.74,.44,.56,2.62,.56,1],[.02,2.4,.45,.98,2.49,.55,1],[-.04,2.37,.42,.04,2.52,.58,3],[.96,2.37,.42,1.04,2.52,.58,3],[.45,2.62,.45,.55,2.74,.55,3],[.4,2.72,.4,.6,2.8,.6,3],[.46,2.8,.46,.54,3.02,.54,3],[.12,1.16,.36,.88,2.41,.42,2,1]];
+const FORMA={
+  palicada:v=>{const X=eixoX(v),so=!LIGA(v[0])&&!LIGA(v[1])&&!LIGA(v[2])&&!LIGA(v[3]),faz=(de,ate)=>{const l=[];for(let i=de;i<ate;i++){const a=i*.25+.01,h=v[4]===B.palicada||BL[v[4]].o?1:.74+(i%2)*.06;l.push([a,0,.38,a+.23,h,.62,0]);if(h<1)l.push([a+.035,h,.415,a+.195,h+.12,.585,1],[a+.075,h+.12,.455,a+.155,h+.22,.545,1])}l.push([de*.25,.28,.345,ate*.25,.38,.655,2]);return l};if(X&&!LIGA(v[2])&&!LIGA(v[3]))return faz(0,4);if(!X&&!LIGA(v[0])&&!LIGA(v[1]))return vira(faz(0,4));return[...faz(LIGA(v[1])?0:1,LIGA(v[0])?4:3),...vira([...(LIGA(v[3])?faz(0,1):[]),...(LIGA(v[2])?faz(3,4):[])])]},
+  cerca:v=>{const l=[[.39,0,.39,.61,1,.61,0]],q=(a,b)=>[[a,.32,.44,b,.47,.56,0],[a,.7,.44,b,.85,.56,0]],n=v.slice(0,4).map(LIGA);if(!n.some(Boolean))n[0]=n[1]=true;if(n[0])l.push(...q(.61,1));if(n[1])l.push(...q(0,.39));if(n[2])l.push(...vira(q(.61,1)));if(n[3])l.push(...vira(q(0,.39)));return l},
+  portao:v=>{const l=[[0,0,.41,1,1,.59,0,1]];return eixoX(v)?l:vira(l)},
+  portaoa:v=>{const X=eixoX(v),[p,q]=X?[v[0],v[1]]:[v[2],v[3]],l=[];if(LIGA(q)&&!PORT(q)||!LIGA(p))l.push([0,0,.5,.16,1,1.45,0,1]);if(LIGA(p)&&!PORT(p))l.push([.84,0,.5,1,1,1.45,0,1]);if(!l.length)l.push([0,.94,.42,1,1,.58,1]);return X?l:vira(l)},
+  estandarte:()=>bandeira(),pacver:()=>bandeira(),pacroc:()=>bandeira(),
+  sino:()=>[[0,0,0,1,.14,1,0],[.1,.14,.1,.9,.26,.9,0],[.1,.26,.42,.24,1.75,.58,1],[.76,.26,.42,.9,1.75,.58,1],[.02,1.72,.4,.98,1.88,.6,1],[.46,1.5,.46,.54,1.72,.54,3],[.36,1.3,.36,.64,1.52,.64,2],[.3,1.02,.3,.7,1.3,.7,2],[.25,.93,.25,.75,1.02,.75,2],[.46,.82,.46,.54,.93,.54,3]],
+  balista:()=>[[.08,0,.08,.92,.14,.92,1],[.4,.14,.4,.6,.62,.6,1],[.38,.62,.02,.62,.78,1.05,0],[.46,.78,-.1,.54,.84,.95,2],[-.12,.66,.12,.38,.76,.24,1],[.62,.66,.12,1.12,.76,.24,1],[-.2,.62,.14,-.1,.8,.4,2],[1.1,.62,.14,1.2,.8,.4,2],[-.14,.7,.38,1.14,.72,.41,3],[.34,.56,.7,.66,.66,.86,2]]};
+const FORMAS=BL.map((b,i)=>b.cx?FORMA[Object.keys(B).find(k=>B[k]===i)]:null);
+
 // Malha de um pedaço, com luz do céu e das tochas espalhada bloco a bloco, sombra nos cantos e só as faces visíveis
 const criaMalha=(()=>{
   const M=13,S=16+2*M,SH=S*ALT,T=S*SH,bl=new Uint8Array(T),ce=new Uint8Array(T),to=new Uint8Array(T),fila=new Int32Array(1<<19),FM=(1<<19)-1,VZ=[SH,-SH,ALT,-ALT,1,-1];
@@ -71,10 +87,11 @@ const criaMalha=(()=>{
     for(let x=1;x<S-1;x++)for(let z=1;z<S-1;z++){const o=(x*S+z)*ALT;for(let y=1;y<=Y;y++){const i=o+y,l=ce[i],e=BL[bl[i]].l;if(l>1)for(let d=0;d<4;d++){const j=i+VZ[d];if(pt[bl[j]]&&ce[j]<l-1){fila[q++]=i;break}}}}
     espalha(ce,0,q&FM);q=0;for(let x=1;x<S-1;x++)for(let z=1;z<S-1;z++){const o=(x*S+z)*ALT;for(let y=1;y<=Y;y++){const e=BL[bl[o+y]].l;if(e){to[o+y]=e;fila[q++]=o+y}}}espalha(to,0,q);
     const meu=v[4];meu.luz=meu.luz||new Uint8Array(256*ALT);for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT,p=(x*16+z)*ALT;for(let y=0;y<ALT;y++)meu.luz[p+y]=ce[o+y]<<4|to[o+y]}
-    const vert=(x,y,z,u,w,cam,a,b,c,fx=0)=>{pos[nv*3]=x;pos[nv*3+1]=y;pos[nv*3+2]=z;uvl[nv*4]=u;uvl[nv*4+1]=w;uvl[nv*4+2]=cam;lz[nv*4]=a;lz[nv*4+1]=b;lz[nv*4+2]=c;lz[nv*4+3]=fx;nv++};
+    const vert=(x,y,z,u,w,cam,a,b,c,fx=0)=>{pos[nv*3]=x;pos[nv*3+1]=y;pos[nv*3+2]=z;uvl[nv*4]=u*64;uvl[nv*4+1]=w*64;uvl[nv*4+2]=cam;lz[nv*4]=a;lz[nv*4+1]=b;lz[nv*4+2]=c;lz[nv*4+3]=fx;nv++};
     const partes=[];
     for(let passe=0;passe<2;passe++){nv=ni=0;
       for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT;for(let y=1;y<=Y;y++){const i=o+y,id=bl[i];if(!id||(id===B.agua)!==(passe===1)||nv>MX-40)continue;const d=BL[id];
+        if(d.cx){const L=ce[i]*17,R=d.l?Math.max(to[i]*17,150):to[i]*17;for(const[x0,y0,z0,x1,y1,z1,tx,tudo]of FORMAS[id]([bl[i+SH],bl[i-SH],bl[i+ALT],bl[i-ALT],bl[i+1]])){if(nv>MX-60)break;const lo=[x0,y0,z0],hi=[x1,y1,z1],cam=camada(id,tx);for(let f=0;f<6;f++){const[,som,cs]=F[f],n=nv,ej=tudo&&(x1-x0>z1-z0?f===2||f===3:f<2);for(let k=0;k<4;k++){const c=cs[k],p=[0,1,2].map(e=>c[e]?hi[e]:lo[e]);let u,w;if(ej){u=UV[k][0];w=UV[k][1]}else{const h=f<2?p[2]:p[0],q=f<4?1-p[1]:p[2],h0=Math.floor(f<2?z0:x0),q0=Math.floor(f<4?1-y1:z0);u=Math.min(1.99,h-h0);w=Math.min(1.99,q-q0)}vert(x+p[0],y+p[1],z+p[2],u,w,cam,L,R,255*som*(y0<.02&&f<4&&!c[1]?.78:.97))}ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}}continue}
         if(d.x){const pl=id===B.capim||id===B.flor||id===B.samambaia||id===B.seco?255:128,cam=camada(id,1),a=ce[i]*17,b=d.l?255:to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240,pl);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240,pl);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240,pl);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240,pl);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
         for(let f=0;f<6;f++){const[dn,som,cs,lado]=F[f],j=i+dn,viz=bl[j];if(!d.h||f>3){if(BL[viz].o||(viz===id&&(d.agua||id===B.vidro)))continue}if(d.agua&&viz&&f!==4&&BL[viz].s)continue;if(d.h&&f===5&&BL[viz].o)continue;
           const n=nv,cam=id===B.folhas&&((x+cx*16)*7+y*13+(z+cz*16)*5)%3===0?camada(id,4):camada(id,f===2?3:lado),alt=d.h||(d.agua&&bl[i+1]!==B.agua?.88:1),A=[];

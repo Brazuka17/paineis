@@ -39,11 +39,13 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 - [ ] Faixa "O Rancor dos Elfos chegou"
 
 **v9, classes: feita.** Falta a habilidade emprestada do nível 12, que vem com a Provação, na v11.
-**v10, orcs:** corpo, deserto, totens, pacto e Código de Sangue. Torres e acampamentos.
-**v11, Fendas:** primeira Fenda, Provação do nível 12, Sylgor e Brakk.
-**v12, montarias:** cavalo, lobo e carneiro; depois javali e cervo.
-**v13, golens e demônios:** obsidiana, Pacto Proibido, Malgor.
-**v14, co-op para 4:** sala, tríade e votação de pacto.
+**v10 e v11, feitas:** botão de uso por perto; visual novo com as imagens 17, 26 a 29, 36 a 43.
+**v12, feita:** portão, paliçada, cerca, aríete, Lobo Alfa, quarta onda e obsidiana a partir do 3º Cerco; estandartes, sino e balista com forma própria; retratos e ícones de estado.
+**v13, construção e estações:** meia-laje, escada, telhado, lanterna; bancada, forja e fogueira com forma própria (58); armadilhas (32); comida nova (57).
+**v14, orcs:** corpo, deserto, totens, pacto e Código de Sangue. Torres e acampamentos.
+**v15, Fendas:** portais (45), interiores (60 a 64), Provação do nível 12 (59), Sylgor e Brakk, monumentos (33), mapa de Oren (65), Torin, Lyra e Vael (30).
+**v16, novas classes (Pack 6, pedido em 28/12):** Bárbaro, Piromante, Paladino, Alquimista, Bardo e Samurai. Imagem em `docs/art-refs/novas-classes.jpg`.
+**v17, montarias. v18, golens e demônios. v19, co-op para 4.**
 
 ## Onde a Bíblia e o jogo divergem
 | Tema | Bíblia | Jogo hoje | Proposta |
@@ -53,14 +55,14 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 | Forja, Épico | não citado | +8 | manter +8 |
 | Pacto dos Anões | esquiva 10% pior | esquiva 10% pior | feito na v6 |
 | Capitães | promove quem mata o jogador | promove quem derruba a muralha e foge | manter: patente Nemesis até 08/2036 |
-| Soberano dos golens | Khaz-Mor | Vulkran, o Colosso das Profundezas | segue o padrão dos outros; Khaz-Mor lembra Warcraft |
+| Soberano dos golens | Vulkran, o Colosso das Profundezas | Vulkran | igual; monumento Núcleo de Vulkran |
 | Nutrido | 100% de comida e água | acima de 50% | manter 50%: 100% duraria segundos |
 | Arco das Cinzas Verdanas | nome antigo | não existe | Arco das Cinzas Élficas |
 | Braseiro de Desafio | novo objeto | Sino do Cerco faz isso | manter o Sino, ou trocar o nome |
 
 ## Achados dos testadores que ficaram abertos
-- Do dia 13 em diante falta degrau de material e de desafio: tratar junto com classes e Fendas.
+- Obsidiana e quarta onda entraram na v12: medir de novo a curva do dia 13 em diante.
 - Água não enche buracos grandes; base cercada de água por 9 blocos ou mais perde sem luta.
-- Construção: meia-laje, cerca, portão, telhado; balista e sino ainda são cubos; estandarte alto.
+- Construção: faltam meia-laje, escada e telhado.
 - Marreta na mão impede abrir baú e bancada (proposital, para poder consertá-los).
 - Em pé, 4 avisos encostam no direcional em telas de 640x360.

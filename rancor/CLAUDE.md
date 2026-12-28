@@ -48,6 +48,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## Antes de publicar
 `node testes/regras.js`, `python3 testes/jogo.py`, `python3 testes/app.py`, e olhar fotos de verdade seguindo `testes/criticos.md`.
-- Mundo: gen 1, 2 e 3 estão publicados e congelados. Mudança na geração só com gen 4.
+- Mundo: gen 1 a 4 estão publicados e congelados. Mudança na geração só com gen 5.
 - `S.cv` guarda o Cerco inteiro (onda, vivos, dano nos blocos). Campo novo no save precisa entrar em `limpaS`.
 - `testes/jogo.py` tem as rodadas 1 e 2 dos testadores: cada bug achado vira um teste.
+- **Arte:** `texturas.js` e `arte-ui/` são gerados a partir das imagens do Rafa por um script fora do repositório (`prepara2.py`). Não editar à mão. Texturas de 64x64; `TEXG` blocos, `ROUPA` roupas e peles, `ARMAV` armas em volume, `RACHA` rachaduras, `ICOG` ícones, `ICOE` estados.
+- **Formas:** bloco com `cx:1` é desenhado por caixas em `FORMA` (`mundo.js`); a textura de cada caixa é o índice em `tex`. A colisão continua sendo o bloco inteiro (`s:1`).
+- **Efeitos:** `efeito(nome, x, y, z, tamanho)` em `motor.js`, com os 16 nomes de `EFN`.
