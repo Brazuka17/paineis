@@ -58,3 +58,7 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - **Acampamentos:** não fazem parte da geração. `acampa(cx,cz)` acha o lugar pela semente e `fincaAc` monta como mudança do mundo, então aparecem em mundo antigo. `S.ac[chave]`: -1 montado, dia em que foi saqueado, 1e9 lugar ocupado pelo jogador.
 - **Povo novo:** entra em `POVOS`, `PACTOS`, `BICHO`, `VIS`, `NAMAO`, `COR_P`, nas receitas do estandarte e no aviso de som `<prefixo>_vem`. Todo povo tem uma fera ou máquina a partir do 2º Cerco.
 - **Drive:** a pasta de referências é do Rafa e muda sempre. Ver o que há de novo antes de cada versão.
+- **Colisão:** `COL` em `bichos.js` guarda caixas de meia altura (laje, escada, telhado). `ocupa`, `chaoEm` e `degrau` respeitam. Peça que gira ocupa 4 números de bloco seguidos (`giro`).
+- **Fendas (`fendas.js`):** outro mundo (`criaMundo(sem,4,tipo)`), com `FN` guardando o de fora em `FN.W0`. `pacote()` sempre grava o mundo de fora. Lá dentro o relógio para, e só se quebra o que o jogador pôs e raiz viva. Chefes: `GOLPES`, `danoSob`, avisos no chão com `aviso()`. Portal: `localF` acha o lugar e `fincaF` monta como mudança do mundo.
+- **Povos com `min`:** golens (4º Cerco) e demônios (6º). `TRIB` lista os pactos com tributo.
+- **Equilíbrio:** `testes/chefes.py [povo]` põe um robô contra cada Soberano. Ele vence os três primeiros sempre; os dois últimos são de propósito mais duros.

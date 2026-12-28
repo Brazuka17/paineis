@@ -42,10 +42,12 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 **v10 e v11, feitas:** botão de uso por perto; visual novo com as imagens 17, 26 a 29, 36 a 43.
 **v12, feita:** portão, paliçada, cerca, aríete, Lobo Alfa, quarta onda e obsidiana a partir do 3º Cerco; estandartes, sino e balista com forma própria; retratos e ícones de estado.
 **v13, feita, orcs:** quatro guerreiros, Javali de Guerra, Totem de Fúria, tempestade de areia, pacto com Código de Sangue, machado de guerra que sangra, acampamentos no deserto, rostos do atlas 69, clima leve (75), ícone novo (66).
-**v14, construção e estações:** meia-laje, escada, telhado, janela (68), lanterna; bancada, forja e fogueira com forma própria (58); armadilhas (32); comida nova (57); aba Criar conforme a imagem 71.
-**v15, Fendas:** portais (45), interiores (60 a 64), Provação do nível 12 (59), Sylgor e Brakk, monumentos (33), mapa de Oren (65), Torin, Lyra e Vael (30).
+**v14, feita:** meia-laje, escada, telhado, janela, estações com forma própria, armadilhas, poções, botões de ocasião (Beber, Ferver, Comer), Organizar e Guardar os iguais.
+**v15, feita:** Fendas (salas, selos, baú), Sylgor, Brakk e Zarakh, monumentos, mapa de Oren com Seguir, cervo, carneiro e urso, projéteis (107), lava e portais animados (106), tela de controles (110).
+**v16, feita:** golens e demônios (Cerco, pacto, fogo na madeira, Minifendas), Vulkran, Malgor em três fases e os três finais.
+**A fazer:** Provação do nível 12 (59), Torin, Lyra e Vael (30, 113), Fendas Infinitas com selos (70, 112), montarias (78, 99), conquistas (87, 100), bestiário (89), minimapa redondo (114), interiores (76), lendários novos (97).
+**Por último:** co-op para 4 (88).
 **Depois, sem data (o Rafa pediu para esperar), novas classes do Pack 6:** Bárbaro, Piromante, Paladino, Alquimista, Bardo e Samurai. Imagem em `docs/art-refs/novas-classes.jpg`.
-**v16, golens e demônios. v17, montarias. v18, co-op para 4. Finais da campanha: imagens 72 a 74. Fendas Infinitas: imagem 70.**
 
 ## Onde a Bíblia e o jogo divergem
 | Tema | Bíblia | Jogo hoje | Proposta |

@@ -4,7 +4,7 @@ let ZONAS=[],SERVOS=[],URSO=null;
 const cls=()=>CLASSES[S.cl],eCl=k=>S?.cl===k,forcaH=()=>dps(S),perto=(r,o=J)=>E.filter(e=>!e.fora&&!amigo(e)&&!(e.b.manso&&!e.bravo)&&Math.abs(e.y-o.y)<5&&distE(e,o)<r+e.w/2);
 const habAberta=k=>!!S.cl&&S.nv>=HAB_NV[k],espera=k=>cls().h[k][1];
 // cura única do jogo: o que passa da vida cheia vira luz para o Curandeiro
-function cura(q,mostra){const mx=vidaMax(S),a=S.hp;S.hp=Math.min(mx,S.hp+q);const so=a+q-S.hp;if(mostra)numero(J.x,J.y+2,J.z,'+'+Math.round(q),'ven');if(so>0&&eCl('curandeiro')){J.luz=(J.luz||0)+so;if(J.luz>mx*.08){const e=perto(11).filter(e=>vista(J,e,1.45,e.h*.6)).sort((a,b)=>distE(a,J)-distE(b,J))[0];if(e){J.luz=0;linha(J,e,['#d9ff8a','#ffffff']);SOM.toca('raio');fere(e,forcaH()*.75,{magico:1});limpaE()}else J.luz=mx*.08}}}
+function cura(q,mostra){if(S.pac?.povo==='demonios')q*=.5;const mx=vidaMax(S),a=S.hp;S.hp=Math.min(mx,S.hp+q);const so=a+q-S.hp;if(mostra)numero(J.x,J.y+2,J.z,'+'+Math.round(q),'ven');if(so>0&&eCl('curandeiro')){J.luz=(J.luz||0)+so;if(J.luz>mx*.08){const e=perto(11).filter(e=>vista(J,e,1.45,e.h*.6)).sort((a,b)=>distE(a,J)-distE(b,J))[0];if(e){J.luz=0;linha(J,e,['#d9ff8a','#ffffff']);SOM.toca('raio');fere(e,forcaH()*.75,{magico:1});limpaE()}else J.luz=mx*.08}}}
 const linha=(a,b,c)=>{const n=16;for(let i=1;i<=n;i++){const k=i/n;solta(a.x+(b.x-a.x)*k,a.y+1.3+(b.y+(b.h||1)*.6-a.y-1.3)*k,a.z+(b.z-a.z)*k,c,1,.5,.35,.13,0)}};
 const anel=(x,y,z,r,c,n=28)=>{for(let i=0;i<n;i++){const g=i/n*6.283;solta(x+Math.sin(g)*r,y+.3,z+Math.cos(g)*r,c,1,1.4,.55,.14,3)}};
 const empurra=(e,o,k)=>{if(e.b.papel||e.cap)k*=.3;const l=distE(e,o)||1;e.ex=(e.x-o.x)/l*k;e.ez=(e.z-o.z)/l*k};
