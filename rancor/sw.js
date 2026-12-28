@@ -1,5 +1,5 @@
 /* Guarda o jogo inteiro para abrir sem internet. O endereço é dividido com outros apps: só mexe em caches que começam com "rancor-". */
-const V='rancor-v3',ARQ=['./','index.html','estilo.css','three.min.js','dados.js','mundo.js','regras.js','arte.js','motor.js','bichos.js','tela.js','jogo.js','manifest.webmanifest','fontes/titulo.woff2','fontes/texto.woff2','fontes/forte.woff2','icones/192.png','icones/512.png'];
+const V='rancor-v4',ARQ=['./','index.html','estilo.css','three.min.js','dados.js','mundo.js','regras.js','arte.js','motor.js','bichos.js','tela.js','jogo.js','manifest.webmanifest','fontes/titulo.woff2','fontes/texto.woff2','fontes/forte.woff2','icones/192.png','icones/512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(ARQ.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('rancor-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 // sempre do que está guardado: abre na hora, e todos os arquivos são da mesma versão. Versão nova chega pelo V.

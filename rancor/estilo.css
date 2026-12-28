@@ -40,3 +40,4 @@ h1{font-family:Titulo,Nunito,sans-serif;font-weight:400;line-height:1.05}h2,h3{f
 @media(max-width:420px){#mis{font-size:12.5px}#dia{white-space:normal;font-size:12px}}@media(orientation:landscape) and (max-width:700px){:root{--sl2:5.3vw}#bts{right:calc(6px + var(--sr))}#dia span{display:block;line-height:1.2}#mis{font-size:11.5px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 @media(orientation:portrait){#est{grid-template-columns:minmax(0,1fr)}.vida b{left:50%;transform:translateX(-50%);text-shadow:0 0 3px #1d1a33,0 0 3px #1d1a33,0 1px 2px #1d1a33}}
+@media(orientation:landscape){#avisos,#hud:has(#bcerco:not([hidden])) #avisos{left:calc(10px + var(--sl));top:calc(78px + var(--st));transform:none;justify-items:start;width:min(30vw,300px)}#avisos div{text-align:left}body:has(#cartaz:not([hidden])) #bcerco,body:has(#cartaz:not([hidden])) #mis{opacity:0}}

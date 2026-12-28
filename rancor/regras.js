@@ -4,13 +4,16 @@ const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=n
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
 const nivelMat=S=>ferram(S,'picareta')?.nv||0,naLista=(S,r)=>{const f=IT[r[0]].fer?IT[r[0]].nv:r[4]?1+MAT.findIndex(m=>m[1]===r[4]):0;return r[0]==='amuleto'?(r[4]<14||nivelMat(S)>=3):f<=nivelMat(S)+1};
-const nomeDe=s=>{const i=IT[s.i];if(!i.eq)return i.n;if(s.r===4)return`${LEND[s.i][0]}`;return(s.i==='amuleto'?i.n:`${i.n} ${matDe(s)[0]}`)+(s.f?` +${s.f}`:'')};
+const lendaDe=s=>s.l?LENDX[s.l].slice(1):LEND[s.i];
+const nomeDe=s=>{const i=IT[s.i];if(!i.eq)return i.n;if(s.r===4)return lendaDe(s)[0];return(s.i==='amuleto'?i.n:`${i.n} ${matDe(s)[0]}`)+(s.f?` +${s.f}`:'')};
 // sorteia uma peça. mn e mx limitam a raridade
 function novoItem(i,nv,{mn=0,mx=4,sorte=0}={}){let r=0,t=Math.random()*100,p=RAR.map((a,k)=>k<mn||k>mx?0:k?a.p*(1+sorte):a.p),so=p.reduce((a,b)=>a+b,0);t=Math.random()*so;for(r=0;r<4;r++){if(t<p[r])break;t-=p[r]}while(r>mn&&!p[r])r--;
   const q=RAR[r].at[0]+Math.floor(Math.random()*(RAR[r].at[1]-RAR[r].at[0]+1))+(i==='amuleto'?1:0),ks=Object.keys(ATR).sort(()=>Math.random()-.5).slice(0,q);
-  return{i,n:1,nv:Math.max(1,Math.round(nv)),r,f:0,at:ks.map(k=>{const[,a,b,c]=ATR[k],v=rnd(a,b)*(c?1+.1*(nv-1):1)*(r>2?1.2:1);return[k,v<3?Math.round(v*10)/10:Math.round(v)]})}}
+  const vr=r===4?Object.keys(LENDX).filter(l=>LENDX[l][0]===i):[],l=vr.length&&Math.random()<.5?{l:vr[Math.random()*vr.length|0]}:{};return{i,n:1,nv:Math.max(1,Math.round(nv)),r,f:0,...l,at:ks.map(k=>{const[,a,b,c]=ATR[k],v=rnd(a,b)*(c?1+.1*(nv-1):1)*(r>2?1.2:1);return[k,v<3?Math.round(v*10)/10:Math.round(v)]})}}
 const itemQualquer=(nv,o)=>novoItem(Object.keys(EQ)[Math.random()*Object.keys(EQ).length|0],nv,o);
-const soma=(S,k)=>{let t=0;for(const e in S.eq)if(S.eq[e])for(const[a,v]of S.eq[e].at)if(a===k)t+=v;return t},lenda=(S,i)=>Object.values(S.eq).some(s=>s&&s.r===4&&s.i===i);
+const soma=(S,k)=>{let t=0;for(const e in S.eq)if(S.eq[e])for(const[a,v]of S.eq[e].at)if(a===k)t+=v;return t},lenda=(S,i)=>Object.values(S.eq).some(s=>s&&s.r===4&&s.i===i&&!s.l),lendaX=(S,l)=>Object.values(S.eq).some(s=>s&&s.r===4&&s.l===l);
+// Cálice: o crítico cresce com o rancor do povo enfrentado
+const forcaCrit=(S,povo)=>2+(povo&&lendaX(S,'calice')?Math.min(1.5,.12*(S.c[povo]||0)):0);
 const danoItem=s=>4.2*EQ[s.i].dano*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f),defItem=s=>8*EQ[s.i].def*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f);
 const armaDe=S=>S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alvos:1};
 const vidaMax=S=>Math.round((100+6*(S.nv-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50,defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(s):0),0)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
