@@ -46,4 +46,4 @@ const SOM=(()=>{let A=null,I=null,sfx=null,zero=0,mE,mM,mA,mestre,sala=null,ult=
 const vozE=(e,t,v=1)=>{const p=e.b.povo?POVOS[e.b.povo].p:'fera';SOM.toca(`${p}_${t}`,{x:e.x,z:e.z,v,r:e.b.sob?.68:e.b.papel?.85:e.b.povo?1:e.b.manso?1.5:e.t==='lobo'?1.1:.9,gap:160})};
 function somE(e){if(e.b.manso||e.b.totem)return;if(e.atq>(e.atqS??0)+.1&&Math.random()<(e.b.sob?.8:.4))vozE(e,'ataque',.8);e.atqS=e.atq;if(e.b.gig||e.b.povo==='golens'){const k=e.passo/Math.PI|0;if(k!==e.pasS){e.pasS=k;SOM.toca('queda',{x:e.x,z:e.z,v:e.b.gig?.9:.45,r:e.b.gig?.6:.75})}}}
 // passos do jogador, pelo chão em que ele pisa
-let pasJ=0;function somPasso(){const k=J.passo/Math.PI|0;if(k===pasJ)return;pasJ=k;if(!J.chao&&!naAgua(J)||J.esq>0)return;const id=W.le(fl(J.x),fl(J.y-.08),fl(J.z))||W.le(fl(J.x),fl(J.y-.55),fl(J.z));SOM.toca('p_'+(naAgua(J)?'agua':CHAOS[id]||'pedra'),{v:J.corr?1.25:1,gap:110})}
+let pasJ=0;function somPasso(){const k=J.passo/Math.PI|0;if(k===pasJ)return;pasJ=k;if(!J.chao&&!naAgua(J))return;const id=W.le(fl(J.x),fl(J.y-.08),fl(J.z))||W.le(fl(J.x),fl(J.y-.55),fl(J.z));SOM.toca('p_'+(naAgua(J)?'agua':CHAOS[id]||'pedra'),{v:J.corr?1.25:1,gap:110})}

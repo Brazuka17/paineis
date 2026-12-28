@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[3,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[4,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -59,13 +59,13 @@ function perfilDe(o,p){if(!p||typeof p!=='object')return;const q=limpaS({v:1,sem
 const tiraVis=o=>{if(o.vis){cena.remove(o.vis.g);o.vis.mat.dispose();o.vis=null}if(o.div){o.div.remove();o.div=null}};
 function animaOutro(o,dt){const morto=o.f&1,veu=o.f&2;if(!o.vis){o.vis=fazBoneco({...o.eq,arma:null},o.cl);cena.add(o.vis.g);o.div=document.createElement('div');o.div.className='vidaE amg';o.div.innerHTML='<b></b><i><u></u></i>';$('#flut').append(o.div)}
   const l=Math.hypot(o.tx-o.x,o.tz-o.z),k=l>8?1:Math.min(1,dt*11),px=o.x,pz=o.z;o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*(l>8?1:Math.min(1,dt*14));o.z+=(o.tz-o.z)*k;let r=o.tyaw-o.yaw;r=Math.atan2(Math.sin(r),Math.cos(r));o.yaw+=r*Math.min(1,dt*12);const and=Math.hypot(o.x-px,o.z-pz);o.passo+=and*2.9;o.golpe-=dt;if(o.f&16&&o.golpe<=0)o.golpe=.28;
-  const v=o.vis,g=v.g;g.visible=true;g.position.set(o.x,o.y+(morto?.25:0),o.z);g.rotation.y=o.yaw;g.rotation.x=morto?1.45:o.f&64?-.35:0;g.scale.setScalar(o.f&4?1.25:1);const s=Math.sin(o.passo)*Math.min(.85,and/dt*.18),gp=o.golpe>0?Math.sin((1-o.golpe/.28)*Math.PI):0;v.p[0].rotation.x=s;v.p[1].rotation.x=-s;v.b[0].rotation.x=o.eq.sec?(o.f&32?ANG_ESC:-s*.5):-s*.8;if(v.sec)poseEsc(v.sec,o.f&32?1:0);v.b[1].rotation.x=s*.8+.1+gp*1.9;v.segura(o.mao?{...o.mao,hd:1,cl:o.cl}:null);corLuz(W,o.x,o.y+1,o.z,v.mat.color);if(o.f&4)v.mat.color.g*=.8;v.mat.transparent=!!veu;v.mat.opacity=veu?.35:1;
+  const v=o.vis,g=v.g;g.visible=true;g.position.set(o.x,o.y+(morto?.25:0),o.z);g.rotation.y=o.yaw;g.rotation.x=morto?1.45:0;g.scale.setScalar(o.f&4?1.25:1);const s=Math.sin(o.passo)*Math.min(.85,and/dt*.18),gp=o.golpe>0?Math.sin((1-o.golpe/.28)*Math.PI):0;v.p[0].rotation.x=s;v.p[1].rotation.x=-s;v.b[0].rotation.x=o.eq.sec?(o.f&32?ANG_ESC:-s*.5):-s*.8;if(v.sec)poseEsc(v.sec,o.f&32?1:0);v.b[1].rotation.x=s*.8+.1+gp*1.9;v.segura(o.mao?{...o.mao,hd:1,cl:o.cl}:null);corLuz(W,o.x,o.y+1,o.z,v.mat.color);if(o.f&4)v.mat.color.g*=.8;v.mat.transparent=!!veu;v.mat.opacity=veu?.35:1;
   const t=naTela(o.x,o.y+(morto?1.2:2.25),o.z),d=o.div;d.hidden=!t;if(t){d.style.transform=`translate(${(t[0]-65)|0}px,${(t[1]-20)|0}px)`;d.style.setProperty('--v',o.hp/100);d.classList.toggle('caiu',!!morto);const n=morto?`${o.nome} caiu`:`${o.nome} · ${o.nv}`;if(d.firstChild.textContent!==n)d.firstChild.textContent=n}}
 const outros=()=>!CO?[]:CO.host?CO.g.filter(g=>g.dentro).map(g=>g.o):[...CO.o.values()];
 function animaCo(dt){if(!CO)return;for(const o of outros())animaOutro(o,dt)}
 
 // ---------- o que cada um manda ----------
-const bandeiras=()=>(J.morto?1:0)|(J.veu>0?2:0)|(J.urso>0?4:0)|(J.desafio>0?8:0)|(J.golpe>.15?16:0)|(J.bloq>0||J.mur?32:0)|(J.esq>0?64:0);
+const bandeiras=()=>(J.morto?1:0)|(J.veu>0?2:0)|(J.urso>0?4:0)|(J.desafio>0?8:0)|(J.golpe>.15?16:0)|(J.bloq>0||J.mur?32:0);
 const meuEst=()=>[r2(J.x),r2(J.y),r2(J.z),r2(J.yaw),r2(J.pit),bandeiras(),Math.max(0,Math.round(S.hp/vidaMax(S)*100)),S.nv];
 const meuPerfil=()=>{const m=EU?.vv||null,l=s=>s&&{i:s.i,n:1,nv:s.nv,r:s.r,f:0,l:s.l,at:[]};return{nome:meuNome(),cl:S.cl,d:Math.round(dps(S)),eq:Object.fromEntries(Object.entries(S.eq).filter(([k])=>k!=='amuleto'&&k!=='arma').map(([k,s])=>[k,l(s)])),mao:m&&{...l(m),n:1}}};
 const recebeEst=(o,a)=>{if(!Array.isArray(a))return;const n=a.map(v=>num(v));o.tx=n[0];o.ty=num(n[1],-10,90);o.tz=n[2];o.tyaw=n[3];o.pit=n[4];o.f=n[5]|0;o.hp=num(n[6],0,100);o.nv=num(n[7],1,999)|0;if(!o.veio){o.veio=1;o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}o.visto=performance.now()};

@@ -95,3 +95,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `som.js` + arquivos em `som1/`, gerados por `/home/claude/rancor-som/grava.py` (instrumentos em `inst.py`, músicas em `musica.py`, efeitos em `efeitos.py`). Cache próprio `rancor-som-1`, que atravessa versões: mudou algum arquivo, criar `som2/` e trocar `PASTA_S`, o cache e o `sw.js`.
 - `SOM.toca(nome,{x,z,v,r})`: com posição, ouve de lado e longe. Dentro de `vive(e)` a posição é a do inimigo (`SOM.em`). `alvo()` decide músicas e ambientes. Músicas do Cerco e `r_<povo>` têm o mesmo andamento e entram na mesma batida.
 - Teste: `python3 testes/som.py`.
+
+## Sem esquiva (v26)
+- Removida a pedido do dono. Avisos dos Soberanos duram 22% mais, dano deles caiu 15%, e a saída é andar ou correr. Pacto dos Elfos nível 3 virou Passo leve; Anões cobram corrida mais lenta; Adaga do Sussurro cura ao estilhaçar.
