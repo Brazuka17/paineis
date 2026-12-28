@@ -27,3 +27,7 @@ De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a te
 17. Nasce numa clareira, com o personagem visível. Aviso aparece por cima de qualquer painel.
 18. Abrir bancada, fogueira ou baú com o dedo não pode acionar o que aparece embaixo dele.
 19. Cerco em terreno natural, com o jogador parado: os inimigos chegam ao estandarte.
+20. Nenhum ícone de 12 pixels ao lado da arte detalhada (o dono viu a mão).
+21. Cavar até o fundo: rocha-mãe desenhada, nunca o vazio azul.
+22. Recarregar, morrer e virar o dia dentro de uma fortaleza não dão prêmio nem travam a conquista.
+23. Golpe não atravessa portão fechado.

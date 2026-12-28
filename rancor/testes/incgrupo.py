@@ -1,0 +1,17 @@
+# Incursões em dupla. RTC=0 testa sem a ligação direta
+from coop import *
+from incursao import AJ
+F=AJ[AJ.index('window.acha'):]
+sv=subprocess.Popen(['node',os.environ.get('SERV','/home/claude/rede/servidores.js')],stdout=subprocess.DEVNULL);atexit.register(sv.kill);time.sleep(1)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);A=cel(p,b,'Ana','guardiao',14);B=cel(p,b,'Beto','mago',14);A.evaluate("abreSala()");ate(A,"CO.R&&CO.R.prontas()===2");ok('entrou',entra(B,A.evaluate('CO.cod')));T=(A,B)
+    for g in T:g.evaluate(F+";S.hora=.3;S.px=99;J.imune=1e9;window.q=acha('golens',1)")
+    ok('mesma fortaleza nos dois',A.evaluate("JSON.stringify(q)")==B.evaluate("JSON.stringify(q)"));A.evaluate("S.est=[q.x+300,40,q.z];S.pac={povo:'verdanos',pos:S.est,faltas:0,pago:0,d:1};S.cf.verdanos=1;S.c.cercos=1;vai(q,0,60)");B.evaluate("vai(q,2,60)")
+    ok('fortaleza chega ao visitante',ate(B,"Array.isArray(S.ft[q.k])&&(W.garante(q.x>>4,q.z>>4),W.le(q.x,q.y+1,q.z-q.r+4)===B.sangol)",15),B.evaluate("JSON.stringify(S.ft)"));A.evaluate("vai(q,0,q.r+16)");B.evaluate("vai(q,2,q.r+16)");ok('guarnição maior para dois',ate(A,"vivosFt(q.k).length===8",10),A.evaluate("vivosFt(q.k).length"));ok('  e o visitante vê todos',ate(B,"vivosFt(q.k).length===8",10));B.evaluate("hud(.1)");ok('faixa e botão no visitante',B.evaluate("$('#bcerco').innerText.includes('defensores')&&!$('#binc').hidden"),B.evaluate("$('#bcerco').innerText"))
+    B.evaluate("$('#binc').click()");ok('visitante chama os aliados',ate(A,"E.filter(e=>e.ali).length===4",6)and ate(B,"E.filter(e=>e.ali).length===4",8),A.evaluate("E.filter(e=>e.ali).length"))
+    A.evaluate("for(const e of E)if(e.ali)some(e);limpaE();vai(q,0,3,q.y);window.i0=conta(S,'insignia')");B.evaluate("vai(q,-q.r+4,0,q.y);window.L=lugFt(q);window.i0=conta(S,'insignia')");B.wait_for_timeout(600);B.evaluate("usaBloco({x:L.c1[0],y:q.y,z:L.c1[1],id:B.carga})");ok('visitante saqueia, cada um recebe o seu',ate(B,"conta(S,'insignia')>i0&&W.le(L.c1[0],q.y,L.c1[1])===0",6)and A.evaluate("conta(S,'insignia')>i0"));B.evaluate("pedeFt(q.k,'t')");B.wait_for_timeout(500);ok('tesouro trancado também para ele',A.evaluate("!marcaFt(q.k,4)"))
+    A.evaluate("for(const e of vivosFt(q.k))morreE(e);limpaE()");ok('conquista vale para os dois',ate(B,"S.c.fortes===1&&marcaFt(q.k,64)",6)and A.evaluate("S.c.fortes===1"));B.evaluate("pedeFt(q.k,'t')");ok('tesouro para os dois',ate(B,"S.c.tesouros===1",6)and A.evaluate("S.c.tesouros===1"))
+    B.evaluate("vai(q,0,2,q.y)");B.wait_for_timeout(400);B.evaluate("pedeFt(q.k,'s')");ok('visitante profana',ate(A,"!!BT",5));ok('  e vê a batalha',ate(B,"(hud(.1),$('#bcerco').innerText.includes('Batalha'))",6))
+    for o in(1,2,3):ok(f'  onda {o}',ate(A,f"BT?.onda==={o}&&E.some(e=>e.bt)",15)and ate(B,f"S.bt?.[1]==={o}&&vivosFt(q.k).length>0",6));A.evaluate("for(const e of[...E])if(e.bt)morreE(e);limpaE()")
+    ok('relíquia para os dois',ate(B,"S.rel?.p==='golens'&&S.c.profanos===1",12)and A.evaluate("S.rel?.p==='golens'"));hp=B.evaluate("vidaMax(S)");B.evaluate("deixaSala('fim')");ok('volta para casa com a relíquia, sem levar a fortaleza',B.evaluate("!CO&&S.rel?.p==='golens'&&S.c.fortes===1&&!Object.values(S.ft).some(v=>v[0]&64)"),B.evaluate("JSON.stringify([S.ft,S.rel])"));ok('sem erros',not errs,errs[:5])
+print('RESULTADO:',falhas or 'tudo certo')

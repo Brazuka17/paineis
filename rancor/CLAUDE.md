@@ -99,3 +99,15 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 ## Sem esquiva (v26)
 - Removida a pedido do dono. Avisos dos Soberanos duram 22% mais, dano deles caiu 15%, e a saída é andar ou correr. Pacto dos Elfos nível 3 virou Passo leve; Anões cobram corrida mais lenta; Adaga do Sussurro cura ao estilhaçar.
 - Capa (v27): classe `base` em `#capa` quando há `S.est`; a câmera gira em volta da base, nos dois formatos.
+
+
+## Incursões (v29, `incursoes.js`)
+- `forte(cx,cz)`: no máximo uma fortaleza por região de `CELF`=230 blocos, sempre no mesmo lugar para a semente. O lugar não pode depender do save (por isso usa `localF`, e não `S.pf`). Tamanhos: Posto (até 330 blocos do começo), Fortaleza (até 650) e Cidadela.
+- `S.ft["cx,cz"]=[marcas, dia da última luta ou da queda, vezes que caiu, mortos (um bit por defensor), dia da ajuda dos aliados]`, ou -1 se havia obra. Marcas em `FM`. Volta mais forte 10 dias depois da queda.
+- Inimigos da fortaleza têm `e.ac='f'+chave`; os da batalha têm também `e.bt`. Aliados chamados têm `e.lug` com a chave: nunca passar `poeAli` direto num `map`, porque o índice vira `lug`.
+- O anfitrião decide em `acaoFt`; cada um recebe o próprio prêmio por `premia` e `premioFt` (mensagem `fp`). Visitante pede com `ft`.
+- `S.rel` é a relíquia, em segundos de jogo, e entra em `soma()`. É pessoal.
+- Portão fechado tem `fecha:1`: bloqueia a visão e o golpe, mas não a luz.
+- Testes: `testes/incursao.py`, `testes/incgrupo.py` (também com `RTC=0`), `testes/incbot.py` (equilíbrio), `testes/fundo.py` (rocha-mãe).
+- Arte: depois de `prepara2.py`, rodar `manopla.py`, `icones2.py` e `rocha.py` em /home/claude/rancor-arte.
+- Antes de publicar uma versão grande: três revisores independentes (arte, novato, bugs) numa cópia. Na v29 eles acharam o que os testes não pegaram.

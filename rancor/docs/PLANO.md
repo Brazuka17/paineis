@@ -73,3 +73,8 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 - Feito: co-op parte 1 (sala com código, até 4 no mesmo mundo), ícones do Pack 12, jogo no computador, dia de 15 minutos com opção no Menu.
 - Co-op parte 2 (feita, v23): dificuldade do Cerco pelo número de jogadores, combos entre classes, reerguer amigo caído, voto do pacto.
 - Co-op parte 3: Fendas em grupo.
+
+
+## Ordem combinada em 28/12/2026
+1. [x] Incursões (v29)  2. [ ] Base e aliança, com invasões noturnas mais perigosas  3. [ ] Masmorras  4. [ ] História no Diário (cinco atos)  5. [ ] Guerra  6. [ ] Comércio
+Sobras da revisão da v29: braço em primeira pessoa com cara de caixa, ícones pequenos de comida e água, botões de texto sem moldura de metal, mapa que some ao rolar a lista deitado.
