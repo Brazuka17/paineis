@@ -141,7 +141,7 @@ const RACHAS=RACHA.map(b=>{const c=document.createElement('canvas');c.width=c.he
 const racha=new THREE.Mesh(new THREE.BoxGeometry(1.006,1.006,1.006),new THREE.MeshBasicMaterial({map:RACHAS[0],transparent:true,depthWrite:false}));racha.visible=false;cena.add(racha);
 addEventListener('orientationchange',()=>{setTimeout(tamanho,250);setTimeout(tamanho,700)});
 const fovBase=()=>innerWidth<innerHeight?78:68;
-function tamanho(){const w=innerWidth,h=innerHeight;R3.setPixelRatio(Math.min(devicePixelRatio||1,toque?1.5:2)*QUAL);R3.setSize(w,h,false);cam.aspect=w/h;cam.fov=fovBase();cam.updateProjectionMatrix()}
+function tamanho(){const w=innerWidth,h=innerHeight;if(!toque)document.documentElement.style.setProperty('--z',Math.max(1,Math.min(2.4,Math.min(h/680,w/1150))).toFixed(2));R3.setPixelRatio(Math.min(devicePixelRatio||1,toque?1.5:2)*QUAL);R3.setSize(w,h,false);cam.aspect=w/h;cam.fov=fovBase();cam.updateProjectionMatrix()}
 
 // sons curtos feitos na hora
 const SOM=(()=>{let A=null,ult={};const liga=()=>{if(!A)try{A=new(window.AudioContext||webkitAudioContext)()}catch{}if(A?.state==='suspended')A.resume()};

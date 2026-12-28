@@ -71,3 +71,8 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Todo dano em inimigo passa por `fere`; todo estado, por `aplica`; toda morte, por `morreE`. Assim já funciona em rede.
 - Mudou alguma mensagem: subir o primeiro número de `COV`. Nomes globais não podem repetir entre arquivos: `node testes/nomes.js`.
 - Testes: `python3 testes/coop.py` (e `RTC=0`), com `testes/servidores.js` (aedes, ws). Página `teste-rede.html` testa a rede de verdade em qualquer aparelho. Nos testes, `RAIO` mínimo é 3: com 2 a névoa inverte e o chão some.
+
+## Computador e duração do dia (v20)
+- `toque` falso = computador: HUD com a classe `rato`, tecla desenhada em cada botão (CSS `::before`), mouse preso por `prendeRato`, controles em `tutorialPC` e `TECS`. Tecla nova: mudar `TECS`, o `keydown` de `jogo.js` e o CSS. Ctrl não é usado, porque Ctrl+W fecha a aba.
+- A interface cresce com a janela pela variável `--z` (`tamanho`, em `motor.js`). Textos com "toque" viram "clique" em `pcT`. Teste: `python3 testes/pc.py`.
+- `DIA_SEG` é variável (`ligaDia`): 15 minutos por padrão, 10 a 30 no Menu. O Cerco dura no máximo `CERCO_SEG`, seja qual for a noite. Fome e sede não dependem do dia.

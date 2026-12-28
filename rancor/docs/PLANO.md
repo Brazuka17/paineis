@@ -68,3 +68,8 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 - Construção: faltam meia-laje, escada e telhado.
 - Marreta na mão impede abrir baú e bancada (proposital, para poder consertá-los).
 - Em pé, 4 avisos encostam no direcional em telas de 640x360.
+
+## 28/12, v19 e v20
+- Feito: co-op parte 1 (sala com código, até 4 no mesmo mundo), ícones do Pack 12, jogo no computador, dia de 15 minutos com opção no Menu.
+- Co-op parte 2: dificuldade do Cerco pelo número de jogadores, combos entre classes, reerguer amigo caído, voto do pacto.
+- Co-op parte 3: Fendas em grupo.

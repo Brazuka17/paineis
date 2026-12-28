@@ -141,7 +141,10 @@ const PACTOS={verdanos:{bloco:'pacver',ganha:['Lobos em paz, passo mais rápido 
   orcs:{bloco:'pacorc',ganha:['Totem de Fúria: +15% de chance de crítico para quem luta perto dele','Machado de guerra: os golpes abrem cortes que sangram e somam','Com menos da metade da vida, você causa 20% mais dano'],renuncia:'Código de Sangue: em cada Cerco, derrube você mesmo o comandante, um capitão ou uma fera de guerra. Sem isso, o pacto acaba.'},
   golens:{bloco:'pacgol',ganha:['Obsidiana viva: o bloco mais forte, à prova de fogo','Muralhas em brasa: quem bate nos seus blocos pega fogo','Pele de pedra: 15% menos dano, e os golpes não empurram você'],renuncia:'Sacrifício: antes de cada Cerco, entregue uma peça Rara ou melhor. Sem isso, o pacto acaba.'},
   demonios:{bloco:'pacdem',ganha:['Sede de sangue: 6% do dano que você causa vira vida','O dobro de chance de achar peças raras','Armas em chamas: seus golpes queimam'],renuncia:'Pacto Proibido: curas e poções valem metade, comer não deixa mais Nutrido, e os outros povos atacam juntos em cada Cerco.'}};
-const DIAS_CERCO=5,CERCO1=3,FORJA_MAX=[2,4,6,8,10],DIA_SEG=480;
+const DIAS_CERCO=5,CERCO1=3,FORJA_MAX=[2,4,6,8,10];
+// segundos de um dia inteiro: 15 minutos, ou o que o jogador escolher no Menu
+let DIA_SEG=900;const CERCO_SEG=175; // o Cerco dura o mesmo, por mais longa que seja a noite
+const DIAS_MIN=[10,15,20,30],ligaDia=m=>{DIA_SEG=(DIAS_MIN.includes(m)?m:15)*60};
 
 // r: receita que o toque na missão abre
 const MISSOES=[{t:'Mire numa árvore e segure o botão grande até ela cair',v:S=>S.c.tronco>=4,p:[4,S=>S.c.tronco],xp:8},{t:'Toque aqui, escolha Criar e faça tábuas',v:S=>S.c['+tabua'],xp:6,r:'tabua'},{t:'Crie uma bancada, escolha ela na barra e ponha no chão com o botão ao lado do grande',v:S=>S.c['pos'+B.bancada],xp:10,r:'bancada'},
