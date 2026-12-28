@@ -129,3 +129,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## Itens da classe
 - `itemQualquer` só dá peça que serve à classe (`serveCl`). `refaz` converte por insígnias (`CUSTO_REF`), na aba Forja.
+
+## Mão, chão e relógio (v31)
+- `naMao`: a arma fica sempre na mão; item da barra aparece 1,6 s ao ser escolhido ou usado, ferramenta enquanto quebra.
+- `chao.js`: itens largados (`larga1`, `CHAO`). O anfitrião decide quem pega (`lg`, `pgc`, `chp`, `chx`, `chg`). Somem em 15 minutos, no máximo 40.
+- PC: Tab abre a mochila, E e F usam o que está perto, Q larga.
+- `horaJ`: hora 0 do dia = 6h.

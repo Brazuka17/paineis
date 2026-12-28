@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[6,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[7,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -99,7 +99,7 @@ function ouveH(m){const id=typeof m.id==='string'?m.id.slice(0,24):'';if(!id)ret
   if(!g)return;if(m.k==='d')g.P.chega(m.m);else if(m.k==='s')ligeiroH(g,m.m)}
 // o mundo vai pela ligação direta quando ela abre logo; senão, pelos servidores
 async function mandaMundo(g){if(g.indo)return;g.indo=1;for(let i=0;i<25&&!g.P.direta;i++)await new Promise(r=>setTimeout(r,200));g.indo=0;if(!CO?.g.includes(g))return;g.ev=[];g.sabe.clear();g.obVer=null;g.dentro=true;CO.gr=0;const c=await codigo();if(!CO?.g.includes(g))return;const n=Math.ceil(c.length/9000);for(let i=0;i<n;i++)g.P.manda({w:[i,n,c.slice(i*9000,i*9000+9000)]});
-  g.ev.unshift({eu:g.n},{mu:estMundo()},{pe:[0,CO.pfM||meuPerfil()]},...CO.g.filter(o=>o!==g&&o.pf).map(o=>({pe:[o.n,o.pf]})));avisa(`${g.nome} está entrando`,1);desenhaSe()}
+  g.ev.push(...[...CHAO.values()].map(c=>({chp:[c.id,c.s,r2(c.x),r2(c.y),r2(c.z),c.q]})));g.ev.unshift({eu:g.n},{mu:estMundo()},{pe:[0,CO.pfM||meuPerfil()]},...CO.g.filter(o=>o!==g&&o.pf).map(o=>({pe:[o.n,o.pf]})));avisa(`${g.nome} está entrando`,1);desenhaSe()}
 function saiu(g,t){if(!CO.g.includes(g))return;CO.g=CO.g.filter(q=>q!==g);for(const k in CO.trava)if(CO.trava[k]===g)delete CO.trava[k];delete CO.sono[g.n];for(const e of E)if(e.mk?.n===g.n)e.mk=null;if(CO.voto){CO.voto.v.delete(g.n);setTimeout(()=>contaVoto(),0)}tiraVis(g.o);todos({fo:g.n});g.P.fecha();avisa(`${g.nome} ${t}`,1);desenhaSe()}
 function ligeiroH(g,m){if(!m||!Array.isArray(m.m)||!(m.q>g.uq))return;g.uq=m.q;recebeEst(g.o,m.m);const o=g.o,q=g.J;q.x=o.tx;q.y=o.ty;q.z=o.tz;q.yaw=o.tyaw;q.morto=o.f&1?1:0;q.veu=o.f&2?1:0;q.urso=o.f&4?1:0;q.desafio=o.f&8?1:0}
 function trataH(g,m){if(!m||typeof m!=='object')return;if(m.quero)return mandaMundo(g);if(m.tchau)return saiu(g,'saiu da sala');if(Array.isArray(m.ev))for(const e of m.ev.slice(0,80)){if(!CO?.g.includes(g))return;try{evH(g,e)}catch(x){console.error(x)}}}
@@ -119,6 +119,7 @@ function evH(g,m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.ft){comJ(g.J,()=>acaoFt(String(m.ft[0]),String(m.ft[1])))}
   else if(Array.isArray(m.obx)){const[x,y,z]=m.obx.map(v=>v|0);if(Math.hypot(x-g.J.x,z-g.J.z)<11){if(daObra(x,y,z))poeOb(x,y,z,0);tiraOb(x,y,z)}}
   else if(m.obp){if(m.obp==='pede')comJ(g.J,()=>geral(()=>trocaOb('pede')))}
+  else if(Array.isArray(m.lg)||m.pgc)chH(g,m)
   else if(m.con){const[x,y,z]=m.con.map(v=>v|0),k=chB(x,y,z);if(danoBl.has(k)){const v=C?danoBl.get(k)-40:0;v>0?danoBl.set(k,v):danoBl.delete(k);apaga(x,y,z)}}
   else if(m.fal){if(temPac(S,'verdanos'))faltaPac('Derrubou uma árvore viva')}
   else if(m.sono)querDormir(g.n,g.nome)
@@ -178,6 +179,7 @@ function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.vn)placar(m.vn);
   else if(m.vf)tiraVoto();
   else if(m.fp){const[t,k,p,nv,x,z]=m.fp;if(Object.hasOwn(POVOS,k)&&['c','t','caiu','b'].includes(t)&&Math.hypot(num(x)-J.x,num(z)-J.z)<70)premioFt(t,k,num(p,1,3)|0,num(nv,1,999)|0)}
+  else if(m.chp||m.chx!==undefined||m.chg)chC(m);
   else if('obl'in m)recebeOb(Array.isArray(m.obl)?m.obl:null);
   else if(m.iv)premioInv(!!m.iv[0],num(m.iv[1],1,4)|0);
   else if(m.fi)premioC(m.fi[0],m.fi[1])}
