@@ -12,7 +12,7 @@ function criaMundo(sem){
   const P=new Map(),mud=new Map(),ch=(a,b)=>(a+32768)*65536+b+32768,ix=(x,y,z)=>(x*16+z)*ALT+y;
   function gera(cx,cz){
     const b=new Uint8Array(256*ALT),X=cx*16,Z=cz*16;let topo=MAR+1;const poe=(x,y,z,id,so)=>{x-=X;z-=Z;if(x<0||z<0||x>15||z>15||y<1||y>=ALT-2)return;const i=ix(x,y,z);if(so&&b[i])return;b[i]=id;if(y>topo)topo=y};
-    for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),bi=bioma(wx,wz),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
+    for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),bi=bioma(wx+Math.round((h2(wx,wz,60)-.5)*7),wz+Math.round((h2(wx,wz,61)-.5)*7)),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
       for(let y=0;y<=h;y++){let id=B.pedra;
         if(y===0)id=B.base;else if(ar&&y===h)id=(wx+wz)&1?B.tijolo:B.pedra;else if(y>h-4&&!ar)id=praia||bi==='deserto'?B.areia:y===h?(bi==='neve'||h>46?B.neve:bi==='campo'?B.gramac:B.grama):B.terra;
         else{ // grumos de minério: quanto mais fundo, melhor
@@ -23,8 +23,8 @@ function criaMundo(sem){
       if(!ar&&!praia&&b[ix(x,h,z)]){const r=h2(wx,wz,30);if(bi==='deserto'){if(r<.006)for(let k=1;k<=2+(r*1e4%2|0);k++)poe(wx,h+k,wz,B.cacto)}else if(bi!=='neve'&&h<=46){if(r<.09)b[ix(x,h+1,z)]=B.capim;else if(r<.102)b[ix(x,h+1,z)]=B.flor;if(h+1>topo)topo=h+1}}}
     // árvores: uma por célula de 6x6, sorteada pela semente; as que nascem no pedaço vizinho entram também
     for(let gx=Math.floor((X-4)/6);gx<=Math.floor((X+19)/6);gx++)for(let gz=Math.floor((Z-4)/6);gz<=Math.floor((Z+19)/6);gz++){const wx=gx*6+1+(h2(gx,gz,50)*4|0),wz=gz*6+1+(h2(gx,gz,51)*4|0),bi=bioma(wx,wz),h=altura(wx,wz);
-      if(h<=MAR+1||h>46||bi==='deserto'||naArena(wx,wz)||h2(gx,gz,52)>(bi==='mata'?.8:bi==='campo'?.17:.16))continue;const t=4+(h2(gx,gz,53)*3|0),pin=bi==='neve';
-      for(let y=pin?2:t-2;y<=t+1+(pin?1:0);y++){const r=pin?Math.max(0,Math.ceil((t+2-y)/2)):y>t?1:2;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(r===0||Math.abs(i)+Math.abs(j)<2*r-(y===t+1?0:h3(wx+i,y,wz+j,54)<.5?0:-1))poe(wx+i,h+y,wz+j,B.folhas,1)}
+      if(h<=MAR+1||h>46||bi==='deserto'||naArena(wx,wz)||h2(gx,gz,52)>(bi==='mata'?.56:bi==='campo'?.13:.15))continue;const t=4+(h2(gx,gz,53)*3|0),pin=bi==='neve';
+      for(let y=pin?2:t-2;y<=t+1+(pin?1:0);y++){const r=pin?Math.max(0,Math.ceil((t+2-y)/2)):y>=t?1:2;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const q=Math.abs(i)===r&&Math.abs(j)===r&&r>0;if(q)continue;poe(wx+i,h+y,wz+j,B.folhas,1)}}
       for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}
     ALTARES.forEach(a=>{if(Math.abs(a.x-X-8)>24||Math.abs(a.z-Z-8)>24)return;poe(a.x,a.y+1,a.z,B.altar);for(let k=0;k<8;k++){const g=k*Math.PI/4+.39,x=a.x+Math.round(Math.cos(g)*11),z=a.z+Math.round(Math.sin(g)*11);for(let y=1;y<=4;y++)poe(x,a.y+y,z,B.tijolo)}});
     const k=ch(cx,cz),m=mud.get(k);if(m)for(const[i,id]of m){b[i]=id;const y=i%ALT;if(id&&y>topo)topo=y}
@@ -45,7 +45,7 @@ function criaMundo(sem){
 const criaMalha=(()=>{
   const M=13,S=16+2*M,SH=S*ALT,T=S*SH,bl=new Uint8Array(T),ce=new Uint8Array(T),to=new Uint8Array(T),fila=new Int32Array(1<<19),FM=(1<<19)-1,VZ=[SH,-SH,ALT,-ALT,1,-1];
   const pt=BL.map(b=>b.o?0:b.agua||b===BL[B.folhas]?2:1); // quanto a luz perde ao entrar; 0 = não entra
-  const F=[[SH,.8,[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],1],[-SH,.8,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],1],[ALT,.68,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],1],[-ALT,.68,[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],1],[1,1,[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],0],[-1,.5,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],2]];
+  const F=[[SH,.72,[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],1],[-SH,.72,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],1],[ALT,.85,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],1],[-ALT,.85,[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],1],[1,1,[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],0],[-1,.55,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],2]];
   const UV=[[0,1],[1,1],[1,0],[0,0]],MX=90000,pos=new Float32Array(MX*3),uvl=new Uint8Array(MX*4),lz=new Uint8Array(MX*4),ind=new Uint32Array(MX*1.5);let nv=0,ni=0;
   const espalha=(L,a,z)=>{while(a!==z){const i=fila[a];a=a+1&FM;const l=L[i];if(l<2)continue;for(let d=0;d<6;d++){const j=i+VZ[d],p=pt[bl[j]];if(p&&L[j]<l-p){L[j]=l-p;fila[z]=j;z=z+1&FM}}}};
   return(W,cx,cz,camada)=>{
@@ -63,7 +63,7 @@ const criaMalha=(()=>{
       for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT;for(let y=1;y<=Y;y++){const i=o+y,id=bl[i];if(!id||(id===B.agua)!==(passe===1)||nv>MX-40)continue;const d=BL[id];
         if(d.x){const pl=id===B.capim||id===B.flor?255:128,cam=camada(id,1),a=ce[i]*17,b=d.l?255:to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240,pl);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240,pl);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240,pl);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240,pl);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
         for(let f=0;f<6;f++){const[dn,som,cs,lado]=F[f],j=i+dn,viz=bl[j];if(!d.h||f>3){if(BL[viz].o||(viz===id&&(d.agua||id===B.vidro)))continue}if(d.agua&&viz&&f!==4&&BL[viz].s)continue;if(d.h&&f===5&&BL[viz].o)continue;
-          const n=nv,cam=camada(id,f===2?3:lado),alt=d.h||(d.agua&&bl[i+1]!==B.agua?.88:1),A=[];
+          const n=nv,cam=id===B.folhas&&((x+cx*16)*7+y*13+(z+cz*16)*5)%3===0?camada(id,4):camada(id,f===2?3:lado),alt=d.h||(d.agua&&bl[i+1]!==B.agua?.88:1),A=[];
           for(let k=0;k<4;k++){const c=cs[k];let s1,s2;if(f<2){s1=c[1]?1:-1;s2=c[2]?ALT:-ALT}else if(f<4){s1=c[1]?1:-1;s2=c[0]?SH:-SH}else{s1=c[0]?SH:-SH;s2=c[2]?ALT:-ALT}
             const a=j+s1,b=j+s2,g=j+s1+s2,oa=BL[bl[a]].o?1:0,ob=BL[bl[b]].o?1:0,og=BL[bl[g]].o?1:0,ao=oa&&ob?0:3-oa-ob-og;
             let L=BL[bl[j]].o?ce[i]:ce[j],R=BL[bl[j]].o?to[i]:to[j],q=1;if(!oa){L+=ce[a];R+=to[a];q++}if(!ob){L+=ce[b];R+=to[b];q++}if(!og&&!(oa&&ob)){L+=ce[g];R+=to[g];q++}

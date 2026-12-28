@@ -18,3 +18,6 @@ De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a te
 9. Android e iPhone.
 10. Item na mão: girar o personagem e olhar de 6 lados. Nada atravessa nada. (O dono viu a mão furando o escudo.)
 11. Noite e sombra legíveis em tela de celular com brilho médio.
+
+12. Jogar deitado: centro da tela livre, nada sobreposto em 640x360, polegares alcançam tudo.
+13. Fogo aquece de verdade o que está perto, à noite. Bloco mais caro segura bem mais no Cerco.
