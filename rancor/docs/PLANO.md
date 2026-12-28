@@ -53,7 +53,7 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 | Forja, Épico | não citado | +8 | manter +8 |
 | Pacto dos Anões | esquiva 10% pior | esquiva 10% pior | feito na v6 |
 | Capitães | promove quem mata o jogador | promove quem derruba a muralha e foge | manter: patente Nemesis até 08/2036 |
-| Soberano dos golens | Khaz-Mor | Dorruk, o Colosso das Profundezas | segue o padrão dos outros; Khaz-Mor lembra Warcraft |
+| Soberano dos golens | Khaz-Mor | Vulkran, o Colosso das Profundezas | segue o padrão dos outros; Khaz-Mor lembra Warcraft |
 | Nutrido | 100% de comida e água | acima de 50% | manter 50%: 100% duraria segundos |
 | Arco das Cinzas Verdanas | nome antigo | não existe | Arco das Cinzas Élficas |
 | Braseiro de Desafio | novo objeto | Sino do Cerco faz isso | manter o Sino, ou trocar o nome |

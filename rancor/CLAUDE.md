@@ -10,7 +10,7 @@ Nós somos os **Humanos**. Cinco raças rivais, uma por ato (nome interno entre 
 1. Elfos (`verdanos`), mata, Sylgor. Altos, cerca de 2,1 blocos.
 2. Anões (`rochanos`), montanha, Brakk. Baixos e largos, 1,4 bloco.
 3. Orcs, deserto, Zarakh. Curvados e maciços, 2,3 blocos.
-4. Golens, cavernas, Dorruk, o Colosso das Profundezas. 2,8 blocos.
+4. Golens, cavernas, Vulkran, o Colosso das Profundezas. 2,8 blocos.
 5. Demônios, fim do jogo, Malgor, o Senhor da Fenda.
 
 ## Sete classes, escolhidas no nível 5
@@ -21,7 +21,7 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## Padrão de nomes
 - **Povos:** plural, pela raça: Elfos, Anões, Orcs, Golens, Demônios.
-- **Soberanos:** nome inventado curto + aposto com artigo. Sylgor, a Raiz-Trono; Brakk, o Martelo de Basalto; Zarakh, o Tecelão de Areia; Dorruk, o Colosso das Profundezas; Malgor, o Senhor da Fenda.
+- **Soberanos:** nome inventado curto + aposto com artigo. Sylgor, a Raiz-Trono; Brakk, o Martelo de Basalto; Zarakh, o Tecelão de Areia; Vulkran, o Colosso das Profundezas; Malgor, o Senhor da Fenda.
 - **Inimigos:** função + povo no singular: Arqueiro Elfo, Sapador Anão. Quem lidera o Cerco é sempre Comandante + povo.
 - **Capitães:** nome próprio + apelido, sem artigo (Kolda, Papa-Tijolo). Decidido pelo Rafa em 28/12: não mudar.
 - **Classes:** uma palavra. Passiva e habilidades: substantivo + de + substantivo (Nova de Gelo, Passo de Sombra) ou substantivo + adjetivo (Raio Arcano).
