@@ -37,3 +37,6 @@ Combo assinatura, **Estilhaço**: gelo do Mago e golpe físico de Guardião ou L
 
 ## Antes de publicar
 `node testes/regras.js`, `python3 testes/jogo.py`, `python3 testes/app.py`, e olhar fotos de verdade seguindo `testes/criticos.md`.
+- Mundo: gen 1, 2 e 3 estão publicados e congelados. Mudança na geração só com gen 4.
+- `S.cv` guarda o Cerco inteiro (onda, vivos, dano nos blocos). Campo novo no save precisa entrar em `limpaS`.
+- `testes/jogo.py` tem as rodadas 1 e 2 dos testadores: cada bug achado vira um teste.

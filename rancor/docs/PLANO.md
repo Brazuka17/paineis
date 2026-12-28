@@ -38,12 +38,12 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 - [ ] Paleta conferida com `biomas`, `cerco-noturno` e `base-humana`
 - [ ] Faixa "O Rancor dos Elfos chegou"
 
-**v7, classes:** as sete, com o visual de `classes`. Guardião, Mago e Druida primeiro. Botão de bloqueio no tempo certo.
-**v8, orcs:** corpo, deserto, totens, pacto e Código de Sangue. Torres e acampamentos.
-**v9, Fendas:** primeira Fenda, Provação do nível 12, Sylgor e Brakk.
-**v10, montarias:** cavalo, lobo e carneiro; depois javali e cervo.
-**v11, golens e demônios:** obsidiana, Pacto Proibido, Malgor.
-**v12, co-op para 4:** sala, tríade e votação de pacto.
+**v9, classes:** as sete, com o visual de `classes`. Guardião, Mago e Druida primeiro. Botão de bloqueio no tempo certo.
+**v10, orcs:** corpo, deserto, totens, pacto e Código de Sangue. Torres e acampamentos.
+**v11, Fendas:** primeira Fenda, Provação do nível 12, Sylgor e Brakk.
+**v12, montarias:** cavalo, lobo e carneiro; depois javali e cervo.
+**v13, golens e demônios:** obsidiana, Pacto Proibido, Malgor.
+**v14, co-op para 4:** sala, tríade e votação de pacto.
 
 ## Onde a Bíblia e o jogo divergem
 | Tema | Bíblia | Jogo hoje | Proposta |
@@ -51,7 +51,16 @@ Os 4 bugs críticos da Bíblia (escudo, capa, faixa do Cerco, item na mão) est�
 | Sombra do sol | sem sombra projetada | ligada, desliga sozinha se pesar | manter como opção: as imagens de meta têm sombra |
 | Nuvens | cúbicas suaves | volumosas | seguir as imagens |
 | Forja, Épico | não citado | +8 | manter +8 |
-| Pacto dos Anões | esquiva 10% pior | 6% mais lento | adotar a Bíblia |
+| Pacto dos Anões | esquiva 10% pior | esquiva 10% pior | feito na v6 |
+| Capitães | promove quem mata o jogador | promove quem derruba a muralha e foge | manter: patente Nemesis até 08/2036 |
+| Colosso | Khaz-Mor | Colosso das Profundezas | manter: Khaz-Mor lembra Warcraft |
 | Nutrido | 100% de comida e água | acima de 50% | manter 50%: 100% duraria segundos |
 | Arco das Cinzas Verdanas | nome antigo | não existe | Arco das Cinzas Élficas |
 | Braseiro de Desafio | novo objeto | Sino do Cerco faz isso | manter o Sino, ou trocar o nome |
+
+## Achados dos testadores que ficaram abertos
+- Do dia 13 em diante falta degrau de material e de desafio: tratar junto com classes e Fendas.
+- Água não enche buracos grandes; base cercada de água por 9 blocos ou mais perde sem luta.
+- Construção: meia-laje, cerca, portão, telhado; balista e sino ainda são cubos; estandarte alto.
+- Marreta na mão impede abrir baú e bancada (proposital, para poder consertá-los).
+- Em pé, 4 avisos encostam no direcional em telas de 640x360.

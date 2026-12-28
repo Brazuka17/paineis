@@ -25,3 +25,5 @@ De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a te
 15. Ações que apagam ou traem ignoram toque duplo (0,9 s). Mundo ilegível ganha cópia em `rancor-v1-ruim`.
 16. Recarregar no meio do Cerco não duplica prêmio nem conserta nada.
 17. Nasce numa clareira, com o personagem visível. Aviso aparece por cima de qualquer painel.
+18. Abrir bancada, fogueira ou baú com o dedo não pode acionar o que aparece embaixo dele.
+19. Cerco em terreno natural, com o jogador parado: os inimigos chegam ao estandarte.

@@ -72,7 +72,7 @@ h1{font-family:Titulo,Nunito,sans-serif;font-weight:400;line-height:1.05}h2,h3{f
 .fal{color:#ff9a9a}
 .eqp b{max-width:112px}.tres>.det{margin-top:0}@media(orientation:portrait){.eqp{grid-template-columns:repeat(6,1fr)}.eqp>div[data-e]{display:block}.eqp .sl{width:100%}.eqp span,#boneca{display:none}}
 .pc img{float:right;width:64px;height:64px;margin:-4px -4px 4px 8px}#cartaz img{position:absolute;left:14px;top:50%;width:64px;height:64px;transform:translateY(-50%)}#cartaz:has(img){padding-left:88px}
-@media(orientation:portrait){#capa h1{width:min(92vw,560px);height:min(27vw,164px);margin:0 auto 6px;background:url(arte-capa/logo.webp) 50%/contain no-repeat;font-size:0;text-shadow:none}}
+@media(orientation:portrait){#capa h1{width:min(92vw,560px);height:min(64vw,340px);margin:0 auto 4px;background:url(arte-capa/logo.webp) 50%/contain no-repeat;font-size:0;text-shadow:none}}
 #avisos{position:fixed;pointer-events:none;z-index:6}
 body:has(#painel:not([hidden])) #avisos{left:50%!important;top:auto!important;bottom:calc(18px + var(--sb));transform:translateX(-50%)!important;justify-items:center!important;width:min(80vw,460px)!important}
 body:has(#painel:not([hidden])) #avisos div{background:#191716f5;border:2px solid #8a7a55;font-size:15px;padding:7px 14px;text-align:center}

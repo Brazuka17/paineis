@@ -13,7 +13,7 @@ function saiPac(como,motivo){if(!S.pac)return;const povo=S.pac.povo,n=nivelPac(S
 function faltaPac(o){S.pac.faltas++;const f=S.pac.faltas;if(f>2)return saiPac('quebra',`${o} pela terceira vez.`);SOM.toca('dor');avisa(`Os ${nPac()} viram: ${o.toLowerCase()}. Falta ${f} de 3`,1)}
 const pagoPac=()=>S.pac?.povo!=='rochanos'||S.pac.pago===S.px;
 // chamar o Cerco antes da hora: o tributo já pago vale para ele
-const adianta=()=>{const pg=S.pac&&pagoPac();S.px=S.dia;S.aviso=S.dia;if(pg)S.pac.pago=S.px};
+const adianta=()=>{const pg=S.pac&&pagoPac(),pv=povoDoCerco(S.px,S);S.pov=pv;S.povD=S.dia;S.px=S.dia;S.aviso=S.dia;if(pg)S.pac.pago=S.px};
 function pagaTributo(){if(pagoPac())return false;if(!paga(S,tributo(S)))return false;S.pac.pago=S.px;SOM.toca('forja');return true}
 // todo dia ao amanhecer: presentes do aliado e rancor dos outros
 function vigiaPac(dt){if(!S.pac)return;if(S.pac.d!==S.dia&&S.hora>.02){S.pac.d=S.dia;for(const k in POVOS)if(k!==S.pac.povo)S.c[k]=(S.c[k]||0)+1;if(S.pac.povo==='verdanos'){da(S,'tronco',8);if(nivelPac(S)>1)da(S,'flecha',12);avisa(`Os Elfos deixaram 8 troncos caídos${nivelPac(S)>1?' e 12 flechas':''}`,1);mudou()}
