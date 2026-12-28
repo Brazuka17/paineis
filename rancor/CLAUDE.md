@@ -111,3 +111,21 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Testes: `testes/incursao.py`, `testes/incgrupo.py` (também com `RTC=0`), `testes/incbot.py` (equilíbrio), `testes/fundo.py` (rocha-mãe).
 - Arte: depois de `prepara2.py`, rodar `manopla.py`, `icones2.py` e `rocha.py` em /home/claude/rancor-arte.
 - Antes de publicar uma versão grande: três revisores independentes (arte, novato, bugs) numa cópia. Na v29 eles acharam o que os testes não pegaram.
+
+
+## Base e aliança, investidas (v30, `alianca.js`)
+- `S.ob`: anel de defesas do povo do pacto. `l` é a lista de peças [dx,dy,dz,id], `x` as que o jogador tirou (não voltam). `obK` é o mapa posição -> bloco; `daObra()` só vale se o bloco lá for o da peça. Peça da obra nunca rende material.
+- A obra só ocupa ar, mato, folha e água rasa. Tronco sem copa é parede do jogador (`ehArv`).
+- Armadilha da obra fere 35% e se gasta (`forcaArm`): sem isso o Cerco se vencia parado.
+- Investida é um Cerco com `C.inv` (1 a 4). Decidida por semente e dia (`temInv`), nunca na véspera nem no dia do Cerco, e só com alguém perto da base. Termina em `fimInv`.
+- Aliados: `e.obr` obreiro, `e.lug` incursão, nenhum dos dois Cerco.
+
+## Recuperar e passar o jogo (`salve.js`)
+- Código curto de 6 letras usa a rede das salas com cod 'P'+código. Campo `i` é reservado por `rede()`: a parte vai em `a`.
+- Antes de trocar de mundo, `guardaMundo()` copia o atual para `rancor-v1-antes`. Sem espaço, avisa e só troca no segundo toque.
+
+## Vínculo (`vinculo.js`)
+- `S.vi` = nível de força emprestado, `S.va` = nível do mais forte. Só em sala, não vai para o save. `nivE`, `comNiv` e `falta0` em regras.js aplicam em vida, dano e defesa. XP passa por `xpV`.
+
+## Itens da classe
+- `itemQualquer` só dá peça que serve à classe (`serveCl`). `refaz` converte por insígnias (`CUSTO_REF`), na aba Forja.

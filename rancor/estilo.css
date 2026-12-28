@@ -151,3 +151,14 @@ body:has(#painel:not([hidden])) #avisos div{background:#191716f5;border:2px soli
 .vidaE b:not([hidden]){white-space:nowrap;display:block;width:max-content;margin:0;position:relative;left:50%;transform:translateX(-50%)}
 #bts #bacao,#bts #busar,#bts #bpulo{background-color:#24211eee}
 @media(orientation:portrait){#bcerco{top:calc(166px + var(--st));background:#2c2a27e8;border:2px solid #8a6b2e;border-radius:10px;padding:7px 12px 9px}body:has(#bcerco:not([hidden])) #avisos{top:calc(262px + var(--st))}}
+
+#capa #ir small{display:block;font-size:12px;font-weight:700;opacity:.85;line-height:1.1}
+#rec{position:fixed;inset:0;z-index:60;background:#120f0ed9;display:grid;place-items:center;padding:12px;overflow:auto}#rec[hidden]{display:none}
+#rec .jr{width:min(560px,100%);background:#211f1e;border:2px solid #8f6d2f;border-radius:10px;padding:14px 18px;color:#fbf4e4;zoom:var(--z,1)}#rec h2{font-family:Titulo,serif;color:#ffe2a0;margin:0 0 6px;font-size:24px}#rec p{font-size:15px;margin:0 0 8px;line-height:1.35}#rec textarea{width:100%;height:54px;box-sizing:border-box;background:#161413;color:#fbf4e4;border:2px solid #5d574e;border-radius:7px;padding:8px;font-size:16px;resize:none;user-select:text;-webkit-user-select:text}#rec #recinfo{min-height:20px;margin:6px 0;font-weight:800}#rec .ok{color:#a5e08c}#rec .er{color:#ff9a8a}#rec .bs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}#rec label.bt{display:inline-grid;place-items:center;cursor:pointer}
+
+.pcod{background:#161413;border:2px solid #8f6d2f;border-radius:9px;padding:10px 14px;margin:8px 0;text-align:center}.pcod b{display:block;font-size:34px;letter-spacing:5px;color:#ffe2a0;user-select:text;-webkit-user-select:text}.pcod.foi b{display:none}.pcod span{font-size:14px;color:#fbf4e4}
+
+.mf .sl{flex:0 0 48px;width:48px;height:48px;aspect-ratio:auto}
+#capa #ir:has(small){min-height:60px;line-height:1.05;padding-top:8px;padding-bottom:12px}#capa #ir small{opacity:1;font-size:12.5px;margin-top:2px}
+@media(orientation:portrait){.mf:has([data-a=refaz]){flex-wrap:wrap}body:has(#cartaz:not([hidden])) #avisos{top:calc(330px + var(--st))}}
+@media(orientation:landscape){body:has(#cartaz:not([hidden])) #avisos{width:min(24vw,230px)}}

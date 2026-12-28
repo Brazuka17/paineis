@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[5,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[6,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -70,17 +70,17 @@ const meuEst=()=>[r2(J.x),r2(J.y),r2(J.z),r2(J.yaw),r2(J.pit),bandeiras(),Math.m
 const meuPerfil=()=>{const m=EU?.vv||null,l=s=>s&&{i:s.i,n:1,nv:s.nv,r:s.r,f:0,l:s.l,at:[]};return{nome:meuNome(),cl:S.cl,d:Math.round(dps(S)),eq:Object.fromEntries(Object.entries(S.eq).filter(([k])=>k!=='amuleto'&&k!=='arma').map(([k,s])=>[k,l(s)])),mao:m&&{...l(m),n:1}}};
 const recebeEst=(o,a)=>{if(!Array.isArray(a))return;const n=a.map(v=>num(v));o.tx=n[0];o.ty=num(n[1],-10,90);o.tz=n[2];o.tyaw=n[3];o.pit=n[4];o.f=n[5]|0;o.hp=num(n[6],0,100);o.nv=num(n[7],1,999)|0;if(!o.veio){o.veio=1;o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}o.visto=performance.now()};
 // estado do mundo que o visitante copia
-const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
-const estMundo=()=>({ds:DIA_SEG/60,fn:estF(),...Object.fromEntries(CMUNDO.map(k=>[k,S[k]])),c:Object.fromEntries(Object.entries(S.c).filter(([k])=>ehCM(k))),cv:C?{povo:C.povo,onda:C.onda,d:C.d}:null,bt:BT?[BT.k,BT.onda]:null,db:[...danoBl].slice(0,250)});
+const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
+const estMundo=()=>({ds:DIA_SEG/60,fn:estF(),...Object.fromEntries(CMUNDO.map(k=>[k,S[k]])),c:Object.fromEntries(Object.entries(S.c).filter(([k])=>ehCM(k))),cv:C?{povo:C.povo,onda:C.onda,d:C.d,inv:C.inv||0}:null,bt:BT?[BT.k,BT.onda]:null,db:[...danoBl].slice(0,250)});
 function copiaMundo(m){if(!m||typeof m!=='object')return;const o0=S.bt?.[1]||0;const q=limpaS({...m,cv:null,v:1,sem:S.sem,gen:S.gen,inv:[]});ligaDia(m.ds);copiaF(m.fn);for(const k of CMUNDO)S[k]=q[k];for(const k in S.c)if(ehCM(k))delete S.c[k];for(const k in q.c)if(ehCM(k))S.c[k]=q.c[k];danoBl.clear();for(const d of Array.isArray(m.db)?m.db:[])if(Array.isArray(d)&&/^-?\d+,\d+,-?\d+$/.test(d[0])&&d[1]>0)danoBl.set(d[0],num(d[1]));S.bt=Array.isArray(m.bt)?[String(m.bt[0]),num(m.bt[1],0,3)|0]:null;if(S.bt&&S.bt[1]>1&&S.bt[1]!==o0&&!J.morto&&ftL?.q.k===S.bt[0])cura(vidaMax(S)*.3,1);
-  if(m.cv&&Object.hasOwn(POVOS,m.cv.povo)){C=C||{t:99,pausa:0,lado:0,nasceu:1,rede:1};C.povo=m.cv.povo;C.onda=num(m.cv.onda,0,4)|0;C.d=num(m.cv.d,0,1e6)}else C=null;ultH=''}
+  if(m.cv&&Object.hasOwn(POVOS,m.cv.povo)){C=C||{t:99,pausa:0,lado:0,nasceu:1,rede:1};C.povo=m.cv.povo;C.onda=num(m.cv.onda,0,4)|0;C.d=num(m.cv.d,0,1e6);C.inv=num(m.cv.inv,0,4)|0}else C=null;ultH=''}
 const infoE=e=>[e.id,e.t,e.nv,e.cap||null,e.cerco?1:0,e.ac||'',r2(e.x),r2(e.y),r2(e.z),e.max,e.ali?1:0];
 const estE=e=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.max(1,Math.round(e.hp/e.max*1000)),(e.bravo?1:0)|(e.atq>0?2:0)|(e.foge?4:0)|(e.visto>0?8:0)|(e.mk?(ORDC.indexOf(e.mk.cl)+1)<<4|e.mk.n<<7:0)|(e.aberto>0?512:0)|(e.guarda?1024:0),ESTN.reduce((t,k,i)=>t|(tem(e,k)?1<<i:0),0)];
 function bate(){if(!CO)return;const t=performance.now(),lento=!CO.host&&!CO.direta;
   if(CO.bl.length)mandaBl();
   if(t-CO.pfT>300){CO.pfT=t;const p=meuPerfil(),j=JSON.stringify(p);if(j!==CO.pfJ){CO.pfJ=j;CO.pfM=p;CO.host?todos({pe:[0,p]}):paraH({pe:p})}vigiaBau()}
   if(CO.host){
-    if(t-CO.muT>500){CO.muT=t;const m=estMundo(),j=JSON.stringify(m);if(j!==CO.muJ){CO.muJ=j;todos({mu:m})}for(const g of CO.g)if(g.dentro){let q=0;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++){const x=(g.J.x>>4)+a,z=(g.J.z>>4)+b;if(q<5&&!W.P.has(W.ch(x,z))){W.garante(x,z);q++}}}}
+    if(t-CO.muT>500){CO.muT=t;mandaOb();const m=estMundo(),j=JSON.stringify(m);if(j!==CO.muJ){CO.muJ=j;todos({mu:m})}for(const g of CO.g)if(g.dentro){let q=0;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++){const x=(g.J.x>>4)+a,z=(g.J.z>>4)+b;if(q<5&&!W.P.has(W.ch(x,z))){W.garante(x,z);q++}}}}
     for(const g of[...CO.g]){if(g.P.C.vivo&&g.dentro&&t-g.sT>(g.P.direta?80:190)){g.sT=t;const e=[];for(const q of E)if(!q.fora&&distE(q,g.J)<76){if(!g.sabe.has(q.id)){g.sabe.add(q.id);g.ev.push({ni:infoE(q)})}e.push(estE(q))}else g.sabe.delete(q.id);g.P.ligeiro({q:++g.sq,h:Math.round(S.hora*1e5)/1e5,l:document.hidden?1:0,e,p:[[0,...meuEst()],...CO.g.filter(o=>o!==g&&o.dentro).map(o=>[o.n,o.o.tx,o.o.ty,o.o.tz,o.o.tyaw,o.o.pit,o.o.f,o.o.hp,o.o.nv])]})}
       if(g.ev.length&&g.P.C.saida.length<300)g.P.manda({ev:lote(g.ev)});if(!g.P.C.vivo&&Date.now()-g.P.C.caiu>60000||g.ev.length>3000)saiu(g,'saiu da sala')}}
   else if(CO.pronto){if(t-CO.sT>(CO.direta?80:190)){CO.sT=t;CO.P.ligeiro({q:++CO.sq,m:meuEst()})}if(CO.ev.length&&CO.P.C.saida.length<300)CO.P.manda({ev:lote(CO.ev)});if(!CO.P.C.vivo&&Date.now()-CO.P.C.caiu>60000)deixaSala('A ligação com a sala caiu. Seu progresso está salvo.')}
@@ -98,7 +98,7 @@ function ouveH(m){const id=typeof m.id==='string'?m.id.slice(0,24):'';if(!id)ret
       g.P=par({R:CO.R,id,inicia:true,ouve:m=>CO&&CO.g.includes(q)&&trataH(q,m),ligeiro:m=>CO&&CO.g.includes(q)&&ligeiroH(q,m),estado:()=>desenhaSe()})}CO.R.manda({k:'sim',id});if(!g.P.C.vivo)g.P.liga();return}
   if(!g)return;if(m.k==='d')g.P.chega(m.m);else if(m.k==='s')ligeiroH(g,m.m)}
 // o mundo vai pela ligação direta quando ela abre logo; senão, pelos servidores
-async function mandaMundo(g){if(g.indo)return;g.indo=1;for(let i=0;i<25&&!g.P.direta;i++)await new Promise(r=>setTimeout(r,200));g.indo=0;if(!CO?.g.includes(g))return;g.ev=[];g.sabe.clear();g.dentro=true;CO.gr=0;const c=await codigo();if(!CO?.g.includes(g))return;const n=Math.ceil(c.length/9000);for(let i=0;i<n;i++)g.P.manda({w:[i,n,c.slice(i*9000,i*9000+9000)]});
+async function mandaMundo(g){if(g.indo)return;g.indo=1;for(let i=0;i<25&&!g.P.direta;i++)await new Promise(r=>setTimeout(r,200));g.indo=0;if(!CO?.g.includes(g))return;g.ev=[];g.sabe.clear();g.obVer=null;g.dentro=true;CO.gr=0;const c=await codigo();if(!CO?.g.includes(g))return;const n=Math.ceil(c.length/9000);for(let i=0;i<n;i++)g.P.manda({w:[i,n,c.slice(i*9000,i*9000+9000)]});
   g.ev.unshift({eu:g.n},{mu:estMundo()},{pe:[0,CO.pfM||meuPerfil()]},...CO.g.filter(o=>o!==g&&o.pf).map(o=>({pe:[o.n,o.pf]})));avisa(`${g.nome} está entrando`,1);desenhaSe()}
 function saiu(g,t){if(!CO.g.includes(g))return;CO.g=CO.g.filter(q=>q!==g);for(const k in CO.trava)if(CO.trava[k]===g)delete CO.trava[k];delete CO.sono[g.n];for(const e of E)if(e.mk?.n===g.n)e.mk=null;if(CO.voto){CO.voto.v.delete(g.n);setTimeout(()=>contaVoto(),0)}tiraVis(g.o);todos({fo:g.n});g.P.fecha();avisa(`${g.nome} ${t}`,1);desenhaSe()}
 function ligeiroH(g,m){if(!m||!Array.isArray(m.m)||!(m.q>g.uq))return;g.uq=m.q;recebeEst(g.o,m.m);const o=g.o,q=g.J;q.x=o.tx;q.y=o.ty;q.z=o.tz;q.yaw=o.tyaw;q.morto=o.f&1?1:0;q.veu=o.f&2?1:0;q.urso=o.f&4?1:0;q.desafio=o.f&8?1:0}
@@ -117,6 +117,8 @@ function evH(g,m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.sino)geral(()=>tocaSino());
   else if(m.saq){const k=String(m.saq);if(/^-?\d+,-?\d+$/.test(k)&&S.ac[k]===-1){S.ac[k]=S.dia;S.c.orcs=(S.c.orcs||0)+2}}
   else if(m.ft){comJ(g.J,()=>acaoFt(String(m.ft[0]),String(m.ft[1])))}
+  else if(Array.isArray(m.obx)){const[x,y,z]=m.obx.map(v=>v|0);if(Math.hypot(x-g.J.x,z-g.J.z)<11){if(daObra(x,y,z))poeOb(x,y,z,0);tiraOb(x,y,z)}}
+  else if(m.obp){if(m.obp==='pede')comJ(g.J,()=>geral(()=>trocaOb('pede')))}
   else if(m.con){const[x,y,z]=m.con.map(v=>v|0),k=chB(x,y,z);if(danoBl.has(k)){const v=C?danoBl.get(k)-40:0;v>0?danoBl.set(k,v):danoBl.delete(k);apaga(x,y,z)}}
   else if(m.fal){if(temPac(S,'verdanos'))faltaPac('Derrubou uma árvore viva')}
   else if(m.sono)querDormir(g.n,g.nome)
@@ -176,6 +178,8 @@ function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.vn)placar(m.vn);
   else if(m.vf)tiraVoto();
   else if(m.fp){const[t,k,p,nv,x,z]=m.fp;if(Object.hasOwn(POVOS,k)&&['c','t','caiu','b'].includes(t)&&Math.hypot(num(x)-J.x,num(z)-J.z)<70)premioFt(t,k,num(p,1,3)|0,num(nv,1,999)|0)}
+  else if('obl'in m)recebeOb(Array.isArray(m.obl)?m.obl:null);
+  else if(m.iv)premioInv(!!m.iv[0],num(m.iv[1],1,4)|0);
   else if(m.fi)premioC(m.fi[0],m.fi[1])}
 // o que o visitante grava: o próprio mundo, com o personagem atualizado
 function pacoteC(){const b={...CO.meu};if(CO.pronto){for(const k of PESSOAL)b[k]=S[k];if(J.morto){b.hp=vidaMax(S)*.7;b.veneno=0}b.fen=diasFen(S.fen,S.dia,CO.meu.dia);b.rec=J.rec;b.c={...CO.meu.c};for(const k in S.c)if(!ehCM(k))b.c[k]=S.c[k]}return JSON.stringify(b)}

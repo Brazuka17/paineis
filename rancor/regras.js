@@ -2,7 +2,7 @@
 // mochila: cada tamanho [nome, espaços, custo]
 const BOLSAS=[['Mochila simples',32],['Mochila de couro',40,{couro:6,fibra:6}],['Mochila reforçada',48,{couro:10,ferro:6}],['Mochila de viajante',64,{couro:12,cristal:8,insignia:6}],['Mochila estelar',80,{couro:16,estelar:8,insignia:12}]];
 const vagasDe=n=>(BOLSAS[n]||BOLSAS[0])[1],cresceBolsa=S=>{const q=BOLSAS[S.bol+1];if(!q||!paga(S,q[2]))return false;S.bol++;while(S.inv.length<q[1])S.inv.push(null);puxaSobra(S);return true};
-const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,bol:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',ac:{},ft:{},rel:null,fen:{},pf:{},mon:{},seg:'',tg:[],antif:0,bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,bol:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',ac:{},ob:null,inv1:0,avI:0,ft:{},rel:null,fen:{},pf:{},mon:{},seg:'',tg:[],antif:0,bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
 const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
@@ -13,16 +13,23 @@ const nomeDe=s=>{const i=IT[s.i];if(!i.eq)return i.n;if(s.r===4)return lendaDe(s
 function novoItem(i,nv,{mn=0,mx=4,sorte=0}={}){let r=0,t=Math.random()*100,p=RAR.map((a,k)=>k<mn||k>mx?0:k?a.p*(1+sorte):a.p),so=p.reduce((a,b)=>a+b,0);t=Math.random()*so;for(r=0;r<4;r++){if(t<p[r])break;t-=p[r]}while(r>mn&&!p[r])r--;
   const q=RAR[r].at[0]+Math.floor(Math.random()*(RAR[r].at[1]-RAR[r].at[0]+1))+(i==='amuleto'?1:0),ks=Object.keys(ATR).sort(()=>Math.random()-.5).slice(0,q);
   const vr=r===4?Object.keys(LENDX).filter(l=>LENDX[l][0]===i):[],l=vr.length&&Math.random()<.5?{l:vr[Math.random()*vr.length|0]}:{};return{i,n:1,nv:Math.max(1,Math.round(nv)),r,f:0,...l,at:ks.map(k=>{const[,a,b,c]=ATR[k],v=rnd(a,b)*(c?1+.1*(nv-1):1)*(r>2?1.2:1);return[k,v<3?Math.round(v*10)/10:Math.round(v)]})}}
-const itemQualquer=(nv,o)=>{const l=Object.keys(EQ).filter(k=>!EQ[k].povo);return novoItem(l[Math.random()*l.length|0],nv,o)};
+// o que serve para a classe: a arma dela, e túnica para quem usa cajado ou peitoral para os outros. Sem classe ainda, serve tudo
+const armasDe=cl=>(CLASSES[cl]?.af||[]).filter(k=>EQ[k]&&!EQ[k].povo),serveCl=(cl,i)=>{if(!CLASSES[cl])return true;const e=EQ[i].eq;return e==='arma'?CLASSES[cl].af.includes(i):e==='peito'?i===(CLASSES[cl].af.includes('cajado')?'tunica':'peitoral'):true};
+const itemQualquer=(nv,o)=>{const cl=typeof S==='undefined'?'':S?.cl,l0=Object.keys(EQ).filter(k=>!EQ[k].povo),l=l0.filter(k=>serveCl(cl,k)),q=l.length?l:l0;return novoItem(q[Math.random()*q.length|0],nv,o)};
+// refazer uma peça de outra classe: mantém nível, raridade, melhorias e atributos
+const CUSTO_REF=[1,2,4,8,14],viraEm=(cl,i)=>EQ[i].eq==='arma'?armasDe(cl):EQ[i].eq==='peito'?[CLASSES[cl].af.includes('cajado')?'tunica':'peitoral']:[];
+function refaz(S,k,i){const s=S.inv[k];if(!s||!EQ[s.i]||!S.cl||serveCl(S.cl,s.i)||!viraEm(S.cl,s.i).includes(i)||!paga(S,{insignia:CUSTO_REF[s.r]}))return null;const{l,...r}=s;return S.inv[k]={...r,i}}
 const soma=(S,k)=>{let t=0;for(const e in S.eq)if(S.eq[e])for(const[a,v]of S.eq[e].at)if(a===k)t+=v;return t+(S.rel?relSoma(S,k):0)},lenda=(S,i)=>Object.values(S.eq).some(s=>s&&s.r===4&&s.i===i&&!s.l),lendaX=(S,l)=>Object.values(S.eq).some(s=>s&&s.r===4&&s.l===l);
 // Cálice: o crítico cresce com o rancor do povo enfrentado
 const forcaCrit=(S,povo)=>2+(povo&&lendaX(S,'calice')?Math.min(1.5,.12*rancorTotal(S)):0);
 const danoItem=s=>4.2*EQ[s.i].dano*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f),defItem=s=>8*EQ[s.i].def*cresce(s.nv)*RAR[s.r].x*(1+.1*s.f);
 const GARRA={dano:1,cd:.5,alc:3.6,alvos:4};
 const armaDe=S=>S.forma?GARRA:S.eq.arma?EQ[S.eq.arma.i]:{dano:.5,cd:.4,alc:3,alvos:1};
-const vidaMax=S=>Math.round((100+6*(S.nv-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50&&S.pac?.povo!=='demonios',defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(s):0),0)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
+// Vínculo: em grupo, S.vi é o nível de força emprestado do mais forte (vinculo.js). Fora dele vale o nível de verdade
+const nivE=S=>S.vi||S.nv,comNiv=(S,s)=>S.vi&&s.nv<S.vi-2?{...s,nv:S.vi-2}:s,falta0=S=>S.vi?['elmo','peitoral','botas'].reduce((t,i)=>t+(S.eq[EQ[i].eq]?0:.6*defItem({i,nv:Math.max(1,S.vi-2),r:0,f:0})),0):0;
+const vidaMax=S=>Math.round((100+6*(nivE(S)-1)+soma(S,'vida'))*(nutrido(S)?1.1:1)),nutrido=S=>S.fome>50&&S.sede>50&&S.pac?.povo!=='demonios',defesa=S=>Object.values(S.eq).reduce((t,s)=>t+(s&&EQ[s.i].def?defItem(comNiv(S,s)):0),0)+falta0(S)+soma(S,'defesa'),reduz=S=>60/(60+defesa(S));
 const afina=S=>CLASSES[S.cl]?.af.includes(S.eq.arma?.i)?1.2:1;
-const danoBase=S=>S.forma?S.forma.d*.5/(1+critico(S)):(S.eq.arma?danoItem(S.eq.arma):2.4)*afina(S)*(1+.04*(S.nv-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(S.tri?1.25:1)*(temPac(S,'orcs',3)&&S.hp<vidaMax(S)/2?1.2:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
+const danoBase=S=>S.forma?S.forma.d*.5/(1+critico(S)):(S.eq.arma?danoItem(comNiv(S,S.eq.arma)):S.vi?.55*danoItem({i:'espada',nv:Math.max(1,S.vi-2),r:0,f:0}):2.4)*afina(S)*(1+.04*(nivE(S)-1))*(1+soma(S,'dano')/100)*(S.forca>0?1.15:1)*(S.tri?1.25:1)*(temPac(S,'orcs',3)&&S.hp<vidaMax(S)/2?1.2:1)*(S.eq.arma?.i==='arco'&&temPac(S,'verdanos',2)?1.2:1)*(S.eq.arma?.i==='cajado'&&S.eq.peito?.i==='tunica'?1.15:1);
 const critico=S=>.05+(S.cl==='ladino'?.05:0)+soma(S,'crit')/100+(armaDe(S).crit||0)+(S.fur?.15:0)+(S.mz?.1:0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
 // baús perto também contam para criar, forjar e atirar
 let bausPerto=()=>[];const pilhas=S=>[S.inv,...bausPerto(S)];

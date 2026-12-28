@@ -31,3 +31,6 @@ De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a te
 21. Cavar até o fundo: rocha-mãe desenhada, nunca o vazio azul.
 22. Recarregar, morrer e virar o dia dentro de uma fortaleza não dão prêmio nem travam a conquista.
 23. Golpe não atravessa portão fechado.
+24. Nada do jogador some por causa de obra de aliado: baú, parede de tronco, bloco posto na vaga.
+25. Trocar de mundo sempre guarda o anterior, e o que passa para o outro aparelho é o mais novo.
+26. Com o jogador parado, o reforço segura a base mas não derruba o comandante.
