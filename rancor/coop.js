@@ -16,11 +16,11 @@ function desvia(k,a){if(!souH())return false;if(CO.gr>0){if(k==='ef'){const t=pe
 // tira da fila um pacote que cabe numa mensagem dos servidores públicos
 const lote=q=>{const l=[];let t=0;while(q.length&&l.length<60){t+=JSON.stringify(q[0]).length;if(l.length&&t>14000)break;l.push(q.shift())}return l};
 const todos=(m,menos)=>{for(const g of CO.g)if(g.dentro&&g!==menos)g.ev.push(m)},paraH=m=>{CO.ev.push(m)};
-const tocaO=SOM.toca;SOM.toca=(...a)=>{if(CO&&/^(trompa|sino|bomba|quebra|\w+_vem)$/.test(a[0]))if(desvia('so',[a[0]]))return;return tocaO.apply(SOM,a)};
+const tocaO=SOM.toca;SOM.toca=(...a)=>{if(CO&&/^(trompa|sino|bomba|quebra|selo|\w+_vem)$/.test(a[0]))if(desvia('so',[a[0]]))return;return tocaO.apply(SOM,a)};
 
 // ---------- inimigos ----------
 const ESTN=['congelado','preso','tonto','veneno','sangra','queima'];
-const vive=(e,dt)=>!CO?pensa(e,dt):CO.host?pensaCo(e,dt):moveC(e,dt);
+const vive=(e,dt)=>{SOM.em=e;try{!CO?pensa(e,dt):CO.host?pensaCo(e,dt):moveC(e,dt)}finally{SOM.em=null}if(!e.fora)somE(e)};
 function pensaCo(e,dt){let m=null,md=1e9,p1=jogadores();for(const p of p1){const d=distE(e,p)+(p.morto?400:0)+(p.veu>0?60:0)-(p.desafio>0&&distE(e,p)<14?200:0);if(d<md){md=d;m=p}}CBX++;try{comJ(m,()=>geral(()=>pensa(e,dt)))}finally{CBX--}}
 // visitante: pede ao dono do mundo para criar
 function pedeBicho(t,x,y,z){paraH({nb:[t,r2(x),r2(y),r2(z)]});return{est:{},b:BICHO[t]}}
@@ -42,7 +42,7 @@ const apanhaR=(d,de,o={})=>{J.g.ev.push({da:[r2(d),de?.id||0,o.magico?1:0,o.semB
 const PROIB=['estandarte','pacver','pacroc','pacorc','pacgol','pacdem','monsyl','monbra','monzar','monvul','monmal','sino'],proibC=b=>PROIB.some(k=>B[k]===b);
 // o que o visitante não pode quebrar: o centro da base e os baús
 const proibQ=(id,a)=>souC()&&(proibC(id)||id===B.bau||W.le(a.x,a.y+1,a.z)===B.estandarte);
-function blocoRede(l){if(!Array.isArray(l))return;CO.ap=1;try{const sj=new Set();for(let i=0;i+3<l.length&&i<8000;i+=4){const[x,y,z,id]=l.slice(i,i+4).map(v=>v|0);if(y<1||y>=ALT-2||Math.abs(x)>5e5||Math.abs(z)>5e5||id&&!BL[id])continue;if(W.P.has(W.ch(x>>4,z>>4))){if(W.le(x,y,z)===id)continue;W.poe(x,y,z,id);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a?a<0?(x&15)<2:(x&15)>13:1)&&(b?b<0?(z&15)<2:(z&15)>13:1))sj.add(W.ch((x>>4)+a,(z>>4)+b))}else{W.anota(x,y,z,id);if(OPER.w)OPER.muda.push(x,y,z,id)}}for(const k of sj)if(malhas.has(k))sujos.add(k)}finally{CO.ap=0}}
+function blocoRede(l){if(!Array.isArray(l))return;CO.ap=1;try{const sj=new Set();for(let i=0;i+3<l.length&&i<8000;i+=4){const[x,y,z,id]=l.slice(i,i+4).map(v=>v|0);if(y<1||y>=ALT-2||Math.abs(x)>5e5||Math.abs(z)>5e5||id&&!BL[id])continue;if(W.P.has(W.ch(x>>4,z>>4))){const era=W.le(x,y,z);if(era===id)continue;if(l.length<17)SOM.toca(id?'poe':'q_'+matS(era),{x,z,v:.8});W.poe(x,y,z,id);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a?a<0?(x&15)<2:(x&15)>13:1)&&(b?b<0?(z&15)<2:(z&15)>13:1))sj.add(W.ch((x>>4)+a,(z>>4)+b))}else{W.anota(x,y,z,id);if(OPER.w)OPER.muda.push(x,y,z,id)}}for(const k of sj)if(malhas.has(k))sujos.add(k)}finally{CO.ap=0}}
 const ligaEco=()=>{W.eco2=(x,y,z,id)=>{if(CO&&!CO.ap&&!(souC()&&!CO.pronto))CO.bl.push(x,y,z,id)}};
 // dono do mundo: um bloco posto ou tirado por um visitante
 function blocoDe(g,l,fora){if(!Array.isArray(l))return;const ok=[],volta=[];for(let i=0;i+3<l.length&&i<8000;i+=4){const[x,y,z,id]=l.slice(i,i+4).map(v=>v|0),k=chB(x,y,z),era=W.le(x,y,z);if(id&&!BL[id])continue;if(FN?id?!cabeF(id):era!==B.raizv&&!FN.posto.has(k):proibC(id)||proibC(era)||era===B.bau||!id&&S.est&&S.est[0]===x&&S.est[1]===y+1&&S.est[2]===z){volta.push(x,y,z,era);continue}if(FN){if(id)FN.posto.add(k);ok.push(x,y,z,id);continue}semBal(x,y,z);danoBl.delete(k);if(id===B.bau&&!S.baus[k])S.baus[k]=Array(24).fill(null);if(id===B.balista&&S.bal.length<6)S.bal.push([x,y,z]);if(id===B.totemgelo&&S.tg.length<4)S.tg.push([x,y,z]);ok.push(x,y,z,id)}blocoRede(ok);if(fora)CO.ap=1;if(ok.length)fora?todos({bl:ok,w:0}):CO.bl.push(...ok);if(volta.length)g.ev.push({bl:volta,w:mundoN()})}

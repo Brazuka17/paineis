@@ -17,10 +17,10 @@ function trocaW(w){for(const e of E)some(e);E=[];for(const p of TIROS)cena.remov
 const enche=()=>{const cx=fl(J.x)>>4,cz=fl(J.z)>>4;for(let i=-1;i<2;i++)for(let k=-1;k<2;k++)W.garante(cx+i,cz+k);const t=performance.now();while(atualizaMundo(W,J.x,J.z,120)&&performance.now()-t<900);};
 function entraF(k){const f=FEN[k];if(!f||FN||J.morto)return false;if(emGrupo()){propoeF(k);return true}if(C){avisa('Não dá para sair durante o Cerco');return false}if(S.nv<f.nv){avisa(`Só abre no nível ${f.nv}`);return false}if(presoF(k)){avisa('Vença antes os outros quatro Soberanos');return false}if(faltaF(k)){avisa(`Esta Fenda se refaz em ${faltaF(k)} dia${faltaF(k)>1?'s':''}`);return false}
   return abreFenda(k,(S.sem^S.dia*7919)|0,Math.max(f.ni,Math.round(S.nv*.45)))}
-function abreFenda(k,sem,nv){const f=FEN[k],velho=faltaF(k)>0;salvar();const W0=W,pos=[J.x,J.y,J.z];trocaW(criaMundo(sem,4,k));FN={povo:k,W0,pos,yaw:J.yaw,sala:0,posto:new Set(),nv,velho};if(CO)ligaEco();J.x=FX+.5;J.y=FCH+1;J.z=FZ+3.5;J.yaw=0;J.pit=-.05;J.imune=2;enche();S.c.entrou=1;SOM.toca('trompa');cartaz(f.n,`Duas salas e o Soberano. ${f.dica}`,'/s_'+f.ret);ultH='';mudou();return true}
+function abreFenda(k,sem,nv){const f=FEN[k],velho=faltaF(k)>0;salvar();const W0=W,pos=[J.x,J.y,J.z];trocaW(criaMundo(sem,4,k));FN={povo:k,W0,pos,yaw:J.yaw,sala:0,posto:new Set(),nv,velho};if(CO)ligaEco();J.x=FX+.5;J.y=FCH+1;J.z=FZ+3.5;J.yaw=0;J.pit=-.05;J.imune=2;enche();S.c.entrou=1;SOM.toca('portal');cartaz(f.n,`Duas salas e o Soberano. ${f.dica}`,'/s_'+f.ret);ultH='';mudou();return true}
 function voltaF(){const f=FN;if(f.fimQ&&f.fimT>0)f.dep=f.fimQ;FN=null;trocaW(f.W0);[J.x,J.y,J.z]=f.pos;J.yaw=f.yaw+Math.PI;enche();sobeLivre();J.imune=3;ultH='';mudou();salvar();if(f.dep)abre('fim',{ff:f.dep})}
 function saiF(){if(emGrupo())return saiGrupo();saiF1()}
-function saiF1(){if(FN.fim&&!FN.pego)premioF();SOM.toca('magia');const fim=FN.fim;voltaF();avisa(fim?'De volta a Oren':'Você saiu da Fenda. Ela recomeça do início',1)}
+function saiF1(){if(FN.fim&&!FN.pego)premioF();SOM.toca('portal');const fim=FN.fim;voltaF();avisa(fim?'De volta a Oren':'Você saiu da Fenda. Ela recomeça do início',1)}
 function expulsa(){S.hp=vidaMax(S)*.7;S.veneno=0;S.fome=Math.max(40,S.fome);S.sede=Math.max(40,S.sede);voltaF();avisa('A Fenda expulsou você. Prepare-se e tente de novo',1)}
 // dentro da Fenda: o que dá para pôr e quebrar
 const cabeF=b=>!['bau','rede','estandarte','sino','balista','pacver','pacroc','pacorc','pacgol','pacdem','totem','totemgelo','monsyl','monbra','monzar','monvul','monmal'].some(k=>B[k]===b),podeF=(id,a)=>!FN&&!proibQ(id,a)||!!FN&&(id===B.raizv||FN.posto.has(chB(a.x,a.y,a.z)));
@@ -33,9 +33,9 @@ function vigiaF(dt){vigiaChao(dt);geral(()=>animaAv(dt));vigiaQueda(dt);if(!FN){
   if(FN.fimT>0&&(FN.fimT-=dt)<=0)abre('fim',{ff:FN.fimQ});if(souC()){FN.boss=E.find(e=>!e.fora&&e.b.papel==='soberano')||null;return}geral(()=>salasF(dt))}
 function salasF(dt){const vj=jogadores().filter(p=>!p.morto);if(!vj.length)return;const l=Math.max(...vj.map(p=>FZ-p.z)),p=POVOS[FN.povo].p;curaSob(dt);
   if(FN.sala===0&&l>20){FN.sala=1;[['soldado',-6,33],['soldado',6,33],['atirador',0,38],['soldado',0,30],...Array(nJog()-1).fill(0).map((_,i)=>['soldado',-3+i*3,35])].forEach(([q,a,b])=>chama(p+'_'+q,FX+a+.5,FZ-b+.5));avisa('Limpe a sala para romper o selo',1)}
-  else if(FN.sala===1&&!vivosF().length){FN.sala=2;selo(42,0);SOM.toca('bomba');treme(.08,.4);avisa('O selo se rompeu',1)}
+  else if(FN.sala===1&&!vivosF().length){FN.sala=2;selo(42,0);SOM.toca('selo');treme(.08,.4);avisa('O selo se rompeu',1)}
   else if(FN.sala===2&&l>53){FN.sala=3;[['soldado',-7,66],['soldado',7,66],['atirador',-3,71],['atirador',3,71],['especialista',0,69],...(S.nv>9?[['soldado',0,62]]:[]),...Array(nJog()-1).fill(0).map((_,i)=>[i%2?'atirador':'soldado',-4+i*4,64])].forEach(([q,a,b])=>chama(p+'_'+q,FX+a+.5,FZ-b+.5))}
-  else if(FN.sala===3&&!vivosF().length){FN.sala=4;selo(75,0);SOM.toca('bomba');treme(.08,.4);avisa('O caminho até o Soberano está aberto',1)}
+  else if(FN.sala===3&&!vivosF().length){FN.sala=4;selo(75,0);SOM.toca('selo');treme(.08,.4);avisa('O caminho até o Soberano está aberto',1)}
   else if(FN.sala===4&&l>87){FN.sala=5;juntaArena();selo(82,B.selo);const f=FEN[FN.povo];FN.boss=chama(f.chefe,FX+.5,FZ-FARE-7,{cdS:3});SOM.toca('trompa');treme(.14,1);cartaz(BICHO[f.chefe].n,f.dica,'/s_'+f.ret);if(FN.povo==='orcs')FN.areia=.5}
   for(let i=mvT.length-1;i>=0;i--)if((mvT[i].t-=dt)<=0){poeG(mvT[i].l);mvT.splice(i,1)}}
 // chão que fere ou segura o jogador

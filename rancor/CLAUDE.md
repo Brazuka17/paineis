@@ -84,3 +84,14 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Classe nova: pôr em `PAPEIS`, `VISH` e nos pares de `COMBOS`. A marca viaja em 3 bits: até 7 classes. Com mais, aumentar os bits em `estE` e `ligeiroC`.
 - Cair em grupo: `J.caido`, 25 s, `levantado(p)`; sem ninguém de pé, volta ao renascer comum. Cerco: `reforca` (tropa) e `vidaCerco`. Votação: `propoe`, `VOTOS`, `cumpre`.
 - Teste: `python3 testes/grupo.py` (e `RTC=0`).
+
+## Fendas em grupo e aliados (v24)
+- O grupo entra e sai junto: `propoeF`, `entraG`, `voltaG`. Mundo trocado em todos por `abreFenda(k,sem,nv)`; blocos levam `w` (0 fora, 1 Fenda) e `noMundo` aplica no lugar certo. Salas rodam só no anfitrião (`salasF`); avisos no chão e golpes em área passam por `aviso` e `pega`, que já mandam para todos.
+- `S.fen` guarda dias do mundo do dono: `diasFen` converte ao entrar e ao gravar.
+- Aliados no Cerco: `pactos.js`, `e.ali`, `pensaAli`, `TROPA_ALI` por nível de confiança. Dano é fração da vida do alvo: não desequilibra com o nível.
+- Testes: `testes/fendag.py`.
+
+## Som (v25)
+- `som.js` + arquivos em `som1/`, gerados por `/home/claude/rancor-som/grava.py` (instrumentos em `inst.py`, músicas em `musica.py`, efeitos em `efeitos.py`). Cache próprio `rancor-som-1`, que atravessa versões: mudou algum arquivo, criar `som2/` e trocar `PASTA_S`, o cache e o `sw.js`.
+- `SOM.toca(nome,{x,z,v,r})`: com posição, ouve de lado e longe. Dentro de `vive(e)` a posição é a do inimigo (`SOM.em`). `alvo()` decide músicas e ambientes. Músicas do Cerco e `r_<povo>` têm o mesmo andamento e entram na mesma batida.
+- Teste: `python3 testes/som.py`.
