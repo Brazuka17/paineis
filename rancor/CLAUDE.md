@@ -77,3 +77,4 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - A interface cresce com a janela pela variável `--z` (`tamanho`, em `motor.js`). Textos com "toque" viram "clique" em `pcT`. Teste: `python3 testes/pc.py`.
 - `DIA_SEG` é variável (`ligaDia`): 15 minutos por padrão, 10 a 30 no Menu. O Cerco dura no máximo `CERCO_SEG`, seja qual for a noite. Fome e sede não dependem do dia.
 - Missão: `misA` conta 30 s (`MIS_SEG`) e encolhe `#mis` para o selo `.cur`; o primeiro toque reabre, o segundo abre o painel.
+- Mochila: `S.bol` (0 a 4) e `BOLSAS`; `S.inv` tem sempre `vagasDe(S.bol)` espaços. `VAGAS` é só o tamanho inicial.
