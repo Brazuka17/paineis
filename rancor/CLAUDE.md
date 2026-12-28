@@ -54,3 +54,7 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - **Arte:** `texturas.js` e `arte-ui/` são gerados a partir das imagens do Rafa por um script fora do repositório (`prepara2.py`). Não editar à mão. Texturas de 64x64; `TEXG` blocos, `ROUPA` roupas e peles, `ARMAV` armas em volume, `RACHA` rachaduras, `ICOG` ícones, `ICOE` estados.
 - **Formas:** bloco com `cx:1` é desenhado por caixas em `FORMA` (`mundo.js`); a textura de cada caixa é o índice em `tex`. A colisão continua sendo o bloco inteiro (`s:1`).
 - **Efeitos:** `efeito(nome, x, y, z, tamanho)` em `motor.js`, com os 16 nomes de `EFN`.
+- **Orcs (`orcs.js`):** chave interna `orcs`, prefixo `orc_`. Fúria e aura em `furiaOrc`; totem inimigo é um bicho (`totem:1`) sem `cerco`, então não conta na onda. Tempestade em `tempestade()`, sempre logo depois de `atualizaCeu`.
+- **Acampamentos:** não fazem parte da geração. `acampa(cx,cz)` acha o lugar pela semente e `fincaAc` monta como mudança do mundo, então aparecem em mundo antigo. `S.ac[chave]`: -1 montado, dia em que foi saqueado, 1e9 lugar ocupado pelo jogador.
+- **Povo novo:** entra em `POVOS`, `PACTOS`, `BICHO`, `VIS`, `NAMAO`, `COR_P`, nas receitas do estandarte e no aviso de som `<prefixo>_vem`. Todo povo tem uma fera ou máquina a partir do 2º Cerco.
+- **Drive:** a pasta de referências é do Rafa e muda sempre. Ver o que há de novo antes de cada versão.
