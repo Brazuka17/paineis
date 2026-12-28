@@ -1,7 +1,8 @@
 // O mundo: gerado por uma semente, em pedaços de 16x16. Só as mudanças do jogador são guardadas (e, no co-op, só elas viajam pela rede).
 // gen 1: mundos criados até a v4, que continuam iguais. gen 2: picos altos, mesetas, pinheiros e capim.
-// gen 3: deserto sem neve, mesetas em camadas com topo plano e encosta alta só de rocha
-function criaMundo(sem,gen=3){
+// gen 3: deserto sem neve, mesetas em camadas com topo plano e encosta alta só de rocha.
+// gen 4: pinheiros de agulha com neve, samambaia, arbusto seco e pedras soltas
+function criaMundo(sem,gen=4){
   const h2=(x,z,k=0)=>{let h=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(sem+k*7919,1274126177);h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return(h>>>0)/4294967296},h3=(x,y,z,k)=>h2(x+y*7793,z-y*3571,k);
   const sv=t=>t*t*(3-2*t);
   const n2=(x,z,k)=>{const a=Math.floor(x),b=Math.floor(z),u=sv(x-a),v=sv(z-b),p=h2(a,b,k),q=h2(a+1,b,k),r=h2(a,b+1,k),s=h2(a+1,b+1,k);return p+(q-p)*u+(r-p+(p-q-r+s)*u)*v};
@@ -26,11 +27,11 @@ function criaMundo(sem,gen=3){
         if(y>1&&y<h+1&&!(praia&&y>h-5)&&!(ar&&y>h-6)){const a=n3(wx/15,y/10,wz/15,40)-.5,c=n3(wx/15,y/10,wz/15,400)-.5;if(a*a+c*c<.0042+(y<16?.0022:0)&&!(y>h-3&&n2(wx/40,wz/40,12)<.6))id=0}
         b[ix(x,y,z)]=id}
       for(let y=h+1;y<=MAR;y++)b[ix(x,y,z)]=B.agua;
-      if(!ar&&!praia&&b[ix(x,h,z)]){const r=h2(wx,wz,30);if(bi==='deserto'){if(r<.006)for(let k=1;k<=2+(r*1e4%2|0);k++)poe(wx,h+k,wz,B.cacto)}else if(bi!=='neve'&&h<=46){if(rocha)continue;const cp=gen<2?.09:.05+.3*Math.max(0,n2(wx/9,wz/9,31)-.35);if(r<cp)b[ix(x,h+1,z)]=B.capim;else if(r<cp+.012)b[ix(x,h+1,z)]=B.flor;if(h+1>topo)topo=h+1}}}
+      if(!ar&&!praia&&b[ix(x,h,z)]){const r=h2(wx,wz,30);if(bi==='deserto'){if(r<.006)for(let k=1;k<=2+(r*1e4%2|0);k++)poe(wx,h+k,wz,B.cacto);else if(gen>3&&r<.02)poe(wx,h+1,wz,B.seco)}else if(bi!=='neve'&&h<=46){if(rocha)continue;const cp=gen<2?.09:.05+.3*Math.max(0,n2(wx/9,wz/9,31)-.35);if(r<cp)b[ix(x,h+1,z)]=gen>3&&bi==='mata'&&h2(wx,wz,64)<.3?B.samambaia:B.capim;else if(r<cp+.012)b[ix(x,h+1,z)]=B.flor;else if(gen>3&&r<cp+.017)b[ix(x,h+1,z)]=B.pedrinha;if(h+1>topo)topo=h+1}}}
     // árvores: uma por célula de 6x6, sorteada pela semente; as que nascem no pedaço vizinho entram também
     const mg=gen<2?0:3;for(let gx=Math.floor((X-4-mg)/6);gx<=Math.floor((X+19+mg)/6);gx++)for(let gz=Math.floor((Z-4-mg)/6);gz<=Math.floor((Z+19+mg)/6);gz++){const wx=gx*6+1+(h2(gx,gz,50)*4|0),wz=gz*6+1+(h2(gx,gz,51)*4|0),bi=bioma(wx,wz),h=altura(wx,wz);
       if(h<=MAR+1||h>46||bi==='deserto'||naArena(wx,wz)||h2(gx,gz,52)>(bi==='mata'?.56:bi==='campo'?.13:.15))continue;if(gen>1){if(h>38||Math.abs(altura(wx+1,wz)-h)>2||Math.abs(altura(wx,wz+1)-h)>2)continue;const s=h2(gx,gz,54),v=h2(gx,gz,53);
-        if(bi==='neve'||bi==='mata'&&s<.4){const t=7+(v*3|0);for(let y=3;y<=t+1;y++){const f=(y-3)%2,r=y>t-1?(y>t?0:1):Math.min(3,Math.ceil((t-y)/2.4)+(f?0:1));for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.abs(i)+Math.abs(j)<=r+(r>1?1:0))poe(wx+i,h+y,wz+j,B.folhas,1)}for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}
+        if(bi==='neve'||bi==='mata'&&s<.4){const t=7+(v*3|0);for(let y=3;y<=t+1;y++){const f=(y-3)%2,r=y>t-1?(y>t?0:1):Math.min(3,Math.ceil((t-y)/2.4)+(f?0:1));for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.abs(i)+Math.abs(j)<=r+(r>1?1:0))poe(wx+i,h+y,wz+j,gen>3?(bi==='neve'&&(y>t-1||(Math.abs(i)+Math.abs(j)>=r))?B.pinhon:B.pinho):B.folhas,1)}for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}
         else{const gr=s>.78&&bi==='mata',t=(gr?6:4)+(v*3|0),R=gr?3.3:2.5;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(let y=-2;y<=2;y++)if(i*i+j*j+(y*1.35)**2<=R*R-h3(wx+i,h+y,wz+j,55)*1.6)poe(wx+i,h+t+y,wz+j,B.folhas,1);for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}continue}
       const t=4+(h2(gx,gz,53)*3|0),pin=bi==='neve';
       for(let y=pin?2:t-2;y<=t+1+(pin?1:0);y++){const r=pin?Math.max(0,Math.ceil((t+2-y)/2)):y>=t?1:2;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const q=Math.abs(i)===r&&Math.abs(j)===r&&r>0;if(q)continue;poe(wx+i,h+y,wz+j,B.folhas,1)}}
@@ -57,7 +58,7 @@ function criaMundo(sem,gen=3){
 // Malha de um pedaço, com luz do céu e das tochas espalhada bloco a bloco, sombra nos cantos e só as faces visíveis
 const criaMalha=(()=>{
   const M=13,S=16+2*M,SH=S*ALT,T=S*SH,bl=new Uint8Array(T),ce=new Uint8Array(T),to=new Uint8Array(T),fila=new Int32Array(1<<19),FM=(1<<19)-1,VZ=[SH,-SH,ALT,-ALT,1,-1];
-  const pt=BL.map(b=>b.o?0:b.agua||b===BL[B.folhas]?2:1); // quanto a luz perde ao entrar; 0 = não entra
+  const pt=BL.map(b=>b.o?0:b.agua||b===BL[B.folhas]||b===BL[B.pinho]||b===BL[B.pinhon]?2:1); // quanto a luz perde ao entrar; 0 = não entra
   const F=[[SH,.72,[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],1],[-SH,.72,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],1],[ALT,.85,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],1],[-ALT,.85,[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],1],[1,1,[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],0],[-1,.55,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],2]];
   const UV=[[0,1],[1,1],[1,0],[0,0]],MX=90000,pos=new Float32Array(MX*3),uvl=new Uint8Array(MX*4),lz=new Uint8Array(MX*4),ind=new Uint32Array(MX*1.5);let nv=0,ni=0;
   const espalha=(L,a,z)=>{while(a!==z){const i=fila[a];a=a+1&FM;const l=L[i];if(l<2)continue;for(let d=0;d<6;d++){const j=i+VZ[d],p=pt[bl[j]];if(p&&L[j]<l-p){L[j]=l-p;fila[z]=j;z=z+1&FM}}}};
@@ -74,7 +75,7 @@ const criaMalha=(()=>{
     const partes=[];
     for(let passe=0;passe<2;passe++){nv=ni=0;
       for(let x=0;x<16;x++)for(let z=0;z<16;z++){const o=((x+M)*S+z+M)*ALT;for(let y=1;y<=Y;y++){const i=o+y,id=bl[i];if(!id||(id===B.agua)!==(passe===1)||nv>MX-40)continue;const d=BL[id];
-        if(d.x){const pl=id===B.capim||id===B.flor?255:128,cam=camada(id,1),a=ce[i]*17,b=d.l?255:to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240,pl);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240,pl);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240,pl);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240,pl);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
+        if(d.x){const pl=id===B.capim||id===B.flor||id===B.samambaia||id===B.seco?255:128,cam=camada(id,1),a=ce[i]*17,b=d.l?255:to[i]*17;for(const[x0,z0,x1,z1]of[[.12,.12,.88,.88],[.88,.12,.12,.88]])for(let k=0;k<2;k++){const n=nv,A=k?[x1,z1,x0,z0]:[x0,z0,x1,z1];vert(x+A[0],y,z+A[1],0,1,cam,a,b,240,pl);vert(x+A[2],y,z+A[3],1,1,cam,a,b,240,pl);vert(x+A[2],y+1,z+A[3],1,0,cam,a,b,240,pl);vert(x+A[0],y+1,z+A[1],0,0,cam,a,b,240,pl);ind[ni++]=n;ind[ni++]=n+1;ind[ni++]=n+2;ind[ni++]=n;ind[ni++]=n+2;ind[ni++]=n+3}continue}
         for(let f=0;f<6;f++){const[dn,som,cs,lado]=F[f],j=i+dn,viz=bl[j];if(!d.h||f>3){if(BL[viz].o||(viz===id&&(d.agua||id===B.vidro)))continue}if(d.agua&&viz&&f!==4&&BL[viz].s)continue;if(d.h&&f===5&&BL[viz].o)continue;
           const n=nv,cam=id===B.folhas&&((x+cx*16)*7+y*13+(z+cz*16)*5)%3===0?camada(id,4):camada(id,f===2?3:lado),alt=d.h||(d.agua&&bl[i+1]!==B.agua?.88:1),A=[];
           for(let k=0;k<4;k++){const c=cs[k];let s1,s2;if(f<2){s1=c[1]?1:-1;s2=c[2]?ALT:-ALT}else if(f<4){s1=c[1]?1:-1;s2=c[0]?SH:-SH}else{s1=c[0]?SH:-SH;s2=c[2]?ALT:-ALT}

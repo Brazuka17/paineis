@@ -1,5 +1,5 @@
 // Regras do jogador: progresso, mochila, itens com raridade, criação e contas de dano. Não sabem nada de tela.
-const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:3,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
 const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
