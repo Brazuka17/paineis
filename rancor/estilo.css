@@ -41,3 +41,4 @@ h1{font-family:Titulo,Nunito,sans-serif;font-weight:400;line-height:1.05}h2,h3{f
 
 @media(orientation:portrait){#est{grid-template-columns:minmax(0,1fr)}.vida b{left:50%;transform:translateX(-50%);text-shadow:0 0 3px #1d1a33,0 0 3px #1d1a33,0 1px 2px #1d1a33}}
 @media(orientation:landscape){#avisos,#hud:has(#bcerco:not([hidden])) #avisos{left:calc(10px + var(--sl));top:calc(78px + var(--st));transform:none;justify-items:start;width:min(30vw,300px)}#avisos div{text-align:left}body:has(#cartaz:not([hidden])) #bcerco,body:has(#cartaz:not([hidden])) #mis{opacity:0}}
+.bt.nao{opacity:.5}#painel .lado .bs .bt{padding-top:6px;padding-bottom:6px}

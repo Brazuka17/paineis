@@ -1,5 +1,6 @@
 // O mundo: gerado por uma semente, em pedaços de 16x16. Só as mudanças do jogador são guardadas (e, no co-op, só elas viajam pela rede).
-function criaMundo(sem){
+// gen 1: mundos criados até a v4, que continuam iguais. gen 2: picos altos, mesetas, pinheiros e capim
+function criaMundo(sem,gen=2){
   const h2=(x,z,k=0)=>{let h=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(sem+k*7919,1274126177);h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return(h>>>0)/4294967296},h3=(x,y,z,k)=>h2(x+y*7793,z-y*3571,k);
   const sv=t=>t*t*(3-2*t);
   const n2=(x,z,k)=>{const a=Math.floor(x),b=Math.floor(z),u=sv(x-a),v=sv(z-b),p=h2(a,b,k),q=h2(a+1,b,k),r=h2(a,b+1,k),s=h2(a+1,b+1,k);return p+(q-p)*u+(r-p+(p-q-r+s)*u)*v};
@@ -7,23 +8,30 @@ function criaMundo(sem){
   const bruto=(x,z)=>{const c=n2(x/90,z/90,1)*.6+n2(x/38,z/38,2)*.3+n2(x/14,z/14,3)*.1,m=Math.max(0,n2(x/70,z/70,4)-.58)*2.4;return Math.floor(12+c*24+m*m*34)};
   const bioma=(x,z)=>{const t=n2(x/130,z/130,8),u=n2(x/110,z/110,9);return t>.62?'deserto':t<.34?'neve':u>.47?'mata':'campo'};
   const ang=h2(5,5,77)*6.283,ALTARES=[70,150,240].map((dist,i)=>{const a=ang+i*2.1,x=Math.round(Math.cos(a)*dist),z=Math.round(Math.sin(a)*dist);return{x,z,y:Math.min(44,Math.max(MAR+3,bruto(x,z)))}});
-  const altura=(x,z)=>{let h=bruto(x,z);for(const a of ALTARES){const d=Math.hypot(x-a.x,z-a.z);if(d<16)return a.y;if(d<24)h=Math.round(a.y+(h-a.y)*(d-16)/8)}return Math.min(56,h)};
+  const relevo=gen<2?bruto:(x,z)=>{const c=n2(x/90,z/90,1)*.6+n2(x/38,z/38,2)*.3+n2(x/14,z/14,3)*.1,m=Math.max(0,n2(x/78,z/78,4)-.52)*2.3;let h=12+c*24;
+    if(m>0){const r=1-Math.abs(2*n2(x/30,z/30,15)-1),q=1-Math.abs(2*n2(x/12,z/12,16)-1);h+=m*(10+r*r*44+q*9)}
+    // mesetas: paredes altas em degraus, só dentro do deserto
+    const d=Math.min(1,Math.max(0,(n2(x/130,z/130,8)-.63)*22));if(d>0){const t=n2(x/26,z/26,14)+n2(x/9,z/9,17)*.08;if(t>.6)h+=d*(5+Math.min(3,Math.floor((t-.6)/.045))*4)}return Math.floor(h)};
+  const altura=(x,z)=>{let h=relevo(x,z);for(const a of ALTARES){const d=Math.hypot(x-a.x,z-a.z);if(d<16)return a.y;if(d<24)h=Math.round(a.y+(h-a.y)*(d-16)/8)}return Math.min(gen<2?56:59,h)};
   const naArena=(x,z)=>ALTARES.some(a=>Math.hypot(x-a.x,z-a.z)<18);
   const P=new Map(),mud=new Map(),ch=(a,b)=>(a+32768)*65536+b+32768,ix=(x,y,z)=>(x*16+z)*ALT+y;
   function gera(cx,cz){
     const b=new Uint8Array(256*ALT),X=cx*16,Z=cz*16;let topo=MAR+1;const poe=(x,y,z,id,so)=>{x-=X;z-=Z;if(x<0||z<0||x>15||z>15||y<1||y>=ALT-2)return;const i=ix(x,y,z);if(so&&b[i])return;b[i]=id;if(y>topo)topo=y};
-    for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),bi=bioma(wx+Math.round((h2(wx,wz,60)-.5)*7),wz+Math.round((h2(wx,wz,61)-.5)*7)),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
+    for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),rocha=gen>1&&(h>40||Math.max(altura(wx+1,wz),altura(wx-1,wz),altura(wx,wz+1),altura(wx,wz-1))-h>2),mes=gen>1&&n2(wx/26,wz/26,14)+n2(wx/9,wz/9,17)*.08>.585,bi=bioma(wx+Math.round((h2(wx,wz,60)-.5)*7),wz+Math.round((h2(wx,wz,61)-.5)*7)),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
       for(let y=0;y<=h;y++){let id=B.pedra;
-        if(y===0)id=B.base;else if(ar&&y===h)id=(wx+wz)&1?B.tijolo:B.pedra;else if(y>h-4&&!ar)id=praia||bi==='deserto'?B.areia:y===h?(bi==='neve'||h>46?B.neve:bi==='campo'?B.gramac:B.grama):B.terra;
+        if(y===0)id=B.base;else if(ar&&y===h)id=(wx+wz)&1?B.tijolo:B.pedra;else if(gen>1&&bi==='deserto'&&mes&&y>MAR&&!ar&&!praia)id=y===h&&h2(wx,wz,62)<.35?B.areia:B.argila;else if(rocha&&!ar&&!praia)id=y===h&&(h>50||bi==='neve'&&h>36)?B.neve:B.pedra;else if(y>h-4&&!ar)id=praia||bi==='deserto'?B.areia:y===h?(bi==='neve'||h>46?B.neve:bi==='campo'?B.gramac:B.grama):B.terra;
         else{ // grumos de minério: quanto mais fundo, melhor
           const g=h3(wx>>1,y>>1,wz>>1,20),f=h3(wx,y,wz,21);if(f<.62){if(y<48&&g<.022)id=B.mcarvao;else if(y<32&&g>.976)id=B.mferro;else if(y<15&&g>.4&&g<.414)id=B.mcristal;else if(y<10&&g>.6&&g<.622&&wx*wx+wz*wz>19600)id=B.mestelar}}
         if(y>1&&y<h+1&&!(praia&&y>h-5)&&!(ar&&y>h-6)){const a=n3(wx/15,y/10,wz/15,40)-.5,c=n3(wx/15,y/10,wz/15,400)-.5;if(a*a+c*c<.0042+(y<16?.0022:0)&&!(y>h-3&&n2(wx/40,wz/40,12)<.6))id=0}
         b[ix(x,y,z)]=id}
       for(let y=h+1;y<=MAR;y++)b[ix(x,y,z)]=B.agua;
-      if(!ar&&!praia&&b[ix(x,h,z)]){const r=h2(wx,wz,30);if(bi==='deserto'){if(r<.006)for(let k=1;k<=2+(r*1e4%2|0);k++)poe(wx,h+k,wz,B.cacto)}else if(bi!=='neve'&&h<=46){if(r<.09)b[ix(x,h+1,z)]=B.capim;else if(r<.102)b[ix(x,h+1,z)]=B.flor;if(h+1>topo)topo=h+1}}}
+      if(!ar&&!praia&&b[ix(x,h,z)]){const r=h2(wx,wz,30);if(bi==='deserto'){if(r<.006)for(let k=1;k<=2+(r*1e4%2|0);k++)poe(wx,h+k,wz,B.cacto)}else if(bi!=='neve'&&h<=46){if(rocha)continue;const cp=gen<2?.09:.05+.3*Math.max(0,n2(wx/9,wz/9,31)-.35);if(r<cp)b[ix(x,h+1,z)]=B.capim;else if(r<cp+.012)b[ix(x,h+1,z)]=B.flor;if(h+1>topo)topo=h+1}}}
     // árvores: uma por célula de 6x6, sorteada pela semente; as que nascem no pedaço vizinho entram também
-    for(let gx=Math.floor((X-4)/6);gx<=Math.floor((X+19)/6);gx++)for(let gz=Math.floor((Z-4)/6);gz<=Math.floor((Z+19)/6);gz++){const wx=gx*6+1+(h2(gx,gz,50)*4|0),wz=gz*6+1+(h2(gx,gz,51)*4|0),bi=bioma(wx,wz),h=altura(wx,wz);
-      if(h<=MAR+1||h>46||bi==='deserto'||naArena(wx,wz)||h2(gx,gz,52)>(bi==='mata'?.56:bi==='campo'?.13:.15))continue;const t=4+(h2(gx,gz,53)*3|0),pin=bi==='neve';
+    const mg=gen<2?0:3;for(let gx=Math.floor((X-4-mg)/6);gx<=Math.floor((X+19+mg)/6);gx++)for(let gz=Math.floor((Z-4-mg)/6);gz<=Math.floor((Z+19+mg)/6);gz++){const wx=gx*6+1+(h2(gx,gz,50)*4|0),wz=gz*6+1+(h2(gx,gz,51)*4|0),bi=bioma(wx,wz),h=altura(wx,wz);
+      if(h<=MAR+1||h>46||bi==='deserto'||naArena(wx,wz)||h2(gx,gz,52)>(bi==='mata'?.56:bi==='campo'?.13:.15))continue;if(gen>1){if(h>38||Math.abs(altura(wx+1,wz)-h)>2||Math.abs(altura(wx,wz+1)-h)>2)continue;const s=h2(gx,gz,54),v=h2(gx,gz,53);
+        if(bi==='neve'||bi==='mata'&&s<.4){const t=7+(v*3|0);for(let y=3;y<=t+1;y++){const f=(y-3)%2,r=y>t-1?(y>t?0:1):Math.min(3,Math.ceil((t-y)/2.4)+(f?0:1));for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.abs(i)+Math.abs(j)<=r+(r>1?1:0))poe(wx+i,h+y,wz+j,B.folhas,1)}for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}
+        else{const gr=s>.78&&bi==='mata',t=(gr?6:4)+(v*3|0),R=gr?3.3:2.5;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(let y=-2;y<=2;y++)if(i*i+j*j+(y*1.35)**2<=R*R-h3(wx+i,h+y,wz+j,55)*1.6)poe(wx+i,h+t+y,wz+j,B.folhas,1);for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}continue}
+      const t=4+(h2(gx,gz,53)*3|0),pin=bi==='neve';
       for(let y=pin?2:t-2;y<=t+1+(pin?1:0);y++){const r=pin?Math.max(0,Math.ceil((t+2-y)/2)):y>=t?1:2;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const q=Math.abs(i)===r&&Math.abs(j)===r&&r>0;if(q)continue;poe(wx+i,h+y,wz+j,B.folhas,1)}}
       for(let y=1;y<=t;y++)poe(wx,h+y,wz,B.tronco)}
     ALTARES.forEach(a=>{if(Math.abs(a.x-X-8)>24||Math.abs(a.z-Z-8)>24)return;poe(a.x,a.y+1,a.z,B.altar);for(let k=0;k<8;k++){const g=k*Math.PI/4+.39,x=a.x+Math.round(Math.cos(g)*11),z=a.z+Math.round(Math.sin(g)*11);for(let y=1;y<=4;y++)poe(x,a.y+y,z,B.tijolo)}});
@@ -37,7 +45,7 @@ function criaMundo(sem){
     nasce(){if(W.ini)return W.ini;let ok=null;
       // começo acolhedor: chão firme, mata ou campo, e água a poucos passos
       const agua=(x,z)=>{for(const r of[8,14,20])for(let k=0;k<12;k++)if(altura(Math.round(x+Math.cos(k*.524)*r),Math.round(z+Math.sin(k*.524)*r))<MAR)return true;return false};
-      for(let r=0;r<260;r++)for(let k=0;k<12;k++){const x=Math.round(Math.cos(k*.524+r)*r*3),z=Math.round(Math.sin(k*.524+r)*r*3),h=altura(x,z),b=bioma(x,z);if(h<=MAR+1||h>=40||b==='deserto'||b==='neve'||naArena(x,z))continue;const p={x:x+.5,y:h+1,z:z+.5};ok=ok||p;if(b==='mata'&&agua(x,z))return W.ini=p}return W.ini=ok||{x:.5,y:50,z:.5}},
+      for(let r=0;r<260;r++)for(let k=0;k<12;k++){const x=Math.round(Math.cos(k*.524+r)*r*3),z=Math.round(Math.sin(k*.524+r)*r*3),h=altura(x,z),b=bioma(x,z);if(h<=MAR+1||h>=40||b==='deserto'||b==='neve'||naArena(x,z))continue;if(gen>1){W.garante(x>>4,z>>4);if(!BL[W.le(x,h,z)].s||BL[W.le(x,h+1,z)].s||BL[W.le(x,h+2,z)].s)continue}const p={x:x+.5,y:h+1,z:z+.5};ok=ok||p;if(b==='mata'&&agua(x,z))return W.ini=p}return W.ini=ok||{x:.5,y:50,z:.5}},
     longe(x,z){const n=W.nasce();return Math.hypot(x-n.x,z-n.z)}};
   return W}
 

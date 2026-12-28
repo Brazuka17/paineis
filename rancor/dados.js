@@ -14,7 +14,10 @@ const DEF={ar:{n:'Ar'},grama:{n:'Grama',s:1,o:1,d:.7,cai:'terra',rb:3,tex:['gram
   base:{n:'Rocha-mãe',s:1,o:1,d:0,tex:['base']},neve:{n:'Neve',s:1,o:1,d:.6,cai:'terra',rb:3,tex:['neve','nevel','terra']},cacto:{n:'Cacto',s:1,d:.7,cai:'cacto',rb:2,tex:['cactot','cacto','cactot']},
   capim:{n:'Capim',x:1,d:.05,cai:'fibra',tex:['capim']},flor:{n:'Flor',x:1,d:.05,cai:'fibra',tex:['flor']},
   fogueira:{n:'Fogueira',x:1,l:12,d:.4,cai:'fogueira',usa:1,tex:['fogueira']},bau:{n:'Baú',s:1,o:1,d:1.2,f:'machado',cai:'bau',usa:1,rb:8,tex:['baut','bau','baut']},
-  estandarte:{n:'Estandarte',x:1,l:6,d:.6,cai:'estandarte',rb:150,tex:['estandarte']},blindado:{n:'Tijolo blindado',s:1,o:1,d:8,f:'picareta',t:2,cai:'blindado',rb:750,tex:['blindado']},sino:{n:'Sino do Cerco',s:1,d:1.2,f:'machado',cai:'sino',usa:1,rb:20,tex:['tabua','sino','tabua']},gramac:{n:'Grama do campo',s:1,o:1,d:.7,cai:'terra',rb:3,tex:['gramac','gramacl','terra']}};
+  estandarte:{n:'Estandarte',x:1,l:6,d:.6,cai:'estandarte',rb:150,tex:['estandarte']},blindado:{n:'Tijolo blindado',s:1,o:1,d:8,f:'picareta',t:2,cai:'blindado',rb:750,tex:['blindado']},sino:{n:'Sino do Cerco',s:1,d:1.2,f:'machado',cai:'sino',usa:1,rb:20,tex:['tabua','sino','tabua']},gramac:{n:'Grama do campo',s:1,o:1,d:.7,cai:'terra',rb:3,tex:['gramac','gramacl','terra']},
+  // blocos novos sempre no fim: os mundos salvos guardam o número do bloco
+  basalto:{n:'Basalto reforçado',s:1,o:1,d:7,f:'picareta',t:1,cai:'basalto',rb:520,tex:['basalto']},cipo:{n:'Armadilha de cipó',x:1,d:.4,cai:'cipo',tex:['cipo']},balista:{n:'Balista anã',s:1,d:2,f:'machado',cai:'balista',rb:60,tex:['balistat','balista','tabua']},
+  pacver:{n:'Estandarte dos Elfos',x:1,l:6,d:0,usa:1,tex:['pacver']},pacroc:{n:'Estandarte dos Anões',x:1,l:6,d:0,usa:1,tex:['pacroc']},argila:{n:'Rocha vermelha',s:1,o:1,d:3.4,f:'picareta',t:1,cai:'argila',rb:40,tex:['argilat','argila','argilat']}};
 const BL=Object.values(DEF),B={};Object.keys(DEF).forEach((k,i)=>B[k]=i);
 
 const NIVEIS=['madeira','pedra','ferro','cristal','estelar'],MAT=[['de madeira',1,'#a9743f'],['de pedra',3,'#9a9a9a'],['de ferro',7,'#e6e2da'],['de cristal',14,'#5fe0e6'],['estelar',24,'#ffcf4a']],MATV=[['de folhas',1,'#b79a4c'],['de couro',3,'#a8683a'],['de ferro',7,'#cfd3da'],['de cristal',14,'#6fb3bd'],['estelar',24,'#cfa84e']];
@@ -25,6 +28,9 @@ const IT={terra:{n:'Terra',b:B.terra},pedra:{n:'Pedra',b:B.pedra},areia:{n:'Arei
   tijolo:{n:'Tijolo de pedra',b:B.tijolo,t:'Aguenta 6 vezes mais golpes que a tábua.'},blindado:{n:'Tijolo blindado',b:B.blindado,t:'O mais resistente contra o Cerco.'},bau:{n:'Baú',b:B.bau,t:'Guarda 24 pilhas.'},
   estandarte:{n:'Estandarte',b:B.estandarte,t:'Marca sua base. No Cerco, os povos tentam derrubá-lo: proteja-o.'},
   sino:{n:'Sino do Cerco',b:B.sino,t:'Toque quando a base estiver pronta: o Cerco vem na hora e paga 10 insígnias a mais.'},
+  basalto:{n:'Basalto reforçado',b:B.basalto,t:'Aguenta o dobro do tijolo. Só se fabrica com o pacto dos Anões.'},cipo:{n:'Armadilha de cipó',b:B.cipo,t:'Segura e envenena o inimigo que pisa. Só se fabrica com o pacto dos Elfos.'},balista:{n:'Balista anã',b:B.balista,t:'Atira sozinha em inimigos até 15 blocos. Até 6 por mundo.'},
+  pacver:{n:'Estandarte dos Elfos',b:B.pacver,t:'Finque perto do estandarte da base para firmar o pacto.'},pacroc:{n:'Estandarte dos Anões',b:B.pacroc,t:'Finque perto do estandarte da base para firmar o pacto.'},
+  argila:{n:'Rocha vermelha',b:B.argila,t:'Das mesetas do deserto. Boa para construir.'},
   mao:{n:'Mão',ic:'mao',m:'#d9a37c',oculto:1},
   marreta:{n:'Marreta de obra',ic:'marreta',m:'#9a9a9a',t:'Use num bloco para reforçar: tábua vira tijolo (1 tijolo), tijolo vira blindado (1 ferro). Também conserta.'},
   graveto:{n:'Graveto',ic:'graveto'},carvao:{n:'Carvão',ic:'pepita',m:'#5c5c68'},ferrob:{n:'Ferro bruto',ic:'pepita',m:'#d8a27a',t:'Derreta na fornalha.'},ferro:{n:'Barra de ferro',ic:'barra',m:'#e6e2da'},
@@ -54,7 +60,10 @@ const RECEITAS=[['tabua',4,{tronco:1}],['graveto',4,{tabua:2}],['bancada',1,{tab
   ['ferro',1,{ferrob:1,carvao:1},'fornalha'],['vidro',2,{areia:2,carvao:1},'fornalha'],
   ...MAT.flatMap(([,nv],i)=>{const m=['tabua','pedra','ferro','cristal','estelar'][i];return[['espada',1,{[m]:3,graveto:1},'bancada',nv],['adaga',1,{[m]:2,graveto:1},'bancada',nv],['martelo',1,{[m]:5,graveto:2},'bancada',nv],['arco',1,{[m]:2,graveto:2,fibra:3},'bancada',nv],['cajado',1,{[m]:2,graveto:2,...(i<1?{fibra:4}:{insignia:1+i})},'bancada',nv],['escudo',1,{[m]:4},'bancada',nv]]}),
   ...MATV.flatMap(([,nv],i)=>{const m=['folhas','couro','ferro','cristal','estelar'][i],q=i<1?3:1;return[['elmo',1,{[m]:2*q+1,...(i<1?{fibra:2}:{})},'bancada',nv],['peitoral',1,{[m]:4*q,fibra:2},'bancada',nv],['tunica',1,{[m]:2*q,fibra:6},'bancada',nv],['botas',1,{[m]:2*q,fibra:1},'bancada',nv]]}),
-  ['amuleto',1,{insignia:4,fibra:2},'bancada',3],['amuleto',1,{insignia:8,cristal:2},'bancada',14]];
+  ['amuleto',1,{insignia:4,fibra:2},'bancada',3],['amuleto',1,{insignia:8,cristal:2},'bancada',14],
+  // o sexto campo é o pacto exigido: [povo, nível]; nível 0 é o próprio estandarte
+  ['pacver',1,{insignia:10,fibra:10},'bancada',,['verdanos',0]],['pacroc',1,{insignia:10,ferro:3},'bancada',,['rochanos',0]],
+  ['cipo',3,{fibra:4,graveto:1},'bancada',,['verdanos',1]],['basalto',4,{pedra:6,carvao:1},'bancada',,['rochanos',1]],['balista',1,{tabua:6,ferro:4,fibra:4},'bancada',,['rochanos',3]]];
 
 // hp, d dano, v velocidade, xp, w e h tamanho; papel: soldado, atirador, especialista, comandante
 const BICHO={lobo:{n:'Lobo',hp:18,d:7,v:3.9,xp:7,w:.7,h:.9,fera:1,cai:[['couro',1,.6],['carne',1,.6]]},javali:{n:'Javali',hp:26,d:12,v:2.6,xp:9,w:.9,h:.95,fera:1,calmo:1,corre:1,cai:[['carne',2,1],['couro',1,.7]]},escorpiao:{n:'Escorpião-gigante',hp:20,d:7,v:2.8,xp:9,w:1,h:.7,fera:1,veneno:4,cai:[['fibra',1,.3],['insignia',1,.25]]},
@@ -66,7 +75,10 @@ const BICHO={lobo:{n:'Lobo',hp:18,d:7,v:3.9,xp:7,w:.7,h:.9,fera:1,cai:[['couro',
 // as chaves verdanos e rochanos ficam como nome interno, para os jogos salvos continuarem valendo
 const POVOS={verdanos:{n:'Elfos',p:'ver',c:'#4f9a3a',dica:'Ágeis: desviam de golpes e atiram em movimento. Prendem com raízes, e seus lobos pulam muros baixos. Leve bandagem e faça paredes de 4 blocos.',cap:['Aelthir','Sorrel','Ylvane','Thandor','Miravel','Faelin','Orynth','Liriel']},rochanos:{n:'Anões',p:'roc',c:'#8f9bb0',dica:'Baixos, firmes e de escudo. Jogam bombas que abrem a parede, e o Sapador derruba tábua num instante: reforce com tijolo. Cajado atravessa escudo.',cap:['Durgan','Hebra','Bromir','Kolda','Torvek','Grunhild','Baldrun','Orsik']}};
 // lendários que mudam uma regra: [peça, nome, o que faz]
-const LENDX={inverno:['escudo','Égide do Inverno Quebrado','Bloquear congela quem estiver à sua frente, e o próximo Estilhaço alcança o dobro'],calice:['amuleto','Cálice do Rancor','Quanto maior o rancor do povo que você enfrenta, mais forte o seu crítico e mais raro o que ele deixa cair'],quebramundos:['martelo','Quebra-Mundos','Quebra a pedra natural de 3 em 3. A cada 3 golpes, lança lascas que atravessam os inimigos']};
+const LENDX={inverno:['escudo','Égide do Inverno Quebrado','Bloquear congela quem estiver à sua frente, e o próximo Estilhaço alcança o dobro'],calice:['amuleto','Cálice do Rancor','Quanto mais rancor os povos somam contra você, mais forte o seu crítico e mais raro o que eles deixam cair'],quebramundos:['martelo','Quebra-Mundos','Quebra a pedra natural de 3 em 3. A cada 3 golpes, lança lascas que atravessam os inimigos']};
+// Pactos: um por vez, pelo estandarte do povo fincado na base. Três níveis de confiança
+const PACTOS={verdanos:{bloco:'pacver',ganha:['Lobos em paz, passo mais rápido na mata, 8 troncos caídos por dia e a armadilha de cipó','Arco 20% mais forte e 12 flechas por dia','Esquiva recarrega na metade do tempo'],renuncia:'Não derrube árvores vivas. Na terceira, o pacto acaba.'},
+  rochanos:{bloco:'pacroc',ganha:['Basalto reforçado e Forja 30% mais barata em insígnias','A Forja sobe um nível além do limite da raridade','Balista que atira sozinha'],renuncia:'Pague o tributo antes de cada Cerco. O peso dos costumes deixa você 6% mais lento.'}};
 const DIAS_CERCO=5,CERCO1=3,FORJA_MAX=[2,4,6,8,10],DIA_SEG=480;
 
 // r: receita que o toque na missão abre
