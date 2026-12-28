@@ -21,3 +21,7 @@ De 2 a 4 por versão, escolhidos pelo que mudou. O de arte entra sempre que a te
 
 12. Jogar deitado: centro da tela livre, nada sobreposto em 640x360, polegares alcançam tudo.
 13. Fogo aquece de verdade o que está perto, à noite. Bloco mais caro segura bem mais no Cerco.
+14. Com um polegar no direcional, Mochila, Menu, câmera e missão respondem ao outro dedo.
+15. Ações que apagam ou traem ignoram toque duplo (0,9 s). Mundo ilegível ganha cópia em `rancor-v1-ruim`.
+16. Recarregar no meio do Cerco não duplica prêmio nem conserta nada.
+17. Nasce numa clareira, com o personagem visível. Aviso aparece por cima de qualquer painel.

@@ -1,5 +1,5 @@
 // Regras do jogador: progresso, mochila, itens com raridade, criação e contas de dano. Não sabem nada de tela.
-const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:2,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},trai:'',bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:3,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},trai:'',traiF:'',bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,dedo:1}});
 const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
@@ -34,13 +34,15 @@ const nivelPac=S=>S.pac?Math.max(1,S.cf[S.pac.povo]||0):0,temPac=(S,p,n=1)=>S.pa
 const travaPac=(S,q)=>{if(!q)return'';const[p,n]=q,nm=POVOS[p].n;if(n)return temPac(S,p,n)?'':`pacto com os ${nm}, nível ${n}`;return S.trai===p?`os ${nm} não perdoaram a traição`:S.pac?'você já tem um pacto':''};
 const tributo=(S)=>({insignia:3+kCerco(S.px),ferro:2}),custoAdeus=S=>({insignia:6+3*nivelPac(S)}),forjaMax=(S,s)=>FORJA_MAX[s.r]+(temPac(S,'rochanos',2)?1:0);
 // criar garante até Raro; Épico e Lendário só vêm dos inimigos e do Cerco
-function cria(S,r,perto){const[i,n,c,e,nv]=r;if(e&&!perto.has(e))return'perto';if(travaPac(S,r[5]))return'pacto';if(!temTudo(S,c))return'falta';paga(S,c);const s=nv?novoItem(i,nv,{mx:2}):{i,n};da(S,s);S.c['+'+i]=(S.c['+'+i]||0)+n;if(IT[i].fer==='picareta')S.c.picareta=1;
+function cria(S,r,perto){const[i,n,c,e,nv]=r;if(e&&!perto.has(e))return'perto';if(travaPac(S,r[5]))return'pacto';if(!temTudo(S,c))return'falta';paga(S,c);const s=nv?novoItem(i,nv,{mx:2}):{i,n};if(nv)s.c=1;da(S,s);S.c['+'+i]=(S.c['+'+i]||0)+n;if(IT[i].fer==='picareta')S.c.picareta=1;
   if(nv){if(IT[i].eq==='arma')S.c.arma=1;if(nv>=3)S.c.nv3=1;if(nv>=7)S.c.nv7=1;const k=S.inv.indexOf(S.inv.find(v=>v&&v.i===i&&v.nv===nv&&v.at===s.at));if(k>=0&&!S.eq[IT[i].eq])veste(S,k)}return s}
 const custoForja=(s,S)=>({insignia:Math.ceil((2+s.f*2)*(temPac(S,'rochanos')?.7:1)),...(s.nv>=14||s.f>=5?{cristal:1+(s.f>>1)}:s.nv>=7?{ferro:1+s.f}:{pedra:4+s.f*4}),...(s.f>=10?{estelar:s.f-8}:{})}),forja=(S,e)=>{const s=S.eq[e];if(!s||s.f>=forjaMax(S,s)||!paga(S,custoForja(s,S)))return false;s.f++;S.c.forja++;return true};
 // recicla o que é Comum ou Incomum e não é melhor do que o que está vestido
+// peça feita na bancada devolve um pouco do material; peça ganha em luta devolve insígnias
+const devolve=s=>{const r=s.c&&RECEITAS.find(r=>r[0]===s.i&&r[4]===s.nv);if(!r)return{insignia:1+s.r*2};const[i,n]=Object.entries(r[2])[0];return{[i]:Math.max(1,n>>1)}},entrega=(S,o)=>{for(const i in o)da(S,i,o[i])};
 const pesoItem=s=>{const e=EQ[s.i];return((e.dano?danoItem(s)/e.cd*3:0)+(e.def?defItem(s):0))*(1+s.at.length*.05)+s.at.length*2};
-const seta=(S,s)=>{const a=S.eq[EQ[s.i].eq];if(!a)return 1;const d=pesoItem(s)-pesoItem(a);return Math.abs(d)<.5?0:Math.sign(d)},recicla=S=>{let n=0,q=0;S.inv.forEach((s,k)=>{if(s&&IT[s.i].eq&&s.r<2&&!s.f&&seta(S,s)<1){q+=1+s.r*2;n++;S.inv[k]=null}});if(q)da(S,'insignia',q);return[n,q]};
-const desmonta=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return 0;const q=1+s.r*2;S.inv[k]=null;da(S,'insignia',q);return q};
+const seta=(S,s)=>{const a=S.eq[EQ[s.i].eq];if(!a)return 1;const d=pesoItem(s)-pesoItem(a);return Math.abs(d)<.5?0:Math.sign(d)},recicla=S=>{let n=0;const q={};S.inv.forEach((s,k)=>{if(s&&IT[s.i].eq&&s.r<2&&!s.f&&seta(S,s)<1){const o=devolve(s);for(const i in o)q[i]=(q[i]||0)+o[i];n++;S.inv[k]=null}});entrega(S,q);return[n,q]};
+const desmonta=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return 0;const q=devolve(s);S.inv[k]=null;entrega(S,q);return q};
 const ganhaXP=(S,x)=>{S.xp+=Math.round(x);let n=0;while(S.xp>=xpPara(S.nv)){S.xp-=xpPara(S.nv);S.nv++;n++}if(n)S.hp=vidaMax(S);return n};
 const ferram=(S,t)=>{let m=null;for(const s of S.inv)if(s&&IT[s.i].fer===t&&(!m||IT[s.i].nv>m.nv))m=IT[s.i];return m};
 const tempoQuebra=(S,id)=>{const b=BL[id];if(!b.d)return Infinity;const f=b.f&&ferram(S,b.f);if((b.t||0)>(f?f.nv:0))return Infinity;return b.d/((f?f.vel:1)*(1+soma(S,'colheita')/100))};

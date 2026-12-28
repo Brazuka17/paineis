@@ -1,6 +1,7 @@
 // O mundo: gerado por uma semente, em pedaços de 16x16. Só as mudanças do jogador são guardadas (e, no co-op, só elas viajam pela rede).
-// gen 1: mundos criados até a v4, que continuam iguais. gen 2: picos altos, mesetas, pinheiros e capim
-function criaMundo(sem,gen=2){
+// gen 1: mundos criados até a v4, que continuam iguais. gen 2: picos altos, mesetas, pinheiros e capim.
+// gen 3: deserto sem neve, mesetas em camadas com topo plano e encosta alta só de rocha
+function criaMundo(sem,gen=3){
   const h2=(x,z,k=0)=>{let h=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(sem+k*7919,1274126177);h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return(h>>>0)/4294967296},h3=(x,y,z,k)=>h2(x+y*7793,z-y*3571,k);
   const sv=t=>t*t*(3-2*t);
   const n2=(x,z,k)=>{const a=Math.floor(x),b=Math.floor(z),u=sv(x-a),v=sv(z-b),p=h2(a,b,k),q=h2(a+1,b,k),r=h2(a,b+1,k),s=h2(a+1,b+1,k);return p+(q-p)*u+(r-p+(p-q-r+s)*u)*v};
@@ -19,7 +20,7 @@ function criaMundo(sem,gen=2){
     const b=new Uint8Array(256*ALT),X=cx*16,Z=cz*16;let topo=MAR+1;const poe=(x,y,z,id,so)=>{x-=X;z-=Z;if(x<0||z<0||x>15||z>15||y<1||y>=ALT-2)return;const i=ix(x,y,z);if(so&&b[i])return;b[i]=id;if(y>topo)topo=y};
     for(let x=0;x<16;x++)for(let z=0;z<16;z++){const wx=X+x,wz=Z+z,h=altura(wx,wz),rocha=gen>1&&(h>40||Math.max(altura(wx+1,wz),altura(wx-1,wz),altura(wx,wz+1),altura(wx,wz-1))-h>2),mes=gen>1&&n2(wx/26,wz/26,14)+n2(wx/9,wz/9,17)*.08>.585,bi=bioma(wx+Math.round((h2(wx,wz,60)-.5)*7),wz+Math.round((h2(wx,wz,61)-.5)*7)),ar=naArena(wx,wz),praia=h<=MAR+1;if(h>topo)topo=h;
       for(let y=0;y<=h;y++){let id=B.pedra;
-        if(y===0)id=B.base;else if(ar&&y===h)id=(wx+wz)&1?B.tijolo:B.pedra;else if(gen>1&&bi==='deserto'&&mes&&y>MAR&&!ar&&!praia)id=y===h&&h2(wx,wz,62)<.35?B.areia:B.argila;else if(rocha&&!ar&&!praia)id=y===h&&(h>50||bi==='neve'&&h>36)?B.neve:B.pedra;else if(y>h-4&&!ar)id=praia||bi==='deserto'?B.areia:y===h?(bi==='neve'||h>46?B.neve:bi==='campo'?B.gramac:B.grama):B.terra;
+        if(y===0)id=B.base;else if(ar&&y===h)id=(wx+wz)&1?B.tijolo:B.pedra;else if(gen>1&&bi==='deserto'&&mes&&y>MAR&&!ar&&!praia)id=gen>2?(y===h&&!rocha||(y+Math.floor(n2(wx/20,wz/20,63)*3))%6===0?B.areia:B.argila):y===h&&h2(wx,wz,62)<.35?B.areia:B.argila;else if(gen>2&&bi==='deserto'&&!ar&&!praia&&y>h-(rocha?9:4))id=rocha?B.argila:B.areia;else if(gen>2&&!ar&&!praia&&h>33&&y<h&&y>h-4)id=B.pedra;else if(rocha&&!ar&&!praia)id=y===h&&(h>50||bi==='neve'&&h>36)?B.neve:B.pedra;else if(y>h-4&&!ar)id=praia||bi==='deserto'?B.areia:y===h?(bi==='neve'||h>46?B.neve:bi==='campo'?B.gramac:B.grama):B.terra;
         else{ // grumos de minério: quanto mais fundo, melhor
           const g=h3(wx>>1,y>>1,wz>>1,20),f=h3(wx,y,wz,21);if(f<.62){if(y<48&&g<.022)id=B.mcarvao;else if(y<32&&g>.976)id=B.mferro;else if(y<15&&g>.4&&g<.414)id=B.mcristal;else if(y<10&&g>.6&&g<.622&&wx*wx+wz*wz>19600)id=B.mestelar}}
         if(y>1&&y<h+1&&!(praia&&y>h-5)&&!(ar&&y>h-6)){const a=n3(wx/15,y/10,wz/15,40)-.5,c=n3(wx/15,y/10,wz/15,400)-.5;if(a*a+c*c<.0042+(y<16?.0022:0)&&!(y>h-3&&n2(wx/40,wz/40,12)<.6))id=0}
