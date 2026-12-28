@@ -162,3 +162,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Inimigo com `e.fen` não some por distância. `e.sc` não larga nada.
 - Mensagens: `inq`, `iq`, `inp`, `lvt`, `hf`, `hp`, `hm`, `hl`, `hn`. `COV` 12.
 - Testes: infinita, infgrupo, historia, histgrupo.
+
+## v38 (28/12/2026): muralha dos aliados e portões
+- `alianca.js`: `casaOb(c)` acha a casa inteira (ligada ao estandarte) e devolve o contorno `S.ob.b=[x0,z0,x1,z1]`. `planoOb` ergue o muro nele, com o topo na altura do piso da casa e alisado (`tp`), e um vão com `portao` por lado, no trecho mais plano. Obra sem `b` (antes da v38) é refeita sozinha por `refazOb`, e toda manhã o contorno é conferido. Limites: `OB_L` 26, `OB_MAX` 1500 peças. `igualOb`: portão aberto conta como peça em pé.
+- `portoes.js` (antes de alianca.js): `vigiaPt` abre para jogador e aliado que chega e fecha depois; com inimigo perto só abre para quem encosta. `S.trv` = trancados (toque no portão). `completaP`: um portão fecha o vão inteiro. `S.op.pt` 0 = manual. Não vale perto de fortaleza (`ftL`) nem na Fenda. Mensagem `ptl`. `COV` 13.
+- `preveC()` (povos.js): previsão do próximo Cerco, com as contas de verdade.
+- O número da versão aparece no Menu (tela.js): mudar junto com `sw.js`. Teste: `portoes.py`.
