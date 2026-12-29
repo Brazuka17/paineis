@@ -245,3 +245,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v53
 - Mercado > Construção vende vidro, tronco, areia, fibra e graveto. `ondeVem(i)` escreve na receita de onde vem o que falta (receita e aba do Mercado).
+
+## v54
+- `avisaNova`/`atualiza` (recados.js): versão nova com o jogo aberto avisa, mostra faixa no painel (`.nova`) e a tecla U salva e recarrega. Procura versão a cada 3 min.
