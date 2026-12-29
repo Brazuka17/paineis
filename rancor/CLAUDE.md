@@ -248,3 +248,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v54
 - `avisaNova`/`atualiza` (recados.js): versão nova com o jogo aberto avisa, mostra faixa no painel (`.nova`) e a tecla U salva e recarrega. Procura versão a cada 3 min.
+
+## v55
+- Provação da Técnica: o Diário ensina o combo (`comoCombo`, campo `x` do passo) e `#prv` mostra o próximo passo dentro da arena (`hudProva`).
