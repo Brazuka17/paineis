@@ -251,3 +251,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v55
 - Provação da Técnica: o Diário ensina o combo (`comoCombo`, campo `x` do passo) e `#prv` mostra o próximo passo dentro da arena (`hudProva`).
+
+## v56
+- `poeFarol` (fendas.js): coluna de luz no destino seguido (`S.seg`), some a 9 blocos, em Fenda e no Cerco. Painel da Guerra diz distância, direção, a quantos blocos a guarnição nasce (r+30) e o lado do portão.
