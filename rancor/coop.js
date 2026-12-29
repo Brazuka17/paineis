@@ -117,6 +117,7 @@ function evH(g,m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.sino)geral(()=>tocaSino());
   else if(m.saq){const k=String(m.saq);if(/^-?\d+,-?\d+$/.test(k)&&S.ac[k]===-1){S.ac[k]=S.dia;S.c.orcs=(S.c.orcs||0)+2}}
   else if(Array.isArray(m.cv)){const a=[String(m.cv[0]),num(m.cv[1]),num(m.cv[2]),num(m.cv[3])];if(!saiCv(...a))g.ev.push({cx:a})}
+  else if(m.so)socorre(g.J,1);
   else if(Array.isArray(m.ga)){if(m.ga[0]==='g'||m.ga[0]==='e')fazG(m.ga[0],String(m.ga[1]))}
   else if(m.ft){comJ(g.J,()=>acaoFt(String(m.ft[0]),String(m.ft[1])))}
   else if(Array.isArray(m.ptl)){const[x,y,z]=m.ptl.map(v=>v|0);if(Math.hypot(x-g.J.x,z-g.J.z)<11)trancaP(x,y,z)}

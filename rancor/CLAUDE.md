@@ -195,3 +195,12 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - **Socorro (`pactos.js`, `vigiaSoc`):** bando de povo rival fora do Cerco chama o aliado. Perto da base (55 blocos) vem a tropa do nível; longe, menos, e só contra dois ou mais. `e.soc` = segundos sem perigo até ir embora. Obreiro (`e.obr`) também luta. Fortaleza e acampamento ficam fora (`hostilS`).
 - **Caravanas (`caravana.js`):** `S.cr` (CMUNDO). Carroça `e.b.carro` nunca toma golpe (`fere` sai antes); quem anda é `pensaCar`, pelo ponto `posCv`. `ac`: `k`+id carroça, `c`+id guardas rivais, `r`+id assaltantes. Escolta: `e.hum` com `lug='c'+id`. Duas por dia, uma de cada vez; prêmio dividido em `pagaCv`. Pedido recusado volta a carga por `cx`. Mensagens `cv`, `cp`, `cx`. `COV` 16.
 - Testes: `caravana.py`, `cvgrupo.py`, `socorro.py`.
+
+## v43 (29/12/2026): recados, chamar aliados no PC e muro sem buraco
+- `recados.js` (depois de tela.js): todo `cartaz`, `fala` e `avisa(…,1)` passa por `guardaRec` e fica em Mapa > Mensagens (`P.dia===3`), botão `#bmsg` ou tecla L. Guardado em `localStorage` `rancor-msg`, por mundo, fora do save.
+- **Regra do dono:** mensagens nunca se cobrem. Tela alta (560 ou mais): a fala desce para baixo do cartaz (`arrumaRec`). Tela baixa (`telaBaixa`): uma por vez.
+- Mouse preso não clica em botão da tela: toda ação nova do HUD precisa de tecla no PC e do selo com a letra. B chama os aliados (`chamaAliados`), Enter fecha a conversa, O abre o botão dela.
+- Muro: `chaoOb` devolve `v[2]`=1 quando o chão é bloco do jogador, e o muro passa por cima. `faltaOb` dá até 3 voltas na mesma obra. `S.ob.v` 2 = desenho atual.
+- `camera`: quem está colado na câmera fica invisível (`e.oc1`). Teste: `recados.py`.
+- Golpe de perto sempre passa por `golpeLivre(a,b)` (parede, porta, vidro e cerca bloqueiam; muro de 1 bloco não). Vale para inimigo, aliado, servo e jogador. Teste: `parede.py`. Botão que não pode ser usado aparece apagado e com o motivo escrito (`negaProf`).
+- `desvioFt(e,alvo)`: em volta de fortaleza, inimigo, aliado e soldado dão a volta na muralha e passam pelo portão sul. Portão na beira de penhasco (`penhasco`): o exército aparece no pátio. Quem trava por 7 s volta para o grupo.

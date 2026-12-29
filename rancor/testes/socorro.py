@@ -14,6 +14,7 @@ if __name__=='__main__':
     c('acabou o perigo, vão embora',"for(const e of l)if(!e.fora)some(e);roda(24);return E.filter(e=>e.soc!==undefined).length===0")
     c('não vêm um atrás do outro sem parar',"socC=agoraG()+.05;bando();socT=0;roda(2);return E.filter(e=>e.soc!==undefined).length===0")
     c('longe da base vêm menos, e só contra dois ou mais',"cb();pac();J.x+=160;J.y=W.altura(fl(J.x),fl(J.z))+1.1;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)W.garante((fl(J.x)>>4)+a,(fl(J.z)>>4)+b);bando(1);roda(1.3);const a=E.filter(e=>e.soc!==undefined).length;bando(2);socT=0;roda(1.3);const b=E.filter(e=>e.soc!==undefined).length;return[a===0&&b>0&&b<=2,a,b]")
+    c('  e lutam lá também',"const l=E.filter(e=>hostilS(e)),h=l.reduce((s,e)=>s+e.hp,0);roda(14);const v=l.reduce((s,e)=>s+(e.fora?0:Math.max(0,e.hp)),0);return[v<h*.95,h,v]")
     c('obreiro também luta',"cb();pac();socC=1e9;const e=poeAli('soldado');e.obr=1;const l=bando(2,8);roda(1);return[!!e.m,e.m?.t]")
     c('não ajudam contra o próprio povo nem sem pacto',"cb();pac();for(let i=0;i<3;i++)nasceBicho('roc_soldado',...chaoG2(J.x+8,J.z+i),9,{});roda(1.3);const a=E.some(e=>e.soc!==undefined);S.pac=null;bando();socT=0;roda(1.3);return!a&&!E.some(e=>e.soc!==undefined)")
     c('no Cerco e na investida o caminho antigo continua',"cb();pac();C={onda:1,t:9,pausa:0,lado:0,povo:'verdanos',nasceu:1};chamaAli();const a=E.filter(e=>e.ali).length;socT=0;vigiaSoc(1);const b=E.filter(e=>e.ali).length;C=null;return[a>=3&&a===b,a,b]")
