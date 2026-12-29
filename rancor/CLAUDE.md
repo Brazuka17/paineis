@@ -180,3 +180,12 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Tela: botão `#bh2` (tecla Z), faixa `#fxs`, bordas `#fxb`, anel no chão por `rodaSu`. A fatia da espera de toda habilidade fica em `.hab::after`; o `::before` é a tecla no PC. Ícones `arte-ui/<classe>2.webp` gerados por `/home/claude/rancor-arte/suprema.py`.
 - Mensagens: `gr:{su:[classe,x,y,z]}` (anfitrião confere classe, nível e 6 s de intervalo) e `sg` (carga do golpe aliado). `COV` 14.
 - Bicho manso e totem não contam para o combo da classe. Testes: `suprema.py`, `supgrupo.py`.
+
+## v41 (29/12/2026): a Guerra e o espaço da arma
+- `guerra.js` (depois de povos.js): tabuleiro de 4x4 regiões de `CELF` em volta da base. `S.gu` (CMUNDO, só o anfitrião muda): `o` donos que mudaram, `a` povo de quem a terra foi tomada, `g` guarda, `m` exércitos, `b` terra da base ('' se ela saiu do tabuleiro). Começa sozinha depois de `G_CERCOS` Cercos.
+- `forte()` sempre passa por `comDono`: `q.pn` é o povo natural, `q.povo` quem manda agora. Terra do jogador: `minhaG(k)`; com a guarnição vencida: `minhaF(k)`. Mudança de dono só por `trocaDono`.
+- Exército é um ponto no mapa (`posG`) até alguém chegar a 58 blocos; aí vira inimigos com `e.ac='g'+id` (`poeEx`), e `caiuG` desconta. Marcha .36 do dia e mais .24 no portão. Sem ninguém lá, `resolveG` sorteia por `chanceG`.
+- Ritmo: ataque a você no máximo a cada 3 dias (5 depois da vitória), nunca no dia nem na véspera do Cerco. Terra conquistada já vem com guarda 1. `deltaG` põe ou tira gente do Cerco conforme as terras do povo.
+- Soldados humanos: `e.hum`, `e.ali`, `e.lug`, sem `b.povo`. Bandeira no portão: `animaBan`.
+- Tela: Mapa > Guerra (`P.dia===2`), `painelG` e `pintaG`. Ícones por `/home/claude/rancor-arte/guerra.py`. Mensagens `ga` (pedido) e `gp` (prêmio). `COV` 15. Testes: `guerra.py`, `gugrupo.py`.
+- **Espaço da arma:** `J.sel===ARMA_S` (-1), último da barra, ao lado da mochila. Mostra `S.eq.arma` ou o punho; nada mais entra ali. Tecla 9. Teste: `arma.py`.

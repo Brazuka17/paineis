@@ -6,7 +6,7 @@ const nvGrupo=()=>CO?outros().reduce((m,o)=>Math.max(m,o.nv||0),S.nv):S.nv;
 const nivelPv=(k,dist,parte,dia)=>Math.max(nivelInimigo(dia?{...S,dia}:S,dist)+Math.floor(S.gp?.[k]||0),Math.round(nvGrupo()*parte));
 const parteC=d=>Math.min(.95,.67+.03*Math.max(kCerco(d),S.nc||0)),COM_NV=3,nivelBase=(k,parte,mais=0,dia)=>nivelPv(k,S.est?W.longe(S.est[0],S.est[2])*.5:0,parte,dia)+mais;
 // rancor vira gente: um inimigo a mais a cada 3 pontos, até 12, repartidos pelas ondas
-const RANC_MAX=12,extraR=k=>Math.min(RANC_MAX,Math.floor((S.c[k]||0)/3));
+const RANC_MAX=12,extraR=k=>Math.max(0,Math.min(RANC_MAX,Math.floor((S.c[k]||0)/3)+deltaG(k)));
 // ondas do Cerco: 3, depois 4, 5 e 6. Dia curto tem noite curta, então para em 4
 const ondasC=()=>{const k=numC();return k<3?3:DIA_SEG<900?4:k<6?4:k<10?5:6},segC=()=>CERCO_SEG+28*Math.max(0,nOndas()-4);
 function ondaC(i,d){const dd=diaC(),w=ondas(dd,{...S,povD:dd,pov:C.povo}),n=nOndas(),u=w.length-1;let l=i>=n-1?w[u]:i<u?w[i]:w[u-1];l=[...l];const p=POVOS[C.povo].p,ex=C.ex||0,q=Math.floor(ex/n)+(i<ex%n?1:0);for(let j=0;j<q;j++)l.push(p+(j%3===2?'_atirador':'_soldado'));/* de um Cerco para o outro vem sempre mais gente */const k=numC();for(let j=0;j<Math.min(4,k>>2);j++)l.push(p+'_soldado');return l}
