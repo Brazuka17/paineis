@@ -242,3 +242,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v52
 - `semBanner` (historia.js): sem estandarte fora do Cerco, o anfitrião ganha outro na mochila e um aviso de quem volta. Mercador, Torin, Lyra e Vael dependem só de `S.est`.
+
+## v53
+- Mercado > Construção vende vidro, tronco, areia, fibra e graveto. `ondeVem(i)` escreve na receita de onde vem o que falta (receita e aba do Mercado).
