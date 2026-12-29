@@ -35,7 +35,7 @@ const essN=(S,k)=>S.fi?.e?.[k]||0,custoEss=n=>1+Math.floor(n/4),essSoma=(S,a)=>a
 const FX0=()=>({ct:0,ctT:0,jur:0,jurT:0,lua:0,alvo:null,alvoT:0,seqK:-1,seqN:0,seqT:0,lvA:{}});let FXS=FX0();
 // toda peça de conjunto da própria classe soma um pouco, mesmo misturada
 const pecasCj=S=>{let n=0;for(const e in S.eq){const k=S.eq[e]?.cj;if(k&&SETS[k].cl===S.cl)n++}return n};
-const luaM=S=>FXS.lua>0&&temCj('lua',6,S)?1.4:1,setDano=S=>{const e0=(1+.01*essN(S,'dano'))*(typeof FN!=='undefined'&&FN?.inf&&podeI('furia')?1.6:1);if(!S.cl)return e0;let m=e0*(1+.06*pecasCj(S));if(temCj('juramento',4,S))m*=1+.6*Math.max(0,1-S.hp/vidaMax(S));if(FXS.jur&&temCj('juramento',6,S))m*=1+.07*FXS.jur;if(temCj('brasa',6,S))m*=1.35;m*=luaM(S);return m};
+const luaM=S=>FXS.lua>0&&temCj('lua',6,S)?1.4:1,setDano=S=>{const e0=(1+.01*essN(S,'dano'))*(typeof FN!=='undefined'&&FN?.inf&&podeI('furia')?1.6:1);if(!S.cl)return e0;let m=e0*(1+.06*pecasCj(S));if(temCj('juramento',4,S))m*=1+.6*Math.max(0,1-S.hp/vidaMax(S));if(FXS.jur&&temCj('juramento',6,S))m*=1+.07*FXS.jur;if(temCj('brasa',6,S))m*=1.35;m*=luaM(S);return m*(S.cl==='curandeiro'?multR():1)};
 const setVida=S=>(1+.01*essN(S,'vida'))*(S.cl==='mago'&&temCj('brasa',6,S)?.7:1),setEsp=k=>k===1&&temCj('tempestade',4)?.6:k===1&&temCj('armadilhas',4)?.5:1,setPressa=()=>FXS.ct&&temCj('cortes',4)?1+.05*FXS.ct:1;
 // ---------- peças
 const tipoCj=(cl,e)=>e==='arma'?armasDe(cl):Object.keys(EQ).filter(i=>EQ[i].eq===e&&!EQ[i].povo&&serveCl(cl,i));
@@ -67,7 +67,7 @@ function poderHab(k){const f=forcaH();
   if(k===1&&S.cl==='druida')viraLua()}
 function viraLua(){const f=forcaH();if(temCj('lua',4))comHab(()=>ondaCj(6,(S.forma?f:dps(S))*1.6,['#8fa8e8','#ffffff'],'nova'));if(temCj('lua',6)){J.rec.h0=0;FXS.lua=5}}
 // golpe de arma que acertou. d é o dano-base do golpe
-function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;if(tok!==FXS.tok){FXS.tok=tok;seqGolpe()}if(e.fora)return;
+function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;if(tok!==FXS.tok){FXS.tok=tok;seqGolpe()}golpeRuna(e);if(e.fora)return;
   if(!tiro){if(temCj('cortes',4)){FXS.ct=Math.min(10,FXS.ct+1);FXS.ctT=3;if(FXS.ct>9&&temCj('cortes',6)){SEMC++;fere(e,d*.6,{cor:'gel'});SEMC--;solta(e.x,e.y+1.2,e.z,['#ffffff','#dfe6ee'],5,3,.3,.08)}}
     if(J.desafio>0&&temCj('trovao',6))for(const o of perto(6,e).filter(o=>o!==e).slice(0,3))raioCj(e,o,d*.5);
     if(J.urso>0&&temCj('urso',6))J.urso=Math.min(12,J.urso+1.2)}

@@ -168,3 +168,8 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `portoes.js` (antes de alianca.js): `vigiaPt` abre para jogador e aliado que chega e fecha depois; com inimigo perto só abre para quem encosta. `S.trv` = trancados (toque no portão). `completaP`: um portão fecha o vão inteiro. `S.op.pt` 0 = manual. Não vale perto de fortaleza (`ftL`) nem na Fenda. Mensagem `ptl`. `COV` 13.
 - `preveC()` (povos.js): previsão do próximo Cerco, com as contas de verdade.
 - O número da versão aparece no Menu (tela.js): mudar junto com `sw.js`. Teste: `portoes.py`.
+
+## v39 (29/12/2026): runas de habilidade e Cerco mais forte
+- `runas.js` (depois de classes.js): `RUNAH[classe][habilidade]` = três [nome, texto]; níveis em `RUN_NV`. `S.ru[classe]=[a,b]` (pessoal). `temR(k,n)` pergunta se a runa vale agora. O que muda a própria habilidade fica dentro de `HAB` (classes.js); o resto em `antesRuna`, `poderRuna`, `golpeRuna`, `drenaR` e `depoisR(tempo, fn)`. Runa nova não pode repetir efeito de conjunto. Troca bloqueada no Cerco e na Fenda. Teste: `runas.py` (uma verificação por runa).
+- Cerco: `parteC` vai de 70% a 95% do nível do grupo, e o comandante vem `COM_NV` (3) níveis acima.
+- Depois de publicar, conferir se a montagem do GitHub Pages terminou com success: ela já falhou com erro 500 (v38), e aí basta publicar de novo.
