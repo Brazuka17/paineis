@@ -1,0 +1,17 @@
+# Montaria e pedras em grupo de 2. RTC=0 testa sem a ligação direta
+from coop import *
+from incursao import AJ
+sv=subprocess.Popen(['node',os.environ.get('SERV','/home/claude/rede/servidores.js')],stdout=subprocess.DEVNULL);atexit.register(sv.kill);time.sleep(1)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    A=cel(p,b,'Ana','guardiao',20);B=cel(p,b,'Beto','mago',20)
+    for g in(A,B):g.evaluate(AJ)
+    A.evaluate("S.hora=.3;S.px=99;abreSala()");ate(A,"CO.R&&CO.R.prontas()===2");ok('entrou',entra(B,A.evaluate('CO.cod')))
+    B.evaluate("S.mo.t.lobo=1;S.mo.a='lobo';S.eq.arma.gm=['gm_rubi1'];S.fome=S.sede=100;0")
+    q=B.evaluate("(()=>{for(let r=2;r<20;r++)for(let a=0;a<12;a++){J.x=J.x+(a%2?1:-1)*r*.2;J.y=W.altura(fl(J.x),fl(J.z))+1;if(!negaSubir()){sobeMo();return J.mo}}return negaSubir()})()");ok('visitante monta',q=='lobo',q)
+    ok('anfitrião vê a montaria',ate(A,"outros()[0]?.mo===2&&[...MOG.values()].some(v=>v.k==='lobo'&&v.g.visible)",8))
+    A.evaluate("S.mo.t.corcel=1;S.mo.a='corcel';(()=>{for(let i=0;i<40&&!J.mo;i++){J.x+=.7;J.y=W.altura(fl(J.x),fl(J.z))+1;if(!negaSubir())sobeMo()}})()");ok('visitante vê a do anfitrião',ate(B,"outros().some(o=>o.mo===6)&&[...MOG.values()].some(v=>v.k==='corcel')",8))
+    B.evaluate("desce()");ok('some ao desmontar',ate(A,"!outros()[0].mo&&![...MOG.values()].some(v=>v.k==='lobo')",8))
+    B.evaluate("window.x0=[S.mo.t.lobo];deixaSala(null)");ok('sair da sala leva a montaria e a pedra',ate(B,"!CO&&S.mo.t.lobo===1&&S.eq.arma?.gm?.[0]==='gm_rubi1'",8))
+    ok('sair some com o boneco do amigo',ate(B,"MOG.size<=0||[...MOG.keys()].every(k=>k==='eu')",6),B.evaluate("[...MOG.keys()].length"))
+    ok('sem erros',not errs,errs[:4]);print('RESULTADO:',falhas or 'tudo certo')

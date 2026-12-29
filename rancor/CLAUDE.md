@@ -204,3 +204,11 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `camera`: quem está colado na câmera fica invisível (`e.oc1`). Teste: `recados.py`.
 - Golpe de perto sempre passa por `golpeLivre(a,b)` (parede, porta, vidro e cerca bloqueiam; muro de 1 bloco não). Vale para inimigo, aliado, servo e jogador. Teste: `parede.py`. Botão que não pode ser usado aparece apagado e com o motivo escrito (`negaProf`).
 - `desvioFt(e,alvo)`: em volta de fortaleza, inimigo, aliado e soldado dão a volta na muralha e passam pelo portão sul. Portão na beira de penhasco (`penhasco`): o exército aparece no pátio. Quem trava por 7 s volta para o grupo.
+
+## v44 (29/12/2026): pedras preciosas e montarias
+- `gemas.js` (depois de arte.js): 6 pedras × 3 tamanhos, itens `gm_<pedra><1..3>`. Encaixe na própria peça, `s.gm=[…]`, até `encN(s)` (1,1,2,2,3 por raridade; amuleto 1). Entram em `soma` por `gemaSoma`. Na arma dão um atributo, nas outras peças outro. Tirar é de graça e devolve inteira. Peça que some passa por `soltaGm` (reciclar, vender). Cada povo larga a sua (`GEMAS[k][4]`); chefes, baús, Fendas e minérios também (`daGm`).
+- `montaria.js` (depois de povos.js): 6 montarias (`MONTA`), `S.mo={t:{…},a}` pessoal, `J.mo` = montado agora. Cavalo por insígnias no nível 5; as outras por pacto confiança 2 ou Soberano vencido. Atacar, usar habilidade, cair, Fenda e urso desmontam (`desce`). Montado `J.h`=2,4. `veloMo` entra em `moveJ`; pulo em `pular`. Tombo por dano somado em `caiMo`. Tecla K, botão `#bmt`, aba `monta`.
+- Co-op: 9º campo de `meuEst` = montaria do amigo; `COV` 17. Desenho em `poeMo` para todos; `tiraVis` limpa.
+- Usar o estandarte da base abre o Mercado.
+- Nos testes, `monta` é nome de função do AJ: a do jogo chama `sobeMo`.
+- Testes: `gemas.py`, `mogrupo.py`.
