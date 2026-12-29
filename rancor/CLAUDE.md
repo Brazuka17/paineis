@@ -254,3 +254,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v56
 - `poeFarol` (fendas.js): coluna de luz no destino seguido (`S.seg`), some a 9 blocos, em Fenda e no Cerco. Painel da Guerra diz distância, direção, a quantos blocos a guarnição nasce (r+30) e o lado do portão.
+
+## v57
+- `deposito.js`: `S.dep` (null ou {id:n}), do nível 100, por ativação. `conta`/`tira`/`da` (regras.js) olham `S.dep`; `REC` = o que vira número; `juntaDep` no hud (mudouInv) esvazia espaços >=8 e completa a barra a 99. `comDep` usa/larga por um espaço provisório. Item novo empilhável: decidir se entra em `DEP_G`. Teste deposito.py.
