@@ -239,3 +239,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v51
 - `poeEu` desenha você nos dois mapas (geral e Guerra), girando com `J.yaw`, sobre um disco escuro.
+
+## v52
+- `semBanner` (historia.js): sem estandarte fora do Cerco, o anfitrião ganha outro na mochila e um aviso de quem volta. Mercador, Torin, Lyra e Vael dependem só de `S.est`.
