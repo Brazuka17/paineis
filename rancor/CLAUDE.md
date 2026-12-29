@@ -260,3 +260,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v58
 - Ato IV passo 2 `selos` (Câmara das Cinco Mãos: `m0-4`, `falsoH`, `acusaH`, `fal`, `g_selos`) e Ato V passos 1 e 2 `exped` (`e0-3`, depois `ec:1` com `ECOS`, `eco`). `S.hi.v=2`; `limpaHi` move saves antigos. Passo com `x` mostra pistas no Diário. Não usar índice fixo de passo: `naP(texto)`. COV 19.
+
+## v59
+- `pedreiro.js` (Mercado > Obras, `P.mk=pdr`): `anotaQb` (chamado em `quebraPov`) guarda em `S.qb` o que o inimigo derruba; `consertaB`, `reforcaB` criam `S.pdr` (fila de 5 em 5), `vigiaPdr` executa (chamado em vigiaH), para no Cerco. Só anfitrião; `qb`/`pdr` não vão em CMUNDO. `S.op.pdr` = conserto automático. Teste pedreiro.py.
