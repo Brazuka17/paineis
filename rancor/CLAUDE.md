@@ -229,3 +229,10 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v49 (29/12/2026)
 - `vidaCh(s)`: material e peça Comum ou Incomum somem do chão em 5 min; peça Rara ou melhor e pedra preciosa, em 1 dia do jogo. Dormir conta. Piscam nos últimos 20 s. `#rumo` e `#grupo` não se cobrem.
+
+## v50 (29/12/2026): dinheiro virtual e desfazer automático
+- Insígnia é dinheiro: mora em `S.din` (PESSOAL, `COV` 18). `conta`, `tira`, `paga` e `da` tratam `'insignia'`; nada muda para quem chama. `juntaDin`/`juntaBaus` convertem pilhas antigas ao abrir. `hudDin` anima `#din`. No chão ela ainda é item (`largaDin`), para dar a um amigo.
+- Nos testes, `S.inv.fill(null)` zera também o dinheiro (`ZERA` em base.py).
+- `dinheiro.js` (depois de oficina.js): `autoDz(s)` dentro de `achou`: desfaz sozinho o que cai até a raridade de `S.op.rec` (0 a 4). **Regra do dono:** botão em lote e automático nunca pegam lendário nem conjunto, nem peça melhor que a vestida. Peça criada ou comprada chama `achou(s,1)` e fica.
+- `botoesDz()`: um botão por raridade (Comum a Épico), na Mochila e em Forja > Desfazer.
+- Exército aliado em marcha (`a.al`) agora existe no mundo: `marchaAli` cria a coluna (`e.mrc`=id do exército, `e.fil`=lugar na fila, `lugM`) a menos de 75 blocos de alguém e some a mais de 95. Luta com quem encontra e a marcha espera. Ao chegar com jogador na fortaleza, vale a investida de antes. Aliado morto diminui `a.n`.

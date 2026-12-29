@@ -2,7 +2,7 @@
 // mochila: cada tamanho [nome, espaços, custo]
 const BOLSAS=[['Mochila simples',32],['Mochila de couro',40,{couro:6,fibra:6}],['Mochila reforçada',48,{couro:10,ferro:6}],['Mochila de viajante',64,{couro:12,cristal:8,insignia:6}],['Mochila estelar',80,{couro:16,estelar:8,insignia:12}]];
 const vagasDe=n=>(BOLSAS[n]||BOLSAS[0])[1],cresceBolsa=S=>{const q=BOLSAS[S.bol+1];if(!q||!paga(S,q[2]))return false;S.bol++;while(S.inv.length<q[1])S.inv.push(null);puxaSobra(S);return true};
-const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,bol:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',ac:{},ob:null,trv:[],gp:{},nc:0,nf:0,adi:0,foco:0,mk:null,tj:0,cs:{},fi:{m:1,n:1,s:[],b:0,bt:0,e:{}},hi:{a:0,p:0,on:1,n:{},k:{}},ru:{},su:0,mo:{t:{},a:''},gu:null,cr:null,bp:null,mal:{},inv1:0,avI:0,ft:{},rel:null,fen:{},pf:{},mon:{},seg:'',tg:[],antif:0,bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,pt:1,dedo:1}});
+const VAGAS=32,BARRA=8,novoEstado=sem=>({v:1,sem,gen:4,x:null,y:0,z:0,yaw:0,pit:0,hp:100,fome:100,sede:100,nv:1,xp:0,bol:0,inv:Array(VAGAS).fill(null),eq:{},sobra:[],baus:{},c:{mortos:0,tronco:0,cercos:0,reforco:0,forja:0},mis:0,hora:.04,dia:1,lar:null,est:null,pov:'',povD:0,cv:null,rec:{},pac:null,cf:{},cl:'',forma:null,trai:'',traiF:'',ac:{},ob:null,trv:[],gp:{},nc:0,nf:0,adi:0,foco:0,mk:null,tj:0,cs:{},fi:{m:1,n:1,s:[],b:0,bt:0,e:{}},hi:{a:0,p:0,on:1,n:{},k:{}},ru:{},su:0,din:0,mo:{t:{},a:''},gu:null,cr:null,bp:null,mal:{},inv1:0,avI:0,ft:{},rel:null,fen:{},pf:{},mon:{},seg:'',tg:[],antif:0,bal:[],px:CERCO1,sino:0,cerco:0,aviso:0,forca:0,veneno:0,op:{treme:1,opac:.9,tam:1,graf:1,g5:1,pessoa:3,sens:1,auto:1,som:1,perto:1,pt:1,dedo:1}});
 const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=nv=>1+.16*(nv-1);
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
@@ -33,11 +33,13 @@ const danoBase=S=>S.forma?S.forma.d*luaM(S)*.5/(1+critico(S)):(S.eq.arma?danoIte
 const critico=S=>.05+(S.cl==='ladino'?.05:0)+soma(S,'crit')/100+(armaDe(S).crit||0)+(S.fur?.15:0)+(S.mz?.1:0),dps=S=>danoBase(S)*(1+critico(S))/armaDe(S).cd,velo=S=>1+Math.min(40,soma(S,'vel'))/100;
 // baús perto também contam para criar, forjar e atirar
 let bausPerto=()=>[];const pilhas=S=>[S.inv,...bausPerto(S)];
-const conta=(S,i)=>pilhas(S).reduce((t,l)=>l.reduce((n,s)=>n+(s&&s.i===i?s.n:0),t),0),maxP=i=>IT[i].fer||IT[i].eq||i==='marreta'?1:99;
+// insígnia é dinheiro: fica num número só (S.din), fora da mochila
+const DIN_MAX=9999999,poeDin=(S,n)=>{S.din=Math.max(0,Math.min(DIN_MAX,(S.din||0)+n));return 0};
+const conta=(S,i)=>(i==='insignia'?S.din||0:0)+pilhas(S).reduce((t,l)=>l.reduce((n,s)=>n+(s&&s.i===i?s.n:0),t),0),maxP=i=>IT[i].fer||IT[i].eq||i==='marreta'?1:99;
 const guarda=(inv,s)=>{const mx=maxP(s.i);let n=s.n;if(mx>1)for(const v of inv)if(n&&v&&v.i===s.i&&v.n<mx){const q=Math.min(n,mx-v.n);v.n+=q;n-=q}for(let k=0;k<inv.length&&n;k++)if(!inv[k]){const q=Math.min(n,mx);inv[k]={...s,n:q};n-=q}return n};
 // entra na mochila; o que não couber espera em "sobra" e entra sozinho quando abrir espaço
-const da=(S,s,n=1)=>{const o=typeof s==='string'?{i:s,n}:s,r=guarda(S.inv,o);if(r){const q=maxP(o.i)>1&&S.sobra.find(s=>s.i===o.i);if(q)q.n=Math.min(9999,q.n+r);else S.sobra.push({...o,n:r})}return r},puxaSobra=S=>{let m=false;S.sobra=S.sobra.filter(s=>{const r=guarda(S.inv,s);if(r<s.n)m=true;s.n=r;return r>0});return m};
-const tira=(S,i,n=1)=>{if(conta(S,i)<n)return false;for(const l of pilhas(S))for(let k=l.length-1;k>=0&&n;k--){const s=l[k];if(s&&s.i===i){const q=Math.min(n,s.n);s.n-=q;n-=q;if(!s.n)l[k]=null}}return true};
+const da=(S,s,n=1)=>{const o=typeof s==='string'?{i:s,n}:s;if(o.i==='insignia')return poeDin(S,o.n);const r=guarda(S.inv,o);if(r){const q=maxP(o.i)>1&&S.sobra.find(s=>s.i===o.i);if(q)q.n=Math.min(9999,q.n+r);else S.sobra.push({...o,n:r})}return r},puxaSobra=S=>{let m=false;S.sobra=S.sobra.filter(s=>{const r=guarda(S.inv,s);if(r<s.n)m=true;s.n=r;return r>0});return m};
+const tira=(S,i,n=1)=>{if(conta(S,i)<n)return false;if(i==='insignia'){const q=Math.min(n,S.din||0);S.din-=q;n-=q}for(const l of pilhas(S))for(let k=l.length-1;k>=0&&n;k--){const s=l[k];if(s&&s.i===i){const q=Math.min(n,s.n);s.n-=q;n-=q;if(!s.n)l[k]=null}}return true};
 const temTudo=(S,c)=>Object.entries(c).every(([i,n])=>conta(S,i)>=n),paga=(S,c)=>temTudo(S,c)&&Object.entries(c).every(([i,n])=>tira(S,i,n));
 const veste=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return false;const e=IT[s.i].eq;S.inv[k]=S.eq[e]||null;S.eq[e]=s;if(s.r>=2)S.c.raro=1;S.hp=Math.min(S.hp,vidaMax(S));return true},despe=(S,e)=>{const s=S.eq[e],k=S.inv.indexOf(null);if(!s||k<0)return false;S.inv[k]=s;delete S.eq[e];S.hp=Math.min(S.hp,vidaMax(S));return true};
 // ---------- pactos (regras puras)

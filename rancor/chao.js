@@ -16,7 +16,7 @@ function larga1(k,n){const s=S.inv[k];if(!s||J.morto)return false;if(CHAO.size>=
 function vigiaCh(dt){chV+=dt;const rl=S.dia+S.hora,pulo=chR===null?0:Math.min(1,Math.max(0,rl-chR))*DIA_SEG,ds=pulo>dt*3+2?pulo:dt;chR=rl;for(const c of CHAO.values()){if(!FN)c.t+=ds;if(!FN&&!solido(fl(c.x),fl(c.y-.12),fl(c.z))&&c.y>1)c.y=Math.max(1,c.y-Math.min(.45,dt*7));c.m.position.set(c.x,c.y+.38+Math.sin(chV*2.4+c.id)*.07,c.z);corLuz(W,c.x,c.y+.5,c.z,c.m.material.color);const fa=vidaCh(c.s)-c.t;c.m.visible=!FN&&(fa>20||chV*(fa<6?5:2.5)%1<.62);if(FN)continue;if(fa<=0&&!souC()){somCh(c.id);continue}
     if(J.morto||c.pd>performance.now()||Math.hypot(c.x-J.x,c.z-J.z)>1.25||Math.abs(c.y-J.y)>1.7||c.t<(c.q===euN()?1.6:.4)){if(c.q===euN()&&Math.hypot(c.x-J.x,c.z-J.z)>2)c.q=-2;continue}
     // quem largou precisa se afastar antes de pegar de volta
-    if(c.q===euN())continue;if(S.inv.every(Boolean)&&!S.inv.some(s=>s.i===c.s.i&&!IT[s.i].eq&&s.n<99)){c.pd=performance.now()+4000;avisa('Mochila cheia: não dá para pegar o que está no chão');continue}
+    if(c.q===euN())continue;if(c.s.i!=='insignia'&&S.inv.every(Boolean)&&!S.inv.some(s=>s.i===c.s.i&&!IT[s.i].eq&&s.n<99)){c.pd=performance.now()+4000;avisa('Mochila cheia: não dá para pegar o que está no chão');continue}
     if(souC()){c.pd=performance.now()+1500;paraH({pgc:c.id})}else{const s=c.s;somCh(c.id);ganhaCh(s)}}}
 function ganhaCh(s){da(S,s);SOM.toca('pega');avisa(`Pegou: ${IT[s.i].eq?nomeDe(s):IT[s.i].n+(s.n>1?` ×${s.n}`:'')}`);mudou();salvar()}
 // mensagens da sala
