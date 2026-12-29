@@ -65,4 +65,5 @@ if __name__=='__main__':
             b=J("(()=>{const r=$('#cgue').getBoundingClientRect();return[r.left+r.width*.9,r.top+r.height*.1]})()");g.mouse.click(*b);ok('toque escolhe a terra',J("P.gk===`${S.gu.c[0]+3},${S.gu.c[1]}`"),J("P.gk"))
         J("P.dia=0;desenhaPainel()");g.wait_for_timeout(100);g.screenshot(path=f'/tmp/gm_{n}.png') if n=='de' else 0;J("fecha()")
     g.set_viewport_size({'width':800,'height':360});J("base();const k=terra(k=>1);vit(k);mata();const q=forteK(k);S.gu.m=[];vai(q,0,q.r+15);GH={};roda(2.4);S.op.pessoa=3;J.yaw=0;J.pit=.02;enche();monta();monta();LIM();hud(.1);quad()");g.wait_for_timeout(200);g.screenshot(path='/tmp/g_ban.png')
+    r=J("(()=>{const o=poeEu;const g=document.createElement('canvas').getContext('2d'),a=[];g.rotate=v=>a.push(v);J.yaw=1.2;const im=new Image();poeEu(g,0,0,document.createElement('canvas'));return[a.length===1&&Math.abs(a[0]+1.2)<1e-6,a]})()");ok('a seta do mapa gira com o olhar',r[0],r)
     ok('sem erros',not errs,errs[:4]);print('RESULTADO:',falhas or 'tudo certo')

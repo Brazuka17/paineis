@@ -236,3 +236,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `dinheiro.js` (depois de oficina.js): `autoDz(s)` dentro de `achou`: desfaz sozinho o que cai até a raridade de `S.op.rec` (0 a 4). **Regra do dono:** botão em lote e automático nunca pegam lendário nem conjunto, nem peça melhor que a vestida. Peça criada ou comprada chama `achou(s,1)` e fica.
 - `botoesDz()`: um botão por raridade (Comum a Épico), na Mochila e em Forja > Desfazer.
 - Exército aliado em marcha (`a.al`) agora existe no mundo: `marchaAli` cria a coluna (`e.mrc`=id do exército, `e.fil`=lugar na fila, `lugM`) a menos de 75 blocos de alguém e some a mais de 95. Luta com quem encontra e a marcha espera. Ao chegar com jogador na fortaleza, vale a investida de antes. Aliado morto diminui `a.n`.
+
+## v51
+- `poeEu` desenha você nos dois mapas (geral e Guerra), girando com `J.yaw`, sobre um disco escuro.
