@@ -213,6 +213,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Nos testes, `monta` é nome de função do AJ: a do jogo chama `sobeMo`.
 - Testes: `gemas.py`, `mogrupo.py`.
 
-## v45 (29/12/2026): cor com sentido
-- `cores.js` (antes de arte.js): `CORES` tem [cor, detalhe] dos 21 conjuntos, `COR_LEND` dos lendários sem conjunto. **Regra do dono:** a cor diz o tema (gelo e raio = azuis em tons diferentes; fogo e sangue = vermelhos e laranjas; mata e veneno = verdes; luz = dourados; morte = roxos e osso), e é a mesma no ícone, na roupa, na arma e no escudo. Conjunto novo precisa de cor própria: o teste exige 21 diferentes.
-- `corS(s)` devolve as duas cores; `tinge` pinta guardando luz, couro e madeira; `icoCor` pinta o ícone e guarda; `recorta` pinta as caixas da classe; textura de roupa com `rc:1` é recolorida no shader (camada + 100).
+## v45 e v46 (29/12/2026): trajes em três camadas (direção de arte do dono com o Gemini)
+- `cores.js` (antes de arte.js): `CORES[conjunto]=[base 60%, tema 30%, detalhe 10%]`, `COR_LEND` para lendários sem conjunto, `corS(s)` devolve as três. **Regra:** nunca pintar tudo de uma cor só. A cor diz o tema (gelo e raio azuis; fogo e sangue vermelhos; mata e veneno verdes; luz linho e ouro; morte roxo e osso). 21 cores de tema diferentes, cobradas no teste.
+- `pintaTraje` repinta a textura da classe (atlas 40) por máscara (`PARTE[classe]`: 0 base, 1 tema, 2 detalhe, 3 couro que fica) e gera uma camada pronta por conjunto em `roupasTex` (`RIDX['cj_'+k]`, `RIDX['le_'+classe]`). Sem custo por quadro.
+- `trajes.js` (depois de recados.js): `fazBoneco`, `CABECA` (visor em T, capuzes, tiara, galhada), `PEITO` (ombreiras, manto com faixa, correias, folhas), `MAO_E` e `BRILHO`.
+- **Escudo aparece só no Guardião.** O item é o mesmo (`escudo`), mas nome, ícone e modelo mudam pela classe (`CLN`, `CLI`): Orbe, Tomo, Lampião, Segunda adaga, Aljava, Totem. `IT.escudo.n` e `IT.elmo.n` são getters.
+- Armas: `armaTom` mantém aço, osso, couro e madeira; só pedra, brilho e runa levam a cor. Ícones por classe feitos em /home/claude/rancor-arte/trajes.py.

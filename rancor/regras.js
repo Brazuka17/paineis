@@ -7,8 +7,8 @@ const rnd=(a,b)=>a+Math.random()*(b-a),xpPara=n=>Math.round(20*n**1.35),cresce=n
 const matDe=s=>{const t=IT[s.i].v?MATV:MAT;let k=0;t.forEach((m,i)=>{if(s.nv>=m[1])k=i});return t[k]};
 // só mostra na criação o que está até um material acima do seu
 const nivelMat=S=>ferram(S,'picareta')?.nv||0,naLista=(S,r)=>{const f=IT[r[0]].fer?IT[r[0]].nv:r[4]?1+MAT.findIndex(m=>m[1]===r[4]):0;return r[0]==='amuleto'?(r[4]<14||nivelMat(S)>=3):f<=nivelMat(S)+1};
-const lendaDe=s=>s.l?LENDX[s.l].slice(1):LEND[s.i];
-const nomeDe=s=>{const i=IT[s.i];if(!i.eq)return i.n;if(s.cj)return`${i.n} ${SETS[s.cj].de} ${SETS[s.cj].n}`;if(s.r===4)return lendaDe(s)[0];return(s.i==='amuleto'?i.n:`${i.n} ${matDe(s)[0]}`)+(s.f?` +${s.f}`:'')};
+const lendaDe=s=>{if(s.l)return LENDX[s.l].slice(1);const l=LEND[s.i],t=s.i==='escudo'||s.i==='elmo'?tipoN(s):'';return t?[l[0].replace(/^\S+/,t),...l.slice(1)]:l};
+const nomeDe=s=>{const i=IT[s.i];if(!i.eq)return i.n;if(s.cj)return`${tipoN(s)} ${SETS[s.cj].de} ${SETS[s.cj].n}`;if(s.r===4)return lendaDe(s)[0];return(s.i==='amuleto'?i.n:`${i.n} ${matDe(s)[0]}`)+(s.f?` +${s.f}`:'')};
 // sorteia uma peça. mn e mx limitam a raridade
 function novoItem(i,nv,{mn=0,mx=4,sorte=0}={}){let r=0,t=Math.random()*100,p=RAR.map((a,k)=>k<mn||k>mx?0:k?a.p*(1+sorte):a.p),so=p.reduce((a,b)=>a+b,0);t=Math.random()*so;for(r=0;r<4;r++){if(t<p[r])break;t-=p[r]}while(r>mn&&!p[r])r--;
   const q=RAR[r].at[0]+Math.floor(Math.random()*(RAR[r].at[1]-RAR[r].at[0]+1))+(i==='amuleto'?1:0),ks=Object.keys(ATR).sort(()=>Math.random()-.5).slice(0,q);
