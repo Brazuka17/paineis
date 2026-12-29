@@ -226,3 +226,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `TORIN`: quatro qualidades com material, insígnias e chances. Tipo escolhido, resto sorteado; atributo garantido por +6. Lendária: 20% de conjunto da classe. O teste cobra que criar e desfazer nunca dê lucro.
 - `da` copia o item: para achar a peça na mochila depois, comparar `v.at===s.at`.
 - Teste: `oficina.py`.
+
+## v49 (29/12/2026)
+- `vidaCh(s)`: material e peça Comum ou Incomum somem do chão em 5 min; peça Rara ou melhor e pedra preciosa, em 1 dia do jogo. Dormir conta. Piscam nos últimos 20 s. `#rumo` e `#grupo` não se cobrem.
