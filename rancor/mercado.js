@@ -1,6 +1,6 @@
 // Mercado: as insígnias compram material para a Forja, minérios, elixires, construção e peças da classe. E o que sobra vira insígnia, com limite por dia.
 // [item, quantidade, preço, a partir de que Cerco, quem dá desconto]
-const MERC={forja:[['ferro',3,2,1,'rochanos'],['carvao',8,1,1,'rochanos'],['cristal',1,3,2,'rochanos'],['obsid',1,5,3,'golens'],['estelar',1,7,4,'rochanos']],
+const MERC={forja:[['ferro',3,2,1,'rochanos'],['carvao',8,1,1,'rochanos'],['cristal',1,3,2,'rochanos'],['obsid',1,5,3,'golens'],['estelar',1,7,4,'rochanos'],['sucata',6,3,1,'rochanos'],['liga',2,6,3,'rochanos']],
   vida:[['bandagem',2,2,1,'verdanos'],['assada',4,2,1,'orcs'],['limpa',2,1,1,'verdanos'],['flecha',16,1,1,'verdanos'],['pvida',1,4,1,'verdanos'],['pmana',1,6,1,'demonios'],['pfogo',1,4,2,'demonios'],['pgelo',1,5,2,'demonios']],
   gemas:[...['rubi','esmeralda','agua','raio','ametista','onix'].map(k=>['gm_'+k+1,1,k==='onix'?6:4,1,GEMAS[k][4]]),...['rubi','esmeralda','agua','raio','ametista','onix'].map(k=>['gm_'+k+2,1,k==='onix'?20:14,3,GEMAS[k][4]])],
   obra:[['tabua',32,1,1,'verdanos'],['pedra',48,1,1,'golens'],['tijolo',24,2,1,'golens'],['blindado',6,4,2,'golens'],['tocha',12,1,1,'verdanos'],['espinho',6,2,1,'orcs'],['cristal',4,11,3,'rochanos'],['couro',4,2,1,'orcs']]};

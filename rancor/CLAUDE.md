@@ -220,3 +220,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `trajes.js` (depois de recados.js): `fazBoneco`, `CABECA` (visor em T, capuzes, tiara, galhada), `PEITO` (ombreiras, manto com faixa, correias, folhas), `MAO_E` e `BRILHO`.
 - **Escudo aparece só no Guardião.** O item é o mesmo (`escudo`), mas nome, ícone e modelo mudam pela classe (`CLN`, `CLI`): Orbe, Tomo, Lampião, Segunda adaga, Aljava, Totem. `IT.escudo.n` e `IT.elmo.n` são getters.
 - Armas: `armaTom` mantém aço, osso, couro e madeira; só pedra, brilho e runa levam a cor. Ícones por classe feitos em /home/claude/rancor-arte/trajes.py.
+
+## v48 (29/12/2026): oficina do Torin
+- `oficina.js` (depois de mercado.js): `devolve` usa `materiaisDe` (retalhos, liga, núcleo, brasa por raridade; conjunto continua em `fragcj`, peça da bancada em material). Forja tem três telas por `P.of`: '' Melhorar, `desf` Desfazer (em qualquer lugar), `cria` Criar com o Torin (só com ele solto e a 45 blocos do estandarte).
+- `TORIN`: quatro qualidades com material, insígnias e chances. Tipo escolhido, resto sorteado; atributo garantido por +6. Lendária: 20% de conjunto da classe. O teste cobra que criar e desfazer nunca dê lucro.
+- `da` copia o item: para achar a peça na mochila depois, comparar `v.at===s.at`.
+- Teste: `oficina.py`.

@@ -50,8 +50,8 @@ function cria(S,r,perto){const[i,n,c,e,nv]=r;if(e&&!perto.has(e))return'perto';i
   if(nv){if(IT[i].eq==='arma')S.c.arma=1;if(nv>=3)S.c.nv3=1;if(nv>=7)S.c.nv7=1;const k=S.inv.indexOf(S.inv.find(v=>v&&v.i===i&&v.nv===nv&&v.at===s.at));if(k>=0&&!S.eq[IT[i].eq])veste(S,k)}return s}
 const custoForja=(s,S)=>({insignia:Math.ceil((2+s.f*2)*(temPac(S,'rochanos')?.7:1)*(S.mon?.rochanos?.75:1)),...(s.nv>=14||s.f>=5?{cristal:1+(s.f>>1)}:s.nv>=7?{ferro:1+s.f}:{pedra:4+s.f*4}),...(s.f>=10?s.cj?{escama:s.f-8}:{estelar:s.f-8}:{})}),forja=(S,e)=>{const s=S.eq[e];if(!s||s.f>=forjaMax(S,s)||!paga(S,custoForja(s,S)))return false;s.f++;S.c.forja++;return true};
 // recicla o que é Comum ou Incomum e não é melhor do que o que está vestido
-// peça feita na bancada devolve um pouco do material; peça ganha em luta devolve insígnias
-const devolve=s=>{if(s.cj)return{fragcj:CJ_DESF};const r=s.c&&RECEITAS.find(r=>r[0]===s.i&&r[4]===s.nv);if(!r)return{insignia:1+s.r*2};const[i,n]=Object.entries(r[2])[0];return{[i]:Math.max(1,n>>1)}},entrega=(S,o)=>{for(const i in o)da(S,i,o[i])};
+// peça feita na bancada devolve um pouco do material; peça ganha em luta devolve o material da raridade (oficina.js)
+const devolve=s=>{if(s.cj)return{fragcj:CJ_DESF};const r=s.c&&RECEITAS.find(r=>r[0]===s.i&&r[4]===s.nv);if(!r)return materiaisDe(s);const[i,n]=Object.entries(r[2])[0];return{[i]:Math.max(1,n>>1)}},entrega=(S,o)=>{for(const i in o)da(S,i,o[i])};
 const pesoItem=s=>{const e=EQ[s.i];return((e.dano?danoItem(s)/e.cd*3:0)+(e.def?defItem(s):0))*(1+s.at.length*.05)+s.at.length*2};
 const seta=(S,s)=>{const a=S.eq[EQ[s.i].eq];if(!a)return 1;const d=pesoItem(s)-pesoItem(a);return Math.abs(d)<.5?0:Math.sign(d)},recicla=S=>{let n=0;const gs=[];const q={};S.inv.forEach((s,k)=>{if(s&&IT[s.i].eq&&s.r<2&&!s.f&&seta(S,s)<1){const o=devolve(s);for(const i in o)q[i]=(q[i]||0)+o[i];n++;S.inv[k]=null;gs.push(s)}});gs.forEach(s=>soltaGm(S,s));entrega(S,q);return[n,q]};
 const desmonta=(S,k)=>{const s=S.inv[k];if(!s||!IT[s.i].eq)return 0;const q=devolve(s);S.inv[k]=null;soltaGm(S,s);entrega(S,q);return q};
