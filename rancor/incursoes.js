@@ -9,7 +9,7 @@ const REL_T=2700,SAN_B=new Map(Object.entries(SANT).map(([k,s])=>[B[s.bl],k]));
 const relSoma=(S,k)=>{const r=S.rel,q=r&&r.t>0&&SANT[r.p];return q&&q.a===k?q.v*(q.cr?1+.1*(S.nv-1):1):0};
 const SAQUE={verdanos:[['tronco',16],['flecha',16]],rochanos:[['ferro',4],['tijolo',14]],orcs:[['couro',5],['assada',4]],golens:[['obsid',2],['ferro',3]],demonios:[['obsid',3],['ferro',4]]};
 const ftG=new Map(),ftM=new Map();let BT=null,ftV=0,ftL=null,ftS=0;
-const limpaInc=()=>{limpaG();ftG.clear();ftM.clear();BT=null;ftL=null;ftV=0};
+const limpaInc=()=>{limpaG();limpaCaravana();ftG.clear();ftM.clear();BT=null;ftL=null;ftV=0};
 const nomeFt=q=>`${FT_N[q.p]} dos ${POVOS[q.povo].n}`,gFt=p=>p===1?'o':'a',acF=k=>'f'+k,marcaFt=(k,m)=>!!((S.ft[k]?.[0]||0)&m),vezFt=q=>S.ft[q.k]?.[2]||0,lvInc=q=>q.p+vezFt(q)+Math.floor((S.nf||0)/3),nvFt=q=>nivelPv(q.povo,W.longe(q.x,q.z),Math.min(.95,.45+.08*q.p+.04*vezFt(q)))+2*vezFt(q)+Math.floor((S.nf||0)/4);
 
 // ---------- onde ficam: no máximo uma por região de 230 blocos, sempre no mesmo lugar para a mesma semente
@@ -65,7 +65,7 @@ function povoaFt(q,longe){const l=listaFt(q),tem1=new Set(vivosFt(q.k).map(e=>e.
 function caiuFt(e){if(typeof e.ac!=='string'||e.ac[0]!=='f'||souC())return;const k=e.ac.slice(1),f=S.ft[k];if(!f)return;const q=forte(...k.split(',').map(Number));if(!q)return;if(e.bt)return;if(!(f[0]&FM.caiu))f[1]=S.dia;f[3]|=1<<e.fi;if(e.b.papel&&!(f[0]&FM.chefe)){f[0]|=FM.chefe;geral(()=>avisa('O comandante caiu: a chave do Tesouro é sua',1))}
   const l=ftM.get(k);if(l&&l.every((t,i)=>morto1(k,i)||t==='comandante'&&f[0]&FM.chefe)&&!(f[0]&FM.caiu)){f[0]|=FM.caiu|FM.chefe;f[1]=S.dia;S.nf=(S.nf||0)+1;S.c[q.povo]=(S.c[q.povo]||0)+4;arromba(q);premia('caiu',q);conquistaG(q)}}
 // ajuda do povo do pacto: uma vez por dia em cada fortaleza
-const podeAli=k=>!!S.pac&&!C&&S.ft[k]?.[4]!==S.dia,lutaA=e=>e.hum?minhaG(e.lug):e.obr?!C:e.lug?(!C||C.inv)&&incAtiva(e.lug):!!C||!!NS;
+const podeAli=k=>!!S.pac&&!C&&S.ft[k]?.[4]!==S.dia,lutaA=e=>e.soc!==undefined?e.soc>0||!!C:e.hum?e.lug[0]==='c'?!!S.cr?.l.some(c=>'c'+c.id===e.lug):minhaG(e.lug):e.obr?!C:e.lug?(!C||C.inv)&&incAtiva(e.lug):!!C||!!NS;
 const incAtiva=k=>{const f=S.ft[k];if(!Array.isArray(f)||f[0]&FM.caiu&&BT?.k!==k)return false;const q=forte(...k.split(',').map(Number));return!!q&&jogadores().some(j=>Math.hypot(j.x-q.x,j.z-q.z)<q.r+36)};
 function chamaInc(q){if(!podeAli(q.k)||S.pac.povo===q.povo)return;const l=tropaAli().map(t=>poeAli(t,q.k)).filter(Boolean).length;if(!l)return avisa('Não há espaço aqui: vá para um lugar mais aberto',1);S.ft[q.k][4]=S.dia;const po=S.pac.povo;geral(()=>{SOM.toca(POVOS[po].p+'_vem');cartaz(`Os ${POVOS[po].n} vieram`,`${l} guerreiros entram n${gFt(q.p)} ${nomeFt(q)} com você.`,POVOS[po].em)})}
 
@@ -111,7 +111,7 @@ const painelProf=()=>{const q=forte(...P.ftk.split(',').map(Number));if(!q)retur
 // faixa no alto: o que falta na fortaleza. O botão chama o povo do pacto
 function hudInc(bc){const b=$('#binc'),q=!C&&!FN&&!quietaG()&&ftL?.q,f=q&&S.ft[q.k];if(!q||!Array.isArray(f)){b.hidden=true;return}bc.fi=1;const l=vivosFt(q.k),bt=S.bt?.[0]===q.k?S.bt:BT?.k===q.k?[q.k,BT.onda]:null,n=l.length,x=f[0],t=bt?bt[1]?`Batalha da Profanação · onda ${bt[1]} de 3 · ${n} inimigo${n===1?'':'s'}`:'Batalha da Profanação: eles estão chegando':x&FM.caiu?x&FM.t?`${nomeFt(q)}: conquistad${gFt(q.p)}`:`Conquistad${gFt(q.p)} · Tesouro aberto`:`${nomeFt(q)}${n?` · ${n} defensor${n===1?'':'es'}`:''}${x&FM.chefe?' · comandante caiu':''}`;if(bc.firstChild.textContent!==t)bc.firstChild.textContent=t;if(bc.ftk!==q.k||l.length>=bc.ftn||bt&&bt[1]!==bc.fto){bc.ftk=q.k;bc.fto=bt?bt[1]:0;bc.ftn=l.length;bc.ftm=l.reduce((s,e)=>s+e.max,0)}const mx=l.length?bc.ftm:0;bc.lastChild.hidden=!mx;if(mx)bc.style.setProperty('--v',l.reduce((s,e)=>s+Math.max(0,e.hp),0)/mx);
   const pode=S.pac&&S.pac.povo!==q.povo&&(bt||!(x&FM.caiu))&&podeAli(q.k);b.hidden=!pode;if(pode){const u=`Chamar os ${nPac()}`;if(b.textContent!==u)b.textContent=u}}
-const temInc=()=>!C&&!FN&&(!!ftL&&!quietaG()||!!exG());
+const temInc=()=>!C&&!FN&&(!!ftL&&!quietaG()||!!exG()||!!pertoCv());
 $('#binc').addEventListener('click',()=>{const q=ftL?.q;if(!q)return;if(souC())S.ft[q.k][4]=S.dia;pedeFt(q.k,'a')});
 const listaInc=l=>{const m=ftMapa(),h=Object.keys(POVOS).map(k=>{const q=m[k];return q?l(`arte-capa/${POVOS[k].em}.webp`,nomeFt(q),`<span style="color:${S.pac?.povo===k?'#a5e08c':nvFt(q)>S.nv+3?'#ff9a8a':'#ffd98a'}">${S.pac?.povo===k?'Seus aliados':`Incursão nível ${lvInc(q)} · inimigos nível ${nvFt(q)}${q.p>2?' · para grupo ou aliados':''}`}</span>`,'ft'+q.k,q):''}).join(''),n=Object.keys(POVOS).filter(k=>S.c['forte_'+k]).length;return`<h3>Incursões</h3><p style="font-size:14px;color:var(--fraca)">Derrote a guarnição, roube o Tesouro e profane o santuário. ${S.c.coroas?'Cinco Coroas: completo.':`Cinco Coroas: ${n} de 5 povos. Prêmio: uma peça Lendária.`}</p>${h||'<p style="font-size:14px">Nenhuma fortaleza por perto. Explore mais longe.</p>'}`};
 const rumoFt=k=>{const q=forte(...k.slice(2).split(',').map(Number));return q&&{x:q.x,z:q.z,n:nomeFt(q)}};

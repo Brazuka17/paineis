@@ -92,8 +92,8 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Testes: `testes/fendag.py`.
 
 ## Som (v25, refeito na v37)
-- `som.js` + arquivos em `som2/`, gerados por `/home/claude/rancor-som2/grava.py` (cópia em `docs/som/`): `inst.py` (instrumentos da VSCO 2 CE, cada nota medida e afinada), `musica.py`, `efeitos.py` (gravações CC0). Fontes e licenças em `docs/som/CREDITOS.md`. As amostras ficam em `/home/claude/livre`, fora do repositório.
-- **Regra:** material soa como material (criar, bater, pôr, pegar: sem nota). Nota só em recompensa e aviso, sempre em ré e no mesmo tom (`AFINA`). `FANF` abaixa a música enquanto toca. Itens pegos em sequência sobem a escala `col_a..g`.
+- (v42: a pasta agora é `som3/`, cache `rancor-som-3`; `docs/som/secos.py` refaz os sons de ação.) `som.js` + arquivos em `som2/`, gerados por `/home/claude/rancor-som2/grava.py` (cópia em `docs/som/`): `inst.py` (instrumentos da VSCO 2 CE, cada nota medida e afinada), `musica.py`, `efeitos.py` (gravações CC0). Fontes e licenças em `docs/som/CREDITOS.md`. As amostras ficam em `/home/claude/livre`, fora do repositório.
+- **Regra:** material soa como material (criar, bater, pôr, pegar: sem nota). Nota só em recompensa e aviso, sempre em ré e no mesmo tom (`AFINA`). `FANF` abaixa a música enquanto toca.
 - **Tema do Rancor:** ré mi fá lá sol (`TEMA`), na capa, no Cerco, em `missao`, `raro` e `vitoria`. Cadência das fanfarras: si bemol, dó, ré maior. Tudo composto para o jogo: nunca citar melodia de outro jogo.
 - Cache próprio `rancor-som-2`, que atravessa versões: mudou algum arquivo já publicado, criar `som3/` e trocar `PASTA_S`, o cache, o `sw.js`, `testes/som.py` e `testes/app.py`.
 - `SOM.toca(nome,{x,z,v,r})`: com posição, ouve de lado e longe. `alvo()` decide músicas e ambientes. Músicas do Cerco e `r_<povo>` têm o mesmo andamento e entram na mesma batida.
@@ -189,3 +189,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Soldados humanos: `e.hum`, `e.ali`, `e.lug`, sem `b.povo`. Bandeira no portão: `animaBan`.
 - Tela: Mapa > Guerra (`P.dia===2`), `painelG` e `pintaG`. Ícones por `/home/claude/rancor-arte/guerra.py`. Mensagens `ga` (pedido) e `gp` (prêmio). `COV` 15. Testes: `guerra.py`, `gugrupo.py`.
 - **Espaço da arma:** `J.sel===ARMA_S` (-1), último da barra, ao lado da mochila. Mostra `S.eq.arma` ou o punho; nada mais entra ali. Tecla 9. Teste: `arma.py`.
+
+## v42 (29/12/2026): caravanas, som sem nota e socorro dos aliados
+- **Som, regra do dono:** nenhum som de ação tem nota. Nota só em `nivel`, `raro`, `missao`, `vitoria`, `derrota`, `traicao`, `sino`, `trompa`, `<prefixo>_vem` e uivo. Conferir com `python3 mede.py` em `/home/claude/rancor-som2` (tempo em que uma nota aguda se mantém: ação deve ficar abaixo de 0,13 s). Impacto de magia por elemento: `somEl(p)` (`geloh`, `fogoh`, `seivah`, `magiah`). Novos: `pronto`, `suprema`, `moeda`.
+- **Socorro (`pactos.js`, `vigiaSoc`):** bando de povo rival fora do Cerco chama o aliado. Perto da base (55 blocos) vem a tropa do nível; longe, menos, e só contra dois ou mais. `e.soc` = segundos sem perigo até ir embora. Obreiro (`e.obr`) também luta. Fortaleza e acampamento ficam fora (`hostilS`).
+- **Caravanas (`caravana.js`):** `S.cr` (CMUNDO). Carroça `e.b.carro` nunca toma golpe (`fere` sai antes); quem anda é `pensaCar`, pelo ponto `posCv`. `ac`: `k`+id carroça, `c`+id guardas rivais, `r`+id assaltantes. Escolta: `e.hum` com `lug='c'+id`. Duas por dia, uma de cada vez; prêmio dividido em `pagaCv`. Pedido recusado volta a carga por `cx`. Mensagens `cv`, `cp`, `cx`. `COV` 16.
+- Testes: `caravana.py`, `cvgrupo.py`, `socorro.py`.

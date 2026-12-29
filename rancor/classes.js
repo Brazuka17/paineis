@@ -1,7 +1,7 @@
 // As sete classes: passiva, duas habilidades cada, zonas no chão, servos e a forma de urso.
 // Os números de dano partem do dano por segundo de quem usa: assim nenhuma arma torna uma habilidade fraca ou absurda.
 let ZONAS=[],SERVOS=[],URSO=null;
-const cls=()=>CLASSES[S.cl],eCl=k=>S?.cl===k,forcaH=()=>dps(S),perto=(r,o=J)=>E.filter(e=>!e.fora&&!amigo(e)&&!(e.b.manso&&!e.bravo)&&Math.abs(e.y-o.y)<5&&distE(e,o)<r+e.w/2);
+const cls=()=>CLASSES[S.cl],eCl=k=>S?.cl===k,forcaH=()=>dps(S),perto=(r,o=J)=>E.filter(e=>!e.fora&&!amigo(e)&&!e.b.carro&&!(e.b.manso&&!e.bravo)&&Math.abs(e.y-o.y)<5&&distE(e,o)<r+e.w/2);
 const habAberta=k=>!!S.cl&&S.nv>=HAB_NV[k],espera=k=>cls().h[k][1]*setEsp(k)*espRuna(k);
 // cura única do jogo: o que passa da vida cheia vira luz para o Curandeiro
 function cura(q,mostra){if(S.pac?.povo==='demonios')q*=.5;const mx=vidaMax(S),a=S.hp;S.hp=Math.min(mx,S.hp+q);const so=a+q-S.hp;if(mostra)numero(J.x,J.y+2,J.z,'+'+Math.round(q),'ven');if(so>0&&eCl('curandeiro')){J.luz=(J.luz||0)+so;const lm=mx*(temCj('sol',4)?.04:.08);if(J.luz>lm){const e=perto(11).filter(e=>vista(J,e,1.45,e.h*.6)).sort((a,b)=>distE(a,J)-distE(b,J))[0];if(e){J.luz=0;linha(J,e,['#d9ff8a','#ffffff']);SOM.toca('raio');SEMC++;fere(e,forcaH()*(temCj('sol',4)?1.2:.75),{magico:1});if(temCj('sol',6)){efeito('nova',e.x,e.y+1,e.z,7,{t:.4});for(const o of perto(4,e))if(o!==e)fere(o,forcaH()*.9,{magico:1})}SEMC--;limpaE()}else J.luz=lm}}}

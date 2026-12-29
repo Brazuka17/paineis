@@ -1,16 +1,18 @@
 // Som: efeitos gravados num arquivo só, ambientes e músicas em laço, com mixagem por distância e direção.
-// Os arquivos ficam em som2/ (gravações CC0 e instrumentos da VSCO 2, montados por docs/som/grava.py) e são baixados depois que o jogo abre.
-const PASTA_S='som2/',SOMH={guardiao:['escudo','grito'],mago:['gelo','raio'],cacador:['tiro','b_metal'],curandeiro:['luz','luz'],ladino:['sombra','sombra'],necromante:['almas','almas'],druida:['raizes','urso']};
+// Os arquivos ficam em som3/ (gravações CC0 e instrumentos da VSCO 2, montados por docs/som/grava.py) e são baixados depois que o jogo abre.
+const PASTA_S='som3/',SOMH={guardiao:['escudo','grito'],mago:['gelo','raio'],cacador:['tiro','b_metal'],curandeiro:['luz','luz'],ladino:['sombra','sombra'],necromante:['almas','almas'],druida:['raizes','urso']};
 const NOMEB=Object.keys(DEF),MATS=NOMEB.map((k,i)=>{const b=BL[i];if(/cristal|vidro|janela|gelo|estelar|esmer|lanterna/.test(k))return'cristal';if(/folh|capim|flor|pinho|cipo|cacto|raiz|goiab/.test(k))return'folha';if(b.f==='machado'||/tabua|tronco|bancada|bau|cerca|palicada|telhado|portao|rede|estandarte|pac/.test(k))return'madeira';if(b.f==='picareta'||/pedra|tijolo|basalto|obsid|telhadop|ferro|forn|marm|aren/.test(k))return'pedra';return'terra'}),matS=id=>MATS[id]||'pedra';
 const CHAOS=NOMEB.map((k,i)=>/neve/.test(k)?'neve':/areia|movedica/.test(k)?'areia':MATS[i]==='terra'||MATS[i]==='folha'?'grama':MATS[i]==='cristal'?'pedra':MATS[i]);
 const SOM=(()=>{let A=null,I=null,sfx=null,zero=0,mE,mM,mA,mestre,sala=null,ult={},vozes=0,var_={},baixando=0;const bufs=new Map(),pede=new Map(),cam=new Map();
   // sons que são do próprio jogador: sempre no centro
-  const CENTRO=/^(dor|morre|cora|nivel|raro|missao|pega|poe|clique|abre|fecha|equipa|cria|forja|come|bebe|vitoria|derrota|traicao|pulo|esquiva|queda|trompa|sino|golpe|col_|p_|b_|\w+_vem)/,TROCA={bate:'b_pedra',quebra:'q_pedra'};
+  const CENTRO=/^(dor|morre|cora|nivel|raro|missao|pega|moeda|pronto|suprema|poe|clique|abre|fecha|equipa|cria|forja|come|bebe|vitoria|derrota|traicao|pulo|esquiva|queda|trompa|sino|golpe|col_|p_|b_|\w+_vem)/,TROCA={bate:'b_pedra',quebra:'q_pedra'};
   // sons com nota: sempre no mesmo tom, para não brigar com a música
-  const AFINA=/^(nivel|raro|missao|trompa|sino|combo|luz|vitoria|derrota|traicao|clique|abre|fecha|col_\w|\w+_vem)$/;
-  // fanfarras: a música abaixa enquanto elas tocam. Itens pegos em sequência sobem uma escala
-  const FANF=/^(nivel|raro|vitoria|derrota|traicao)$/;let baixa=0,colN=0,colT=0;
-  const VOL={trompa:.8,sino:.75,nivel:.75,raro:.8,p_grama:.3,p_pedra:.32,p_madeira:.36,p_areia:.3,p_neve:.34,p_agua:.4,golpe:.5,golpel:.45,golpep:.6,pulo:.3,esquiva:.45,pega:.5,clique:.5,abre:.6,fecha:.55,poe:.7,dor:.7,cora:.8,uivo:.35,crit:.8,estilhaco:.95,acerta:.6};
+  const AFINA=/^(nivel|raro|missao|trompa|sino|vitoria|derrota|traicao|\w+_vem)$/;
+  // fanfarras: a música abaixa enquanto elas tocam. 
+  const FANF=/^(nivel|raro|vitoria|derrota|traicao)$/;let baixa=0;
+  const VOL={trompa:.8,sino:.75,nivel:.75,raro:.8,p_grama:.3,p_pedra:.32,p_madeira:.36,p_areia:.3,p_neve:.34,p_agua:.4,golpe:.5,golpel:.45,golpep:.6,pulo:.3,esquiva:.45,pega:.5,clique:.5,abre:.6,fecha:.55,poe:.7,dor:.7,cora:.8,uivo:.35,crit:.8,estilhaco:.95,acerta:.6,magia:.55,magiah:.75,geloh:.75,fogoh:.8,seivah:.75,pronto:.6,suprema:1};
+  // o que se ouve quando a magia acerta, por elemento
+  
   const arq=async n=>{const r=await fetch(PASTA_S+n);if(!r.ok)throw 0;return r};
   const buf=n=>{if(bufs.has(n)){const b=bufs.get(n);bufs.delete(n);bufs.set(n,b);return Promise.resolve(b)}if(!pede.has(n))pede.set(n,arq(n+'.mp3').then(r=>r.arrayBuffer()).then(a=>A.decodeAudioData(a)).then(b=>{bufs.set(n,b);pede.delete(n);while(bufs.size>8){const k=[...bufs.keys()].find(k=>!cam.has(k));if(!k)break;bufs.delete(k)}return b}).catch(()=>{setTimeout(()=>pede.delete(n),15000);return null}));return pede.get(n)};
   async function carrega(){try{I=await(await arq('indice.json')).json();const b=await A.decodeAudioData(await(await arq('efeitos.mp3')).arrayBuffer()),d=b.getChannelData(0);let m=0;for(let i=0;i<b.sampleRate*.25;i++)if(Math.abs(d[i])>Math.abs(d[m]))m=i;zero=m/b.sampleRate;for(const k in I.sfx){const q=/^(.*\D)(\d)$/.exec(k);if(q)(var_[q[1]]||=[]).push(k)}sfx=b;
@@ -22,7 +24,7 @@ const SOM=(()=>{let A=null,I=null,sfx=null,zero=0,mE,mM,mA,mestre,sala=null,ult=
   const ouvinte=()=>CO?.J||J;
   function toca(n,o={}){if(performance.now()<X.calado&&!o.sempre||!sfx||A.state!=='running'||!S?.op.som||X.mudo&&!/^(acerta|crit|estilhaco|morre|dor)/.test(n))return;n=TROCA[n]||n;const t=performance.now();if(t-(ult[n]||0)<(o.gap||45)||vozes>26)return;
     let k=n;if(var_[n]){const l=var_[n];k=l[Math.random()*l.length|0];if(k===ult['_'+n])k=l[(l.indexOf(k)+1)%l.length];ult['_'+n]=k}const q=I.sfx[k];if(!q||!Object.hasOwn(I.sfx,k))return;
-    let v=(VOL[n]??VOL[n.replace(/_.*/,'')]??.7)*(o.v??1),pan=0;const p=o.x!==undefined?o:CENTRO.test(n)?null:X.em,j=ouvinte();if(p&&j){const dx=p.x-j.x,dz=p.z-j.z,d=Math.hypot(dx,dz);if(d>48)return;v/=1+(d/7)**1.7;pan=(dx*Math.cos(j.yaw)-dz*Math.sin(j.yaw))/(d||1)*Math.min(1,d/4)*.8}if(v<.012)return;ult[n]=t;if(FANF.test(n))baixa=t+q[1]*850;if(n==='pega'){colN=t-colT<1500?Math.min(6,colN+1):0;colT=t;toca('col_'+'abcdefg'[colN])}
+    let v=(VOL[n]??VOL[n.replace(/_.*/,'')]??.7)*(o.v??1),pan=0;const p=o.x!==undefined?o:CENTRO.test(n)?null:X.em,j=ouvinte();if(p&&j){const dx=p.x-j.x,dz=p.z-j.z,d=Math.hypot(dx,dz);if(d>48)return;v/=1+(d/7)**1.7;pan=(dx*Math.cos(j.yaw)-dz*Math.sin(j.yaw))/(d||1)*Math.min(1,d/4)*.8}if(v<.012)return;ult[n]=t;if(FANF.test(n))baixa=t+q[1]*850;
     const s=A.createBufferSource(),g=A.createGain();s.buffer=sfx;s.playbackRate.value=(o.r||1)*(1+(Math.random()-.5)*(o.fixo||AFINA.test(n)?0:.09));g.gain.value=v;s.connect(g);if(pan&&A.createStereoPanner){const e=A.createStereoPanner();e.pan.value=Math.max(-1,Math.min(1,pan));g.connect(e).connect(mE)}else g.connect(mE);vozes++;s.onended=()=>{vozes--;g.disconnect()};s.start(0,Math.max(0,zero+q[0]),q[1])}
   // ---------- camadas em laço: cada nome tem volume alvo; em zero, some e libera
   function camada(n,v,fade=2.2){let c=cam.get(n);if(!c){if(!v)return;c={v:0,g:A.createGain(),s:null,t0:0};c.g.gain.value=0;cam.set(n,c);c.g.connect(n.startsWith('a_')?mA:mM);buf(n).then(b=>{if(!b||cam.get(n)!==c)return cam.get(n)===c&&cam.delete(n);const L=I.mus[n],s=c.s=A.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=.06+L;s.connect(c.g);

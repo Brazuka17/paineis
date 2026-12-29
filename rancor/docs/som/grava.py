@@ -1,7 +1,7 @@
 import json,os,subprocess,sys,numpy as np
 from scipy.io import wavfile
-import inst,musica as m,efeitos as e
-S='/home/claude/teste1/som2/';os.makedirs(S,exist_ok=True);T='/tmp/somn/';os.makedirs(T,exist_ok=True)
+import inst,musica as m,secos as e
+S='/home/claude/teste1/som3/';os.makedirs(S,exist_ok=True);T='/tmp/somn/';os.makedirs(T,exist_ok=True)
 def mp3(nm,y,kb):
     y=np.clip(y,-1,1);wavfile.write(T+nm+'.wav',32000,(y.T*32000).astype(np.int16));subprocess.run(['ffmpeg','-y','-loglevel','error','-i',T+nm+'.wav','-c:a','libmp3lame','-b:a',f'{kb}k',S+nm+'.mp3'],check=True);print(nm,round(y.shape[-1]/32000,1),'s',os.path.getsize(S+nm+'.mp3')//1024,'KB pico',round(float(np.abs(y).max()),2),flush=True)
 def volta(y,a=.12,b=.25):p=int(a*32000);q=int(b*32000);return np.concatenate([y[...,-p:],y,y[...,:q]],-1)# sobra dos dois lados: o laço fecha com qualquer atraso do codificador
