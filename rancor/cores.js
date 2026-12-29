@@ -1,12 +1,13 @@
 // Paletas em três camadas: [base 60% (aço, couro, linho, tecido escuro), tema 30% (manto, ombreira, peito), detalhe 10% (borda, fivela, runa)]
+// cores da nota do dono no Drive: Paletas e Diretrizes dos 21 Conjuntos
 // gelo e raio são azuis, cada um no seu tom; fogo e sangue, vermelhos; mata e veneno, verdes; luz, linho e ouro; morte, roxos e osso
-const CORES={muralha:['#6b727d','#c2912f','#ffe9a8'],juramento:['#3d3d46','#b01f2a','#e8bc6a'],trovao:['#4b5668','#1f78dc','#ffe04a'],
-  inverno:['#5f768c','#a6e4ff','#ffffff'],tempestade:['#17214a','#2748c4','#4ff0ff'],brasa:['#332926','#d5431a','#ffb52e'],
-  falcao:['#5c3f27','#c48a3a','#f6ecd0'],armadilhas:['#3d3b35','#7c8a3e','#ff9a3a'],matilha:['#30353e','#7f8c9a','#d4e6f6'],
-  aurora:['#efe8da','#dc9c8c','#ffb23e'],sol:['#e4dcc6','#c98a22','#ffd633'],espinhos:['#4c3c2c','#417e36','#ee5a84'],
-  cortes:['#3c424c','#cdd5de','#e8353f'],sombra:['#211d30','#4f4090','#b98cff'],vibora:['#25282d','#3f8a20','#a4ff3e'],
-  legiao:['#3b3542','#dccfae','#8fe6c0'],ossos:['#2b2238','#7343bc','#efe4c4'],peste:['#38322f','#861a3e','#e6d8b8'],
-  urso:['#4b3422','#a26c38','#ecd2a2'],coracao:['#50392a','#2f9a4a','#c8f07a'],lua:['#3a4362','#a4b4ea','#ffffff']};
+const CORES={muralha:['#4a5058','#b8862d','#f2c94c'],juramento:['#2d2a2e','#8e1b22','#d9a436'],trovao:['#333c4a','#1e5b94','#4ce0ff'],
+  inverno:['#2b3b48','#8bc6db','#e3f9ff'],tempestade:['#182038','#2952b8','#38e8ff'],brasa:['#292123','#a82a1e','#ff962e'],
+  falcao:['#3d2d22','#8c5a32','#e0a64b'],armadilhas:['#2f3329','#4e6b33','#d97a2b'],matilha:['#343940','#6e7782','#d8e1e8'],
+  aurora:['#ddd6cc','#c98a7a','#f5c76b'],sol:['#e5dec9','#c48f22','#fff0a6'],espinhos:['#263529','#4b7a47','#d94a64'],
+  cortes:['#2b2e33','#b8bfc7','#c8282d'],sombra:['#1c1a24','#493473','#a77bff'],vibora:['#1f2421','#2f6e38','#7cff47'],
+  legiao:['#2e2a26','#a89b7e','#e3d4a6'],ossos:['#1e1926','#5e2e91','#c98cff'],peste:['#23181c','#731727','#e84a5f'],
+  urso:['#33251b','#6e492a','#7bd948'],coracao:['#2a221a','#3d612d','#4ae37a'],lua:['#2d3542','#8f9fb3','#bcebff']};
 for(const k in SETS)SETS[k].c=CORES[k][1];
 // lendários sem conjunto, pelo que fazem. Os três com desenho próprio (Égide, Cálice, Quebra-Mundos) ficam com ele
 const COR_LEND={espada:['#4b5668','#2f7fe8','#ffe14a'],martelo:['#4a4038','#a06a34','#f0cc7a'],machadog:['#3a3438','#a81c28','#ffb0a0'],adaga:['#2c2a3a','#5b5684','#b8c6e8'],arco:['#4a3a2a','#3aa0b4','#f4f0dc'],cajado:['#38504a','#4fc4a4','#f0fff4'],escudo:['#4c4a4a','#9c4e3a','#ffd08a'],elmo:['#3e3430','#c8502a','#ffd34a'],peitoral:['#46525e','#5f88aa','#e0f0ff'],tunica:['#46525e','#5f88aa','#e0f0ff'],botas:['#3e5560','#58b8d8','#ffffff'],amuleto:['#4a2a22','#e0522a','#ffd34a']};

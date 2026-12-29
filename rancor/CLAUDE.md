@@ -214,6 +214,7 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Testes: `gemas.py`, `mogrupo.py`.
 
 ## v45 e v46 (29/12/2026): trajes em três camadas (direção de arte do dono com o Gemini)
+- As cores exatas vêm da nota do dono no Drive, "Paletas e Diretrizes dos 21 Conjuntos" (id 1VZHw2u25QHFx0fslBPTAoOZ8E4urXhvOh1ha6XifZf8). Não trocar sem ele pedir.
 - `cores.js` (antes de arte.js): `CORES[conjunto]=[base 60%, tema 30%, detalhe 10%]`, `COR_LEND` para lendários sem conjunto, `corS(s)` devolve as três. **Regra:** nunca pintar tudo de uma cor só. A cor diz o tema (gelo e raio azuis; fogo e sangue vermelhos; mata e veneno verdes; luz linho e ouro; morte roxo e osso). 21 cores de tema diferentes, cobradas no teste.
 - `pintaTraje` repinta a textura da classe (atlas 40) por máscara (`PARTE[classe]`: 0 base, 1 tema, 2 detalhe, 3 couro que fica) e gera uma camada pronta por conjunto em `roupasTex` (`RIDX['cj_'+k]`, `RIDX['le_'+classe]`). Sem custo por quadro.
 - `trajes.js` (depois de recados.js): `fazBoneco`, `CABECA` (visor em T, capuzes, tiara, galhada), `PEITO` (ombreiras, manto com faixa, correias, folhas), `MAO_E` e `BRILHO`.
