@@ -111,7 +111,9 @@ const TREINOS={
 const DIFICULDADES={
   facil:{n:'Fácil',txt:'Você apanha menos, se defende melhor e o time se recupera após vencer',rec:.78,dano:1.1,def:1,pix:2,cura:.35,burro:.3},
   normal:{n:'Normal',txt:'Equilibrado, com alguma recuperação após vencer',rec:.92,dano:1,def:1,pix:1,cura:.15,burro:.1},
-  dificil:{n:'Difícil',txt:'Regras iguais para os dois lados',rec:1,dano:1,def:0,pix:0,cura:0,burro:0}
+  dificil:{n:'Difícil',txt:'Regras iguais para os dois lados',rec:1,dano:1,def:0,pix:0,cura:0,burro:0},
+  // debuff geral no seu lado. carga: turnos para encher o Despertar (o normal é CARGA). Sempre no fim: o código de salvar guarda a posição
+  pesadelo:{n:'Pesadelo',txt:'Debuff geral no seu time: causa 8% menos dano, apanha 8% mais e o Despertar demora 5 turnos em vez de 4',rec:1.08,dano:.92,def:0,pix:0,cura:0,burro:0,carga:5}
 };
 const NIVEL_MAX=100;
 // quanto maior, mais rápido o time sobe de nível

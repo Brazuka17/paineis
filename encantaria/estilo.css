@@ -248,3 +248,12 @@ img.lnd{animation:lnd 1.9s ease-in-out infinite}@keyframes lnd{0%,100%{filter:dr
 .hud .l .od{flex:none;font-style:normal;font-size:12px;line-height:16px;padding:0 4px;margin-right:4px;border-radius:6px;background:#1b1026;color:#ffd23a}.hud .l .od.ja{opacity:.4}
 .tg.jt{background:#6b6478}.tg.nv{background:#f0b020;color:#1b1026}
 .hud .l>b{margin-right:auto}
+.refi{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,10,30,.965);color:#fff6dc;text-align:center;cursor:pointer}
+.refi p{margin:0;font-size:24px;opacity:0;transform:translateY(8px);transition:.25s}.refi small{opacity:.65;font-size:14px}.refi.fim p{opacity:1;transform:none}
+.rfp{position:relative;width:260px;height:260px}.rfp>*{position:absolute;left:50%;top:50%}
+.rfo{animation:rfo 1.15s cubic-bezier(.5,0,.9,.6) forwards}.rfo .pdr{display:block;width:72px;height:72px;margin:-36px}@keyframes rfo{from{transform:rotate(var(--a)) translateY(-92px) rotate(calc(var(--a)*-1))}to{transform:rotate(calc(var(--a) + 720deg)) translateY(0) rotate(calc(var(--a)*-1 - 720deg))}}
+.rfl{width:240px;height:240px;margin:-120px;border-radius:50%;background:repeating-conic-gradient(var(--c) 0 14deg,transparent 14deg 30deg);opacity:0}.fim .rfl{opacity:.55;animation:gira 9s linear infinite}
+.rfb{width:40px;height:40px;margin:-20px;border-radius:50%;background:#fff;opacity:0}.fim .rfb{animation:rfb .5s ease-out forwards}@keyframes rfb{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(9)}}
+.rfp u{width:8px;height:8px;margin:-4px;border-radius:2px;background:#ffd23a;opacity:0}.fim .rfp u{animation:rfu .8s ease-out forwards}@keyframes rfu{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1))}}
+.rfn{display:flex;transform:translate(-50%,-50%) scale(0)}.rfn .pdr{width:120px;height:120px}.rfn .pdr:nth-child(n+2){margin-left:-34px}.fim .rfn{transform:translate(-50%,-50%) scale(1);animation:rfn .55s cubic-bezier(.2,1.8,.4,1)}@keyframes rfn{from{transform:translate(-50%,-50%) scale(0) rotate(-40deg)}}.fim .rfo{display:none}
+.calma *{animation:none!important;transition:none!important}

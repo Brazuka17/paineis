@@ -31,7 +31,9 @@ const lutador=(c,lado)=>({c,lado,cond:{},rec:{},cg:0});
 const LIBERA=3,descarrega=l=>{for(const k of l.c.g)if(GOLPES[k]?.v)l.rec[k]=2;return l};
 // Despertar: precisa de pedra. dados grandes, sempre acerta e o elemento só ajuda
 // rapadura serve para quem caiu ou para quem, em campo, tem golpe recarregando ou carga do Despertar para ganhar
-const querRapadura=(B,l)=>l.c.hp<=0||B.campo[l.lado].includes(l)&&(Object.values(l.rec).some(r=>r&&r!==2)||temDesp(l.c)&&(l.cg||0)<CARGA);
+const querRapadura=(B,l)=>l.c.hp<=0||B.campo[l.lado].includes(l)&&(Object.values(l.rec).some(r=>r&&r!==2)||temDesp(l.c)&&(l.cg||0)<cheio(l));
+// turnos para o Despertar deste monstro encher: a dificuldade pode aumentar (l.cm)
+const cheio=l=>l.cm||CARGA;
 const temDesp=c=>(c.pd||0)>0&&(ehFinal(c.id)||!!BICHOS[c.id].desp);
 const DESP_FUSAO=.65; // cada metade da fusão bate com 65%: juntas, 130% de um Despertar comum
 const dadosDesp=l=>[6,8+2*(l.c.da||0)];
@@ -95,7 +97,7 @@ function consultas(B,op){
   B.comboPronto=s=>B.rodada-B.ultCombo[s]>=2;
   B.podeCombo=l=>B.comboPronto(l.lado)&&!!B.par(l)&&!B.par(l).agiu&&!B.par(l).cond.dormindo;
   B.podeTrocar=l=>B.trocou!==B.rodada&&!l?.cond.apertado&&!l?.mecha;
-  B.podeDesp=l=>temDesp(l.c)&&(l.cg||0)>=CARGA&&B.vivos(1-l.lado).some(v=>!v.cond.submerso);
+  B.podeDesp=l=>temDesp(l.c)&&(l.cg||0)>=cheio(l)&&B.vivos(1-l.lado).some(v=>!v.cond.submerso);
   // Fusão: uma vez por luta. No 2x2, com o parceiro de campo; no 1x1, com alguém da reserva
   B.parFusao=l=>{const p=B.par(l);return p?[p]:B.reserva(0)};
   B.podeFundir=l=>!!op.fusao&&!op.coop&&!B.fundiu&&!l.lado&&!l.fus&&!l.cond.apertado&&!B.par(l)?.mecha&&B.parFusao(l).length>0;
@@ -125,7 +127,7 @@ function corpoFusao(a,b,g){const tds=golpesFusao(a,b);return{...baseFusao(a,b),g
 function criaFusao(a,b){const id=`fus_${a}_${b}`;if(!BICHOS[id]){const A=BICHOS[a],Z=BICHOS[b];Object.defineProperty(BICHOS,id,{value:{n:nomeFusao(A.n,Z.n),t:A.t,at:A.at.map((v,i)=>Math.max(v,Z.at[i])+3),cd:99,fase:3,linha:[id],fus:[a,b],g:[],x:'Dois corações, um passo só.'},enumerable:false})}return id}
 async function batalha(op){
   const{time,foes,ui}=op,meus=time.map(c=>lutador(c,0)),deles=foes.map(c=>lutador(c,1)),dif=op.dif||DIFICULDADES.dificil;
-  for(const l of meus)l.aj=dif.def;for(const l of deles)l.pix=dif.pix;
+  for(const l of meus){l.aj=dif.def;if(dif.carga)l.cm=dif.carga}for(const l of deles)l.pix=dif.pix;
   if(op.coop)meus.forEach((l,i)=>l.dono=i);
   const TAM=op.tam||1,B={op,juntos:new Map(),times:[meus,deles],campo:[meus.filter(l=>l.c.hp>0).slice(0,TAM),deles.slice(0,TAM)],insp:[op.insp||1,op.selvagem?0:1],leve:!!op.aula,pequi:[0,0],ultGolpe:[null,null],rodada:0,parts:new Set(),pegos:[],ordem:[]};
   for(const l of B.campo[0])B.parts.add(l.c);
@@ -246,7 +248,7 @@ async function batalha(op){
     await ui.rola(B,{papel:'def',l:b,r:q,m:dm,ex,exd:dadoDef(b.c),tot:dt,alvo:tot,ok,crit:q.v===20,modo:df.m});
     let passou=1,cuida=false,brota=false,danca=false;
     if(ok){passou=esq?0:cb&&b.lado?BLO_FALHA:BLO_OK;await inspira(b,esq?'Boa esquiva':'Bom bloqueio');cuida=temItem(b,'muiraquita');brota=esq&&!!BICHOS[b.c.id].brota;danca=esq&&!!BICHOS[b.c.id].danca}else if(!esq)passou=BLO_FALHA;
-    if(crit){await inspira(a,'Crítico');if(temItem(a,'chapeu')&&temDesp(a.c))a.cg=Math.min(CARGA,(a.cg||0)+1)}
+    if(crit){await inspira(a,'Crítico');if(temItem(a,'chapeu')&&temDesp(a.c))a.cg=Math.min(cheio(a),(a.cg||0)+1)}
     await ui.limpa(B);
     if(!passou)await ui.erra(B,a,b,g);
     else{
@@ -292,7 +294,7 @@ async function batalha(op){
     return null;
   }
   for(const l of[...meus,...deles])if(temDesp(l.c)&&firme(l))l.cg=CARGA/2;
-  if(op.cordel?.carga)for(const l of meus)if(temDesp(l.c))l.cg=Math.min(CARGA,(l.cg||0)+op.cordel.carga);if(op.cordel?.insp)B.insp[0]=Math.min(MAX_INSP,B.insp[0]+op.cordel.insp);
+  if(op.cordel?.carga)for(const l of meus)if(temDesp(l.c))l.cg=Math.min(cheio(l),(l.cg||0)+op.cordel.carga);if(op.cordel?.insp)B.insp[0]=Math.min(MAX_INSP,B.insp[0]+op.cordel.insp);
   B.tam=[Math.min(TAM,meus.length),B.campo[1].length];
   for(const s of B.times)s.forEach(descarrega);
   await ui.comeca(B);
@@ -320,7 +322,7 @@ async function batalha(op){
   // junta os dois num só: soma as vidas, fica com o melhor de cada um e já chega carregado
   // os golpes são os que o jogador escolheu entre todos os que os dois sabem; sem escolha, os mais fortes
   const funde=async(l,p,sempre,g)=>{B.fundiu=1;g=g||(sempre?await ui.golpesFusao?.(B,l,p):null);const c=corpoFusao(l.c,p.c,g);
-    const n=lutador(c,0);if(B.rodada<LIBERA)descarrega(n);const i=B.campo[0].indexOf(l),j=B.campo[0].indexOf(p);n.fus=[l,p];n.ft=sempre?99:3;n.cg=CARGA;n.aj=dif.def;n.ini=l.ini;n.agiu=true;l.dentro=p.dentro=1;n.vaga=[i,j];B.tamA=B.tam[0];B.times[0].push(n);B.campo[0]=[n];B.tam[0]=1;
+    const n=lutador(c,0);if(B.rodada<LIBERA)descarrega(n);const i=B.campo[0].indexOf(l),j=B.campo[0].indexOf(p);n.fus=[l,p];n.ft=sempre?99:3;n.cg=CARGA;n.aj=dif.def;if(dif.carga)n.cm=n.cg=dif.carga;n.ini=l.ini;n.agiu=true;l.dentro=p.dentro=1;n.vaga=[i,j];B.tamA=B.tam[0];B.times[0].push(n);B.campo[0]=[n];B.tam[0]=1;
     for(const f of B.vivos(1))if(f.plano&&(f.plano.alvo===l||f.plano.alvo===p))f.plano.alvo=n;B.parts.add(l.c);B.parts.add(p.c);B.mira=B.vivos(1)[0];await ui.fundir?.(B,n,l,p);return n};
   // separa: cada um leva a sua parte da vida. Se a fusão caiu, os dois voltam por um fio
   const saiMecha=async n=>{const l=n.fus[0];l.dentro=0;l.agiu=true;l.ini=n.ini;B.times[0]=B.times[0].filter(z=>z!==n);B.campo[0][n.vaga]=l;for(const f of B.vivos(1))if(f.plano?.alvo===n)f.plano.alvo=l;ordena();await ui.saiMecha?.(B,n,l,n.c.hp<=0)};
@@ -341,7 +343,7 @@ async function batalha(op){
       if(await quedas()||!B.vivos(1).length)return null;return acao(l)}
     // Smart Mecha: o Curumim entra no robô, no lugar do monstro da vez
     if(a.t==='mecha'&&B.podeMecha(l)){B.mechou=1;const mx=Math.ceil(B.times[0].filter(z=>!z.fus).reduce((s,z)=>s+vidaMax(z.c),0)*.4),c={id:'mecha',lv:l.c.lv,xp:0,da:3,dd:3,vi:0,nt:l.c.nt,u:0,mx,hp:mx,g:['laserolho','punhofog','barrigada','abracolata']},n=lutador(c,0),i=B.campo[0].indexOf(l);
-      n.fus=[l];n.mecha=1;n.dono=l.dono;n.ft=3;n.aj=dif.def;n.ini=l.ini;n.agiu=true;l.dentro=1;n.vaga=i;B.times[0].push(n);B.campo[0][i]=n;for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=n;await ui.mecha?.(B,n,l);await ui.vez(B,n);return acao(n)}
+      n.fus=[l];n.mecha=1;n.dono=l.dono;n.ft=3;n.aj=dif.def;if(dif.carga)n.cm=dif.carga;n.ini=l.ini;n.agiu=true;l.dentro=1;n.vaga=i;B.times[0].push(n);B.campo[0][i]=n;for(const f of B.vivos(1))if(f.plano?.alvo===l)f.plano.alvo=n;await ui.mecha?.(B,n,l);await ui.vez(B,n);return acao(n)}
     if(a.t==='combo')await usa(l,a.alvo,null,{par:B.par(l),insp:a.insp});
     if(a.t==='troca'){const i=B.campo[0].indexOf(l),ini=l.ini;await entra(0,i,a.l);a.l.ini=ini;B.trocou=B.rodada;
       // trocar gasta a vez: quem entra só age na próxima rodada. Quando alguém cai, a substituição é de graça (quedas)
@@ -350,7 +352,7 @@ async function batalha(op){
     if(a.t==='item'){(op.coop?op.bolsas[l.dono]:op.mochila)[a.k]--;
       if(a.k==='garapa')await cura(a.l,curaGarapa(a.l.c));
       if(a.k==='guarana'){for(const c of['queimando','enredado','exposto','apertado','encantado','cambio','inflacao','juros','dominado'])delete a.l.cond[c];a.l.lixo=0;await inspira(l,'Guaraná')}
-      if(a.k==='rapadura'&&a.l.c.hp>0){const z=a.l,n=Object.keys(z.rec).filter(k=>z.rec[k]!==2);for(const k of n)delete z.rec[k];const cg=temDesp(z.c)&&(z.cg||0)<CARGA;if(cg)z.cg=(z.cg||0)+1;await ui.ia?.(B,z);await ui.diz(`Rapadura! ${nome(z)} ficou elétrico: ${[n.length?'golpes recarregados':'',cg?'+1 de carga do Despertar':''].filter(Boolean).join(' e ')||'agitação pura'}.`,B)}
+      if(a.k==='rapadura'&&a.l.c.hp>0){const z=a.l,n=Object.keys(z.rec).filter(k=>z.rec[k]!==2);for(const k of n)delete z.rec[k];const cg=temDesp(z.c)&&(z.cg||0)<cheio(z);if(cg)z.cg=(z.cg||0)+1;await ui.ia?.(B,z);await ui.diz(`Rapadura! ${nome(z)} ficou elétrico: ${[n.length?'golpes recarregados':'',cg?'+1 de carga do Despertar':''].filter(Boolean).join(' e ')||'agitação pura'}.`,B)}
       else if(a.k==='rapadura'){a.l.c.hp=Math.ceil(vidaMax(a.l.c)/2);a.l.cond={};await ui.cura(B,a.l,a.l.c.hp)}}
     if(a.t==='pix'){
       op.mochila.pix--;
@@ -413,7 +415,7 @@ async function batalha(op){
   if(op.fundido){const l=B.campo[0][0],p=B.campo[0][1]||B.reserva(0)[0];if(p)await funde(l,p,true)}
   for(;;){
     B.rodada++;if(B.rodada>200)return fimDe('perdeu');
-    for(const s of[0,1])for(const l of B.vivos(s)){l.agiu=false;if(temDesp(l.c))l.cg=Math.min(CARGA,(l.cg||0)+1)}
+    for(const s of[0,1])for(const l of B.vivos(s)){l.agiu=false;if(temDesp(l.c))l.cg=Math.min(cheio(l),(l.cg||0)+1)}
     // IA de metal: a cada 2 rodadas ajuda o dono e atrapalha o outro lado, sozinha
     for(const l of[...B.vivos(0),...B.vivos(1)]){l.ia=0;if(l.gorjT&&B.rodada>l.gorjT){l.gorj=1;l.gorjT=0}}
     // fotografia da rodada, para a Ampulheta e para o Pó de Quando

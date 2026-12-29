@@ -19,12 +19,14 @@ t 2 python3 mundo.py
 t 2 python3 fusao.py
 t 2 python3 leitura.py
 t 2 python3 ivan.py
+t 2 python3 refino.py
 t 2 python3 dinheiro.py
 t 2 python3 eua.py
 t 2 python3 paises.py
 t 2 python3 historia.py
 t 3 python3 conexao.py
 t 3 python3 dupla.py
+t 3 python3 dupla-pesadelo.py
 t 3 env SO="eua centro" python3 campanha-dupla.py
 t 3 python3 campanha-dupla.py
 echo "== grupos com falha: $n"; exit $n

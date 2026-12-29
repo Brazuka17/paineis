@@ -93,7 +93,7 @@ MODOS.final=async g=>{
   a.hp=vidaMax(a);b.hp=vidaMax(b);const i0=S.time.indexOf(a);S.time.splice(i0,1);S.time.splice(S.time.indexOf(b),1);S.time.unshift(a,b);
   const c3=Object.assign(reforca(novo('acordao',n),.82),{g:[...ACORDAO.golpes]});
   if(await lutar({foes:[c3],tam:2,nome:null,esperto:1,bioma:'cidade',fundido:1,forca:2.2,eco:1,seq:1,tema:'fusao'})!=='venceu')return fala(`${F} se desfaz em luz. Mas agora você sabe que dá. Tente de novo.`);
-  const de_novo=!!S.bv.acordao;S.f.acordao=1;delete S.bv.acordao;for(const c of S.time)c.hp=vidaMax(c);salva();await encerra(F,arte);if(de_novo)await voltouPerdeu(g)};
+  const de_novo=!!S.bv.acordao;S.f.acordao=1;delete S.bv.acordao;for(const c of S.time)c.hp=vidaMax(c);salva();await encerra(F,arte);if(!S.dicas.desafio&&S.dif!=='pesadelo'){S.dicas.desafio=1;salva();await fala('Achou fácil? O modo Pesadelo dá um debuff geral no seu time e faz o Despertar demorar mais.','Fica em START, aba Ajustes. Dá para ligar e desligar quando quiser.')}if(de_novo)await voltouPerdeu(g)};
 // créditos e o gancho do segundo jogo
 async function encerra(F,arte,rever){musica('titulo');
   const pegos=Object.keys(S.tem).filter(k=>BICHOS[k]&&!BICHOS[k].chefe),bs=await Promise.all(S.time.map(c=>retratoDe(c.id))),nv=await Promise.all([imagem(await retratoBom(visual()))]);
