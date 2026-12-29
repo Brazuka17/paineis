@@ -257,3 +257,6 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v57
 - `deposito.js`: `S.dep` (null ou {id:n}), do nível 100, por ativação. `conta`/`tira`/`da` (regras.js) olham `S.dep`; `REC` = o que vira número; `juntaDep` no hud (mudouInv) esvazia espaços >=8 e completa a barra a 99. `comDep` usa/larga por um espaço provisório. Item novo empilhável: decidir se entra em `DEP_G`. Teste deposito.py.
+
+## v58
+- Ato IV passo 2 `selos` (Câmara das Cinco Mãos: `m0-4`, `falsoH`, `acusaH`, `fal`, `g_selos`) e Ato V passos 1 e 2 `exped` (`e0-3`, depois `ec:1` com `ECOS`, `eco`). `S.hi.v=2`; `limpaHi` move saves antigos. Passo com `x` mostra pistas no Diário. Não usar índice fixo de passo: `naP(texto)`. COV 19.
