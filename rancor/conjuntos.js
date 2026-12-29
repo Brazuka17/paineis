@@ -67,7 +67,7 @@ function poderHab(k){const f=forcaH();
   if(k===1&&S.cl==='druida')viraLua()}
 function viraLua(){const f=forcaH();if(temCj('lua',4))comHab(()=>ondaCj(6,(S.forma?f:dps(S))*1.6,['#8fa8e8','#ffffff'],'nova'));if(temCj('lua',6)){J.rec.h0=0;FXS.lua=5}}
 // golpe de arma que acertou. d é o dano-base do golpe
-function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;if(tok!==FXS.tok){FXS.tok=tok;seqGolpe()}golpeRuna(e);if(e.fora)return;
+function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;if(tok!==FXS.tok){FXS.tok=tok;if(!e.b.manso&&!e.b.totem)seqGolpe()}golpeRuna(e);if(e.fora)return;
   if(!tiro){if(temCj('cortes',4)){FXS.ct=Math.min(10,FXS.ct+1);FXS.ctT=3;if(FXS.ct>9&&temCj('cortes',6)){SEMC++;fere(e,d*.6,{cor:'gel'});SEMC--;solta(e.x,e.y+1.2,e.z,['#ffffff','#dfe6ee'],5,3,.3,.08)}}
     if(J.desafio>0&&temCj('trovao',6))for(const o of perto(6,e).filter(o=>o!==e).slice(0,3))raioCj(e,o,d*.5);
     if(J.urso>0&&temCj('urso',6))J.urso=Math.min(12,J.urso+1.2)}
@@ -76,7 +76,7 @@ function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;i
   if(tiro==='flecha'&&temCj('falcao',4)&&distE(e,J)>12){J.rec.h0-=1.5;J.rec.h1-=1.5}}
 const multCj=(e,tiro)=>(tiro==='flecha'&&temCj('falcao',6)?1+Math.min(1.1,Math.max(0,distE(e,J)-5)*.06):1)*(tem(e,'veneno')&&temCj('vibora',6)?1.3:1);
 // alguém caiu perto
-function caiuCj(e){if(!S.cl||e.b.manso||distE(e,J)>26)return;if(temCj('juramento',6)&&!J.morto){cura(vidaMax(S)*.08);FXS.jur=Math.min(5,FXS.jur+1);FXS.jurT=8}if(e.meu&&temCj('sombra',4))J.rec.h0=0;
+function caiuCj(e){if(!S.cl||e.b.manso||distE(e,J)>26)return;caiuSu(e);if(temCj('juramento',6)&&!J.morto){cura(vidaMax(S)*.08);FXS.jur=Math.min(5,FXS.jur+1);FXS.jurT=8}if(e.meu&&temCj('sombra',4))J.rec.h0=0;
   if(temCj('vibora',6)&&tem(e,'veneno'))for(const o of perto(5.5,e))if(o!==e){o.vb=e.vb||1;aplica(o,'veneno',5,'eu',e.est.veneno.f||forcaH()*.1)}}
 // ---------- armadilhas em cadeia
 function cadeiaCj(z){const fila=[z],v=new Set(fila);while(fila.length){const q=fila.shift();SOM.toca('bomba');efeito('fogo',q.x,q.y+1,q.z,6,{t:.5,de:.4});solta(q.x,q.y+.5,q.z,['#ff9a2e','#cfd3da','#ffd34d'],22,6,.6,.15);comHab(()=>{for(const e of perto(4,q)){aplica(e,'preso',2.5);fere(e,forcaH()*2.2,{magico:1})}});for(const o of ZONAS)if(o.tipo==='arm'&&!o.fim&&!v.has(o)&&distE(o,q)<8){v.add(o);fila.push(o)}if(!q.fim)tiraZona(q)}treme(.1,.4)}
@@ -90,10 +90,10 @@ function vigiaCj(dt){const F=FXS;F.inv6=temCj('inverno',6);if(F.ctT>0&&(F.ctT-=d
 const FINAL={guardiao:['Julgamento','at','Atordoa todos em volta e fere forte.'],mago:['Zero Absoluto','ex','Uma explosão que congela todos em volta.'],cacador:['Caçada Mortal','pe','Um golpe enorme no alvo mais forte por perto.'],curandeiro:['Bênção do Alvorecer','cu','Cura 35% da vida, protege por 6 segundos e fere em volta.'],ladino:['Execução','pe','Um golpe enorme, e em dobro se o alvo tem menos de 40% da vida.'],necromante:['Colheita Final','pu','Puxa todos para perto, fere e enche as suas almas.'],druida:['Fúria da Mata','ve','Prende e envenena todos em volta.']};
 const SEQ_N=3,prontoSeq=k=>FXS.seqT>0&&FXS.seqN>=SEQ_N&&FXS.seqK===1-k;
 function seqGolpe(){if(FXS.seqK<0||!habAberta(1))return;if(FXS.seqN<SEQ_N&&++FXS.seqN===SEQ_N){FXS.seqT=6;SOM.toca('nivel');numero(J.x,J.y+2.5,J.z,'COMBO PRONTO','combo')}}
-function fechaSeq(k){if(!prontoSeq(k)){FXS.seqK=k;FXS.seqN=0;FXS.seqT=9;return}FXS.seqK=-1;FXS.seqN=0;FXS.seqT=0;const[n,ef]=FINAL[S.cl],f=(S.forma?S.forma.d*2:forcaH())*(S.c.prova?1.5:1),l=perto(ef==='pe'?16:8).sort((a,b)=>b.max-a.max),[fx,c]=EFC[ef],o=ef==='pe'&&l[0]||J;numero(o.x,o.y+3.4,o.z,n.toUpperCase()+'!','combo');efeito(fx,o.x,o.y+1.2,o.z,ef==='pe'?5:10,{t:.7,de:.3});anel(o.x,o.y,o.z,3,[c,'#ffffff'],36);SOM.toca('combo');treme(.12,.4);vib(50);trava(70);S.c.combosS=(S.c.combosS||0)+1;if(FN?.inf?.prova)FN.inf.cb=1;
+function fechaSeq(k){if(!prontoSeq(k)){FXS.seqK=k;FXS.seqN=0;FXS.seqT=9;return}FXS.seqK=-1;FXS.seqN=0;FXS.seqT=0;const[n,ef]=FINAL[S.cl],f=(S.forma?S.forma.d*2:forcaH())*(S.c.prova?1.5:1),l=perto(ef==='pe'?16:8).sort((a,b)=>b.max-a.max),[fx,c]=EFC[ef],o=ef==='pe'&&l[0]||J;numero(o.x,o.y+3.4,o.z,n.toUpperCase()+'!','combo');efeito(fx,o.x,o.y+1.2,o.z,ef==='pe'?5:10,{t:.7,de:.3});anel(o.x,o.y,o.z,3,[c,'#ffffff'],36);SOM.toca('combo');treme(.12,.4);vib(50);trava(70);S.c.combosS=(S.c.combosS||0)+1;if(FN?.inf?.prova)FN.inf.cb=1;ganhaSu(CARGA.solo);
   if(ef==='cu'){cura(vidaMax(S)*.35,1);J.esc=6}if(ef==='pu')J.almas=4;for(const e of ef==='pe'?l.slice(0,1):l){if(ef==='pu')empurra(e,J,-8);if(ef==='at')aplica(e,'tonto',2.6);if(ef==='ve'){aplica(e,'preso',3.5);aplica(e,'veneno',6,'eu',f*.4)}const d=ef==='pe'?5*(S.cl==='ladino'&&e.hp<e.max*.4?2:1):ef==='ex'?2.6:2;fere(e,f*d,{magico:1,crit:ef==='pe'});if(ef==='ex'&&!e.fora)aplica(e,'congelado',3.5)}}
 // aliado do pacto que bate em quem você marcou com habilidade
-function golpeAli(m){const rel=(CO?.J||J).rel,meu=m.msT>rel,mk=CO?.host&&m.mk?.t>0?m.mk:null;if(!meu&&!mk||(FXS.gaT||0)>rel||m.fora)return;FXS.gaT=rel+2.5;m.msT=0;S.c.combosA=(S.c.combosA||0)+1;numero(m.x,m.y+3.2,m.z,'GOLPE ALIADO!','combo');efeito('luz',m.x,m.y+1.2,m.z,4,{t:.4});SOM.toca('combo',{x:m.x,z:m.z});SEMC++;fere(m,(meu?dps(S):danoDe(mk.n))*1.8,{magico:1,crit:1});SEMC--}
+function golpeAli(m){const rel=(CO?.J||J).rel,meu=m.msT>rel,mk=CO?.host&&m.mk?.t>0?m.mk:null;if(!meu&&!mk||(FXS.gaT||0)>rel||m.fora)return;FXS.gaT=rel+2.5;m.msT=0;S.c.combosA=(S.c.combosA||0)+1;if(meu||!mk.n)ganhaSu(CARGA.aliado);else CO.g.find(g=>g.n===mk.n)?.ev.push({sg:1});numero(m.x,m.y+3.2,m.z,'GOLPE ALIADO!','combo');efeito('luz',m.x,m.y+1.2,m.z,4,{t:.4});SOM.toca('combo',{x:m.x,z:m.z});SEMC++;fere(m,(meu?dps(S):danoDe(mk.n))*1.8,{magico:1,crit:1});SEMC--}
 // ---------- tela
 const nomeAt=(k,a)=>{const v=atSet(S,k,a);return`+${(v<3?Math.round(v*10)/10:Math.round(v)).toString().replace('.',',')}${ATR[a][4]} ${ATR[a][0]}`};
 const linhasCj=(k,n)=>[[2,Object.keys(SETS[k].a).map(a=>nomeAt(k,a)).join(' e ')+'.'],[4,SETS[k].t4],[6,SETS[k].t6]].map(([q,t])=>`<li class="${n>=q?'on':''}"><b>${q} peças</b> ${t}</li>`).join('');

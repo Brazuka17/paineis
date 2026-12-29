@@ -20,7 +20,7 @@ function combina(e,m,n,cl){CO.cbT=performance.now();for(const q of E)if(q.mk?.n=
   const t=performance.now();CO.tri=(CO.tri||[]).filter(q=>t-q.t<20000);CO.tri.push({t,n:m.n,cl:m.cl},{t,n,cl});if(t-(CO.triT||-1e9)>30000){const u=CO.tri,ha=u.some(a=>PAPEIS[a.cl].includes('t')&&u.some(b=>b.n!==a.n&&PAPEIS[b.cl].includes('d')&&u.some(c=>c.n!==a.n&&c.n!==b.n&&PAPEIS[c.cl].includes('s'))));if(ha){CO.triT=t;CO.tri=[];todos({tr:1});triade()}}}
 const EFC={ex:['nova','#7df3ff'],pe:['corte','#ffd34d'],es:['feixe','#fff0b0'],at:['rocha','#dfae43'],cu:['cura','#d9ff8a'],ve:['veneno','#8fe05a'],pu:['vazio','#c06bff']};
 function mostraCombo(a){if(!Array.isArray(a)||!COMBOK[a[0]])return;const[k,n1,n2]=a,[x,y,z]=a.slice(3).map(v=>num(v)),[nome,ef]=COMBOS[COMBOK[k]],[f,c]=EFC[ef],d=distE({x,z},J);if(d<60){numero(x,y+4,z,nome.toUpperCase()+'!','combo');efeito(f,x,y+1.2,z,ef==='pe'?4:7,{t:.7,de:.3});anel(x,y,z,3,[c,'#ffffff'],30);SOM.toca('combo',{x,z})}
-  const eu=euN();if(n1===eu||n2===eu){S.c.combosG=(S.c.combosG||0)+1;trava(60);vib(40);treme(.06,.25);if(!J.morto)xp(6)}if(d<16&&!J.morto){if(ef==='cu')cura(vidaMax(S)*.18,1);if(ef==='es')J.esc=6}}
+  const eu=euN();if(n1===eu||n2===eu){S.c.combosG=(S.c.combosG||0)+1;ganhaSu(CARGA.grupo);trava(60);vib(40);treme(.06,.25);if(!J.morto)xp(6)}if(d<16&&!J.morto){if(ef==='cu')cura(vidaMax(S)*.18,1);if(ef==='es')J.esc=6}}
 function triade(){J.tri=12;if(!J.morto)cura(vidaMax(S)*.25,1);SOM.toca('nivel');efeito('feixe',J.x,J.y+2.6,J.z,7,{t:1.1,de:.8});numero(J.x,J.y+3,J.z,'TRÍADE!','combo');avisa('Tríade: tanque, dano e suporte juntos. +25% de dano por 12 segundos',1)}
 // ---------- habilidades vistas e sentidas pelos amigos
 const paraG=m=>{if(CO)CO.host?todos({gr:m}):paraH({gr:m})};
@@ -28,6 +28,7 @@ const VISH={guardiao:['anel','anel'],mago:['nova','raio'],cacador:['chuva','lasc
 function usouHab(k){if(!CO||!S.cl)return;paraG({hb:[S.cl,k,r2(J.x),r2(J.y),r2(J.z)]});if(S.cl==='curandeiro')(!k||!temCj('aurora',6))&&paraG(k?{lz:[r2(J.x),fl(J.y+.1),r2(J.z),temCj('aurora',4)?12:8]}:{cu:[.25,r2(J.x),r2(J.z),9]})}
 function evG(m){if(!m||typeof m!=='object')return;if(Array.isArray(m.hb)){const[cl,k]=m.hb,[x,y,z]=m.hb.slice(2).map(v=>num(v));if(Object.hasOwn(VISH,cl)&&distE({x,z},J)<60){SOM.toca(SOMH[cl][k?1:0],{x,z});efeito(VISH[cl][k?1:0],x,y+1.2,z,cl==='mago'&&!k||cl==='guardiao'?10:4,{t:.7,de:.2});anel(x,y,z,2.4,[CLASSES[cl].c,'#ffffff'],24)}}
   else if(Array.isArray(m.cu)){const[p,x,z,r]=m.cu.map(v=>num(v));if(!J.morto&&distE({x,z},J)<Math.min(12,r)){cura(vidaMax(S)*Math.min(.35,Math.max(0,p)),1);S.veneno=0;J.est.preso=0;efeito('cura',J.x,J.y+1.3,J.z,2.6,{t:.8,sobe:.8})}}
+  else if(Array.isArray(m.su))supGrupo(m.su);
   else if(Array.isArray(m.ec)){const[x,z,q,v]=m.ec.map(v=>num(v));if(!J.morto&&distE({x,z},J)<Math.min(12,q)){J.esc=6;J.esp=Math.max(0,Math.min(v,dps(S)*4));efeito('feixe',J.x,J.y+2,J.z,4,{t:.7,de:.7})}}
   else if(Array.isArray(m.lz)){const[x,y,z,tz]=m.lz.map(v=>num(v));if(distE({x,z},J)<70&&ZONAS.length<14)zona({x,y,z,r:4.5,t:tz>8?12:8,cada:.5,tipo:'luz',c:'#d9ff8a',fn:q=>{if(!J.morto&&distE(J,q)<q.r&&Math.abs(J.y-q.y)<3)cura(vidaMax(S)*.022);solta(q.x+rnd(-3,3),q.y+.2,q.z+rnd(-3,3),['#d9ff8a','#ffffff'],3,1.2,.7,.11,-2)}})}}
 // ---------- cair e levantar

@@ -45,7 +45,7 @@ function poderRuna(k){const n=runaDe(k),f=forcaH(),i=FXS.ini||J;if(!n)return;con
 }
 // a cada passo
 function vigiaRu(dt){const F=FXS;if(RUT.length){const l=RUT;RUT=[];for(const q of l)if((q[0]-=dt)<=0)comHab(q[1]);else RUT.push(q);limpaE()}if(F.pas2>0)F.pas2-=dt;if(F.emb>0)F.emb-=dt;if(J.sopro>0)J.sopro-=dt;if(J.rnv>0&&!J.morto){J.rnv-=dt;cura(J.rnvQ*dt)}}
-const limpaRunas=()=>{RUT=[];if(J)J.sopro=J.rnv=0};
+const limpaRunas=()=>{RUT=[];if(J){J.sopro=J.rnv=0;J.sup=null}};
 // depois de gastar a espera
 function espRunaFim(k){if(!k&&FXS.volta0){FXS.volta0=0;J.rec.h0=.4}if(!k&&FXS.metade){FXS.metade=0;J.rec.h0*=.5}}
 const golpeRuna=e=>{if(FXS.emb>0&&!e.fora){FXS.emb=0;SEMC++;fere(e,forcaH()*3.2,{crit:1});SEMC--;efeito('corte',e.x,e.y+1.2,e.z,4,{t:.3});numero(e.x,e.y+e.h+.6,e.z,'EMBOSCADA!','crit')}};
@@ -54,4 +54,4 @@ const GLIFO=['','M6 4v16M6 8l9-4M6 14l9-4','M7 4v16M17 4v16M7 9l10 6M17 9L7 15',
 function linhaRunas(cl,k){const c=CLASSES[cl].c,at=S.ru?.[cl]?.[k]|0;return`<div class="runs">${RUNAH[cl][k].map(([n,t],i)=>{const nv=RUN_NV[k][i],tr=S.nv<nv,on=at===i+1&&!tr;return`<button class="runa${on?' on':''}${tr?' tr':''}" style="--c:${c}"${S.cl===cl?` data-a="runa" data-q="${k}:${i+1}"`:' disabled'}>${svgR(i+1,tr?'#8a8378':c)}<span><b>${n}</b>${tr?`<small>nível ${nv}</small>`:on?'<small>em uso</small>':''}<em>${t}</em></span></button>`}).join('')}</div>`}
 function poeRuna(q){const[k,n]=q.split(':').map(Number);if(!S.cl||!RUNAH[S.cl][k]?.[n-1])return;if(S.nv<RUN_NV[k][n-1])return avisa(`Esta runa abre no nível ${RUN_NV[k][n-1]}`);if(C||FN)return avisa(C?'Não dá para trocar durante o Cerco':'Não dá para trocar dentro da Fenda');S.ru=S.ru||{};const r=S.ru[S.cl]=S.ru[S.cl]||[0,0];r[k]=r[k]===n?0:n;SOM.toca('equipa');mudou();salvar();desenhaPainel()}
 // avisa ao subir de nível: a é o nível antigo, b o novo
-function avisaRuna(a,b){if(!S.cl)return;for(const k of[0,1])RUN_NV[k].forEach((nv,i)=>{if(nv>a&&nv<=b)cartaz(`Runa nova: ${RUNAH[S.cl][k][i][0]}`,`${CLASSES[S.cl].h[k][0]}: ${RUNAH[S.cl][k][i][1]} Ponha na aba Classe.`,S.cl)})}
+function avisaRuna(a,b){if(!S.cl)return;if(a<SU_NV&&b>=SU_NV)cartaz(`Suprema: ${SUPREMA[S.cl][0]}`,`${SUPREMA[S.cl][2]} Carrega com combos: use uma habilidade, acerte 3 golpes e use a outra.`,S.cl);for(const k of[0,1])RUN_NV[k].forEach((nv,i)=>{if(nv>a&&nv<=b)cartaz(`Runa nova: ${RUNAH[S.cl][k][i][0]}`,`${CLASSES[S.cl].h[k][0]}: ${RUNAH[S.cl][k][i][1]} Ponha na aba Classe.`,S.cl)})}

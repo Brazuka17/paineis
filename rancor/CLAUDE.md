@@ -173,3 +173,10 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `runas.js` (depois de classes.js): `RUNAH[classe][habilidade]` = três [nome, texto]; níveis em `RUN_NV`. `S.ru[classe]=[a,b]` (pessoal). `temR(k,n)` pergunta se a runa vale agora. O que muda a própria habilidade fica dentro de `HAB` (classes.js); o resto em `antesRuna`, `poderRuna`, `golpeRuna`, `drenaR` e `depoisR(tempo, fn)`. Runa nova não pode repetir efeito de conjunto. Troca bloqueada no Cerco e na Fenda. Teste: `runas.py` (uma verificação por runa).
 - Cerco: `parteC` vai de 70% a 95% do nível do grupo, e o comandante vem `COM_NV` (3) níveis acima.
 - Depois de publicar, conferir se a montagem do GitHub Pages terminou com success: ela já falhou com erro 500 (v38), e aí basta publicar de novo.
+
+## v40 (29/12/2026): habilidade suprema
+- `suprema.js` (depois de runas.js): `SUPREMA[classe]` = [nome, segundos, texto], nível `SU_NV` 18, carga `S.su` (0 a 100, pessoal) e valores em `CARGA`. `ganhaSu(n)` é chamado em `fechaSeq`, `mostraCombo`, `golpeAli` e `caiuCj`. Ligada: `J.sup` = {cl,t,tk,f}; enquanto dura não carrega. Golpe inicial em `usaSu` (dentro de `comHab`: marca para combo); golpes seguidos em `vigiaSu` com `SEMC` (não fecham combo).
+- Alcance por `pertoS` (até 14 blocos de altura, para funcionar de cima da muralha). Caçador e Ladino não gastam sem alvo. Colosso = servo `tipo:'rei'`, encolhe para caber no teto.
+- Tela: botão `#bh2` (tecla Z), faixa `#fxs`, bordas `#fxb`, anel no chão por `rodaSu`. A fatia da espera de toda habilidade fica em `.hab::after`; o `::before` é a tecla no PC. Ícones `arte-ui/<classe>2.webp` gerados por `/home/claude/rancor-arte/suprema.py`.
+- Mensagens: `gr:{su:[classe,x,y,z]}` (anfitrião confere classe, nível e 6 s de intervalo) e `sg` (carga do golpe aliado). `COV` 14.
+- Bicho manso e totem não contam para o combo da classe. Testes: `suprema.py`, `supgrupo.py`.
