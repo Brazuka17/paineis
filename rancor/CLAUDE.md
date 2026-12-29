@@ -212,3 +212,7 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Usar o estandarte da base abre o Mercado.
 - Nos testes, `monta` é nome de função do AJ: a do jogo chama `sobeMo`.
 - Testes: `gemas.py`, `mogrupo.py`.
+
+## v45 (29/12/2026): cor com sentido
+- `cores.js` (antes de arte.js): `CORES` tem [cor, detalhe] dos 21 conjuntos, `COR_LEND` dos lendários sem conjunto. **Regra do dono:** a cor diz o tema (gelo e raio = azuis em tons diferentes; fogo e sangue = vermelhos e laranjas; mata e veneno = verdes; luz = dourados; morte = roxos e osso), e é a mesma no ícone, na roupa, na arma e no escudo. Conjunto novo precisa de cor própria: o teste exige 21 diferentes.
+- `corS(s)` devolve as duas cores; `tinge` pinta guardando luz, couro e madeira; `icoCor` pinta o ícone e guarda; `recorta` pinta as caixas da classe; textura de roupa com `rc:1` é recolorida no shader (camada + 100).
