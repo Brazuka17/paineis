@@ -42,7 +42,7 @@ const andaG=()=>[.06+S.dia,.42+S.dia];
 function criaEx(p,de,k,al){const[i,f]=andaG(),t=al?TROPA_ALI[nivelPac(S)].length:Math.min(18,7+Math.min(4,guerraP(p)>>2)+2*(nJog()-1)+2*(S.gu.n-1)),a={id:++S.gu.id,p,de,k,i,f,n:t,t,al:al?1:0};S.gu.m.push(a);return a}
 function diaG(){S.gu.d=S.dia;const r={};for(const k of terrasG())if(minhaG(k)&&k!==S.gu.b&&valeG(k)){const p=forteK(k).pn;r[p]=(r[p]||0)+1}if(Object.keys(r).length)premiaG('r',r);
   // quem ainda marchava de ontem resolve antes
-  for(const a of[...S.gu.m])resolveG(a);if(S.px<=S.dia)return;const op=[],kc=kCerco(S.dia),pc=S.pac?.povo,vesp=S.px===S.dia+1&&interC()>2;/* na véspera do Cerco ninguém ataca as suas terras */
+  for(const a of[...S.gu.m])resolveG(a);if(S.px<=S.dia)return;const op=[],kc=numC(),pc=S.pac?.povo,vesp=S.px===S.dia+1&&interC()>2;/* na véspera do Cerco ninguém ataca as suas terras */
   for(const p in POVOS){if(POVOS[p].min>kc+1)continue;let tem=0;for(const k of terrasG()){if(donoG(k)!==p||!valeG(k))continue;tem=1;for(const v of vizG(k)){const d=donoG(v);if(d===p||v===S.gu.b||p===pc&&d==='h')continue;if(d==='h'&&(S.dia-S.gu.u<(S.gu.v?5:G_INT)||vesp))continue;op.push([d==='h'?2.4+(S.c[p]||0)/6:p===pc?1.3:d===pc?1.1:.8,p,k,v])}}
     // povo sem terra volta para tomar uma das que eram dele
     if(!tem&&p!==pc&&!vesp&&S.dia-S.gu.u>=(S.gu.v?5:G_INT))for(const k of terrasG())if(k!==S.gu.b&&valeG(k)&&minhaG(k)&&forteK(k).pn===p)op.push([1.5,p,k,k])}

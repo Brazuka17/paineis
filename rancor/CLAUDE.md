@@ -263,3 +263,14 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 
 ## v59
 - `pedreiro.js` (Mercado > Obras, `P.mk=pdr`): `anotaQb` (chamado em `quebraPov`) guarda em `S.qb` o que o inimigo derruba; `consertaB`, `reforcaB` criam `S.pdr` (fila de 5 em 5), `vigiaPdr` executa (chamado em vigiaH), para no Cerco. Só anfitrião; `qb`/`pdr` não vão em CMUNDO. `S.op.pdr` = conserto automático. Teste pedreiro.py.
+
+## v60
+- `dupla.js`: segunda classe (`S.c2`, `S.sl`, `S.sx`), níveis 30/60/100 (`C2_NV,C2_MIX,C2_FIM`), tecla Y, `DUPLAS`, `golpeFinal`. Habilidade se lê por `slotH/hk/temCl`, nunca por `S.cl` direto. `c2` é limpo logo depois de `cl` em `limpaS`.
+- `tormento.js`: `S.tor` 0–10, `torV=1.6**n`, `torD=1.28**n`, não vale na Fenda Infinita; o anfitrião manda. Fenda Infinita aceita qualquer nível de 1 a 999.
+
+## v61
+- `poderes.js`: `LPOD` (35), `s.pw`, `S.pod` (livro), `aprendeP` ao desmontar, `gravaP` (15 ins. + 1 Brasa). Ganchos `antesP/poderP/espP/multP/danoP/golpeP/caiuP/comboP/apanhaP/vigiaP`.
+- `eventos.js`: `S.ev`, 4 tipos, a cada 4–7 min; `evn`/`evp` no co-op. Aliado de evento tem `e.ev` e NÃO tem `e.lug`: usar `e.lug?.`.
+- `comoter.js`: `COMO`, `fontesDe`, `botaoC`. Item novo precisa ter fonte (teste como.py cobra todos). COV 21.
+- "Qual Cerco é este" é `numC()`, nunca `kCerco(S.dia)`: o rancor antecipa Cercos. Dentro de `fimCerco`/`premioC` o Cerco vencido é `numC()-1`. Bug visto pelo Rafa: Metal estelar trancado no 7º Cerco.
+- Testes: poderes, como, dupla, evgrupo.

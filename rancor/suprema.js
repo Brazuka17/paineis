@@ -12,7 +12,7 @@ const SUPREMA={
 // alcança de cima da muralha: a suprema vale até 14 blocos de altura
 const pertoS=r=>E.filter(e=>!e.fora&&!amigo(e)&&!(e.b.manso&&!e.bravo)&&Math.abs(e.y-J.y)<14&&distE(e,J)<r+e.w/2);
 const supAberta=()=>!!S.cl&&S.nv>=SU_NV,supPronta=()=>supAberta()&&S.su>=100;
-function ganhaSu(n){if(!supAberta()||J.remoto||J.morto||J.sup||S.su>=100)return;S.su=Math.min(100,(S.su||0)+n);if(S.su>=100){SOM.toca('pronto');numero(J.x,J.y+2.9,J.z,'SUPREMA PRONTA','combo');vib(40);if(!S.c.dicaSu){S.c.dicaSu=1;avisa(`${SUPREMA[suCl()][0]} está pronta: ${toque?'toque no botão grande':'aperte Z'}`,1)}}}
+function ganhaSu(n){if(!supAberta()||J.remoto||J.morto||J.sup||S.su>=100)return;S.su=Math.min(100,(S.su||0)+n*(temP('supfacil')?1.3:1));if(S.su>=100){SOM.toca('pronto');numero(J.x,J.y+2.9,J.z,'SUPREMA PRONTA','combo');vib(40);if(!S.c.dicaSu){S.c.dicaSu=1;avisa(`${SUPREMA[suCl()][0]} está pronta: ${toque?'toque no botão grande':'aperte Z'}`,1)}}}
 const caiuSu=e=>{if(e.meu&&!e.b.manso&&!e.b.totem)ganhaSu(e.b.papel||e.cap||e.b.elite||e.af?CARGA.grande:CARGA.queda)};
 // aparece por um instante, sem parar o jogo
 function faixaSu(cl){const d=$('#fxs');d.innerHTML=`<img src="arte-ui/r_${cl}.webp" alt=""><b>${SUPREMA[cl][0]}</b>`;d.style.setProperty('--c',CLASSES[cl].c);d.hidden=false;d.classList.remove('vai');void d.offsetWidth;d.classList.add('vai');clearTimeout(d.tm);d.tm=setTimeout(()=>d.hidden=true,1100)}

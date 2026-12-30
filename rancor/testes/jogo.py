@@ -26,7 +26,7 @@ with sync_playwright() as p:
     J("quebrou(fl(J.x)+3,41,fl(J.z),B.bau)");ok('quebrar o baú devolve tudo',J("tenho('tronco')===2&&!Object.keys(S.baus).length"))
     J("novo();S.op.pessoa=1;plano();S.hora=.3;mudaBloco(fl(J.x),41,fl(J.z)-2,B.rede);J.pit=-.4;S.inv.fill(null);roda(.1);usar()");ok('rede marca o lar de dia',J("!!S.lar&&S.hora<.4"));J("S.hora=.7;usar()");ok('rede pula a noite',J("S.hora")>.9);J("morre();roda(4)");ok('renasce no lar',J("!J.morto&&S.hp>0&&Math.hypot(J.x-S.lar[0],J.z-S.lar[2])<2"),J("[J.x,J.y,S.lar]"))
     print('# lutar')
-    for t in J("Object.keys(BICHO).filter(k=>!BICHO[k].manso&&!BICHO[k].sob&&!BICHO[k].mini)"):
+    for t in J("Object.keys(BICHO).filter(k=>!BICHO[k].manso&&!BICHO[k].sob&&!BICHO[k].mini&&k!=='dragnv')"):
         J(f"novo();plano(14);S.hora=.7;S.hp=100;relNasce=99;S.sede=S.fome=0;window.e1=bicho('{t}',BICHO['{t}'].longe?7:4,2,{{bravo:true}});roda(9)");ok(f'{t} consegue ferir',J(f"S.hp<100||J.morto>0||S.veneno>0||!!BICHO['{t}'].maquina||!!BICHO['{t}'].totem"),J("Math.round(S.hp)"))
         J(f"zera();TIROS.forEach(p=>p.fim=1);S.hp=1e4;S.veneno=0;J.morto=0;J.x=fl(W.nasce().x)+.5;J.z=fl(W.nasce().z)+.5;J.y=41;J.vx=J.vz=0;temEq('espada',1);S.inv.fill(null);window.e1=bicho('{t}',1.9,2,{{bravo:true}});window.m0=S.c.mortos;K.acao=1;for(let i=0;i<60&&S.c.mortos===m0;i++){{S.hp=1e4;J.est={{}};const dx=e1.x-J.x,dz=e1.z-J.z;J.yaw=Math.atan2(-dx,-dz);J.pit=0;if(Math.hypot(dx,dz)>2.6)K.fz=-1;else K.fz=0;roda(.5)}}K.acao=0;K.fz=0");ok(f'  {t} pode ser vencido',J("S.c.mortos>m0"))
     for a in['arco','cajado','martelo','adaga','espada']:

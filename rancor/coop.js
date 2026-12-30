@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[20,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[21,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -70,7 +70,7 @@ const meuEst=()=>[r2(J.x),r2(J.y),r2(J.z),r2(J.yaw),r2(J.pit),bandeiras(),Math.m
 const meuPerfil=()=>{const m=EU?.vv||null,l=s=>s&&{i:s.i,n:1,nv:s.nv,r:s.r,f:0,l:s.l,cj:s.cj,at:[]};return{nome:meuNome(),cl:S.cl,c2:temC2()?S.c2:'',d:Math.round(dps(S)),eq:Object.fromEntries(Object.entries(S.eq).filter(([k])=>k!=='amuleto'&&k!=='arma').map(([k,s])=>[k,l(s)])),mao:m&&{...l(m),n:1}}};
 const recebeEst=(o,a)=>{if(!Array.isArray(a))return;const n=a.map(v=>num(v));o.tx=n[0];o.ty=num(n[1],-10,90);o.tz=n[2];o.tyaw=n[3];o.pit=n[4];o.f=n[5]|0;o.hp=num(n[6],0,100);o.nv=num(n[7],1,999)|0;o.mo=num(n[8],0,MOK.length)|0;if(!o.veio){o.veio=1;o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}o.visto=performance.now()};
 // estado do mundo que o visitante copia
-const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi','trv','gu','cr','tor'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal','ru','su','mo','din','dep','c2','sl','sx'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
+const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi','trv','gu','cr','tor','ev'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal','ru','su','mo','din','dep','c2','sl','sx','pod','evl'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
 const estMundo=()=>({ds:DIA_SEG/60,fn:estF(),...Object.fromEntries(CMUNDO.map(k=>[k,S[k]])),c:Object.fromEntries(Object.entries(S.c).filter(([k])=>ehCM(k))),cv:C?{povo:C.povo,onda:C.onda,d:C.d,inv:C.inv||0}:null,bt:BT?[BT.k,BT.onda]:null,db:[...danoBl].slice(0,250)});
 function copiaMundo(m){if(!m||typeof m!=='object')return;const o0=S.bt?.[1]||0;const q=limpaS({...m,cv:null,v:1,sem:S.sem,gen:S.gen,inv:[]});ligaDia(m.ds);copiaF(m.fn);for(const k of CMUNDO)S[k]=q[k];{const o=S.hi.k.ob;NS=o?{vis:1,x:o[0],z:o[2]}:null}for(const k in S.c)if(ehCM(k))delete S.c[k];for(const k in q.c)if(ehCM(k))S.c[k]=q.c[k];danoBl.clear();for(const d of Array.isArray(m.db)?m.db:[])if(Array.isArray(d)&&/^-?\d+,\d+,-?\d+$/.test(d[0])&&d[1]>0)danoBl.set(d[0],num(d[1]));S.bt=Array.isArray(m.bt)?[String(m.bt[0]),num(m.bt[1],0,3)|0]:null;if(S.bt&&S.bt[1]>1&&S.bt[1]!==o0&&!J.morto&&ftL?.q.k===S.bt[0])cura(vidaMax(S)*.3,1);
   if(m.cv&&Object.hasOwn(POVOS,m.cv.povo)){C=C||{t:99,pausa:0,lado:0,nasceu:1,rede:1};C.povo=m.cv.povo;C.onda=num(m.cv.onda,0,6)|0;C.d=num(m.cv.d,0,1e6);C.inv=num(m.cv.inv,0,4)|0}else C=null;ultH=''}
@@ -140,7 +140,7 @@ function evH(g,m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
 function dormeCo(){if(souC()){paraH({sono:1});return avisa('Esperando os outros dormirem',1)}querDormir(0,meuNome())}
 function querDormir(n,nome){const t=performance.now(),l=[0,...CO.g.filter(g=>g.dentro&&g.P.C.vivo).map(g=>g.n)];CO.sono[n]=t;const q=l.filter(k=>t-(CO.sono[k]||-1e9)<45000).length;if(q<l.length)return geral(()=>avisa(`${nome} quer dormir: ${q} de ${l.length}. Todos precisam tocar em Dormir`,1));const m=negaSono();if(m)return geral(()=>avisa(m,1));CO.sono={};S.hora=1;for(const e of E)if(!e.b.manso)some(e);limpaE();todos({bd:1});acorda()}
 function acorda(){S.c.dormiu=1;S.hp=Math.min(vidaMax(S),S.hp+vidaMax(S)*.5);cartaz('Bom dia','Vocês descansaram e recuperaram vida.');salvar()}
-function premioC(venceu,alva){if(venceu){S.c.cercos++;if(!alva)S.c.comandante=(S.c.comandante||0)+1;const k=kCerco(S.dia),ins=(alva?3:6)+k*(alva?1:2),it=itemQualquer(S.nv+2+k,{mn:alva?1:3});da(S,it);da(S,'insignia',ins);da(S,'fragcj',alva?1:3);xp(60+40*k);achou(it);cartaz(alva?'Vocês resistiram ao Cerco':'O Cerco acabou: vitória!',`Prêmio: ${nomeDe(it)} (${rarDe(it).n}), ${ins} insígnias e ${alva?'1 fragmento':'3 fragmentos'} de conjunto.`,'/vitoria')}else cartaz(alva?'Eles levaram a melhor':'Derrubaram o estandarte','Reforcem a base juntos para a próxima.','/derrota');mudou()}
+function premioC(venceu,alva){if(venceu){S.c.cercos++;if(!alva)S.c.comandante=(S.c.comandante||0)+1;const k=Math.max(1,numC()-1),ins=(alva?3:6)+k*(alva?1:2),it=itemQualquer(S.nv+2+k,{mn:alva?1:3});da(S,it);da(S,'insignia',ins);da(S,'fragcj',alva?1:3);xp(60+40*k);achou(it);cartaz(alva?'Vocês resistiram ao Cerco':'O Cerco acabou: vitória!',`Prêmio: ${nomeDe(it)} (${rarDe(it).n}), ${ins} insígnias e ${alva?'1 fragmento':'3 fragmentos'} de conjunto.`,'/vitoria')}else cartaz(alva?'Eles levaram a melhor':'Derrubaram o estandarte','Reforcem a base juntos para a próxima.','/derrota');mudou()}
 
 // ---------- entrar na sala ----------
 async function entraSala(cod){cod=limpaCod(cod);if(CO||cod.length<5)return avisa('O código tem 5 letras e números');if(FN)return avisa('Saia da Fenda antes de entrar na sala');if(C)return avisa('Termine o Cerco antes de entrar numa sala');salvar();
@@ -189,6 +189,8 @@ function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.cb)mostraCombo(m.cb);
   else if(m.tr)triade();
   else if(Array.isArray(m.cx))voltaCv(m.cx);
+  else if(Array.isArray(m.evp))premioEv(String(m.evp[0]),m.evp[1],m.evp[2]);
+  else if(m.evn){const e=limpaEv({id:0,px:0,a:m.evn});if(e.a){evEu().a=e.a;anunciaEv(e.a)}}
   else if(Array.isArray(m.cp))premioCv(String(m.cp[0]),m.cp[1]);
   else if(Array.isArray(m.gp))premioG(String(m.gp[0]),m.gp[1]);
   else if(m.sg)ganhaSu(CARGA.aliado);
