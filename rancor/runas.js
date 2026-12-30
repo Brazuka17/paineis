@@ -9,20 +9,20 @@ const RUNAH={
   ladino:[[['Passo Duplo','Dá para usar de novo em até 3 segundos, sem esperar.'],['Leque de Lâminas','Fere todos em volta de onde você aparece.'],['Fuga','Atordoa quem ficou para trás e recupera 10% da sua vida.']],[['Fumaça Tóxica','A fumaça fica por 5 segundos e envenena.'],['Véu Longo','Você some por 8 segundos, em vez de 5.'],['Emboscada','O primeiro golpe que tirar você do Véu causa um dano enorme.']]],
   necromante:[[['Guarda de Osso','Enquanto houver um servo de pé, você recebe 20% menos dano.'],['Sacrifício','Ao chamar de novo, os servos antigos explodem.'],['Horda','Vêm 2 servos a mais, mas duram metade do tempo.']],[['Ceifa','Cada inimigo drenado dá uma alma.'],['Maldição','Quem foi drenado fica envenenado por 6 segundos.'],['Laço','Puxa os drenados para perto e prende por 2 segundos.']]],
   druida:[[['Espinhos Vivos','As raízes também ferem forte na hora.'],['Seiva','Cada inimigo preso recupera 5% da sua vida, até 30%.'],['Semente','As raízes brotam de novo no mesmo lugar 3 segundos depois.']],[['Garra Antiga','O urso bate 30% mais forte, mas dura 9 segundos.'],['Couro de Pedra','O urso recebe 60% menos dano, em vez de 40%.'],['Rugido','Ao virar urso, atordoa e provoca quem está perto.']]]};
-const novoRu=()=>({}),runaDe=(k,cl=S.cl)=>{const v=S.ru?.[cl]?.[k]|0;return v&&S.nv>=RUN_NV[k][v-1]?v:0},temR=(k,n)=>!!S.cl&&!J?.remoto&&runaDe(k)===n;
+const novoRu=()=>({}),runaDe=(k,cl=S.cl)=>{const v=S.ru?.[cl]?.[k]|0;return v&&S.nv>=RUN_NV[k][v-1]?v:0},temR=(k,n,cl=S.cl)=>pasS(S,cl)>0&&!J?.remoto&&runaDe(k,cl)===n;
 const limpaRu=o=>{const r={};for(const c in CLASSES)if(Array.isArray(o?.[c]))r[c]=[0,1].map(k=>[1,2,3].includes(o[c][k])?o[c][k]:0);return r};
-const espRuna=k=>k===0&&temR(0,3)&&S.cl==='mago'?.6:1;
+const espRuna=(k,cl=S.cl)=>k===0&&cl==='mago'&&temR(0,3,cl)?.6:1;
 // ---------- efeitos à parte do código da habilidade
 let RUT=[];/* o que acontece depois: [tempo, função] */const depoisR=(t,f)=>RUT.push([t,f]);
 const nuvemR=(p,r,t,c,fn)=>zona({x:p.x,y:p.y,z:p.z,r,t,cada:.5,tipo:'runa',c,fn}),pertoNo=(r,p,f)=>{for(const e of perto(r,p))f(e)};
 // dano maior dentro do Círculo de Luz com Solo Sagrado
-const multR=()=>S.cl==='curandeiro'&&typeof J!=='undefined'&&J&&temR(1,1)&&ZONAS.some(z=>z.tipo==='luz'&&!z.fim&&distE(J,z)<z.r&&Math.abs(J.y-z.y)<3)?1.25:1;
+const multR=()=>typeof J!=='undefined'&&J&&temR(1,1,'curandeiro')&&ZONAS.some(z=>z.tipo==='luz'&&!z.fim&&distE(J,z)<z.r&&Math.abs(J.y-z.y)<3)?1.25:1;
 // antes da habilidade. ini guarda de onde o jogador saiu
-function antesRuna(k){const f=forcaH();FXS.ini={x:J.x,y:J.y,z:J.z};FXS.luzB=S.hp/vidaMax(S);
-  if(S.cl==='mago'&&!k&&temR(0,2)){efeito('vazio',J.x,J.y+1,J.z,9,{t:.5});pertoNo(10,J,e=>{const l=distE(e,J);if(l>4&&!e.b.sob){const q=(e.b.papel||e.cap?.4:1)*(l-3.8),x=e.x+(J.x-e.x)/l*q,z=e.z+(J.z-e.z)/l*q;for(const h of[0,1,2])if(!ocupa(x,e.y+h+.02,z,e.w,e.h)){if(e.remoto||souC())empurra(e,J,-14);else{e.x=x;e.z=z;e.y+=h}break}}})}
-  if(S.cl==='necromante'&&!k&&temR(0,2)){let n=0;for(const s of SERVOS)if(!s.tipo&&s.t>0){n++;efeito('alma',s.x,s.y+1,s.z,4,{t:.5});pertoNo(3.4,s,e=>fere(e,f*1.1,{magico:1}))}if(n)SOM.toca('bomba')}}
+function antesRuna(k,cl=S.cl){const f=forcaH();FXS.ini={x:J.x,y:J.y,z:J.z};FXS.luzB=S.hp/vidaMax(S);
+  if(cl==='mago'&&!k&&temR(0,2,cl)){efeito('vazio',J.x,J.y+1,J.z,9,{t:.5});pertoNo(10,J,e=>{const l=distE(e,J);if(l>4&&!e.b.sob){const q=(e.b.papel||e.cap?.4:1)*(l-3.8),x=e.x+(J.x-e.x)/l*q,z=e.z+(J.z-e.z)/l*q;for(const h of[0,1,2])if(!ocupa(x,e.y+h+.02,z,e.w,e.h)){if(e.remoto||souC())empurra(e,J,-14);else{e.x=x;e.z=z;e.y+=h}break}}})}
+  if(cl==='necromante'&&!k&&temR(0,2,cl)){let n=0;for(const s of SERVOS)if(!s.tipo&&s.t>0){n++;efeito('alma',s.x,s.y+1,s.z,4,{t:.5});pertoNo(3.4,s,e=>fere(e,f*1.1,{magico:1}))}if(n)SOM.toca('bomba')}}
 // depois da habilidade, dentro de comHab
-function poderRuna(k){const n=runaDe(k),f=forcaH(),i=FXS.ini||J;if(!n)return;const q=S.cl+k+n;
+function poderRuna(k,cl=S.cl){const n=runaDe(k,cl),f=forcaH(),i=FXS.ini||J;if(!n)return;const q=cl+k+n;
   if(q==='guardiao02'){let d=0;const x=-Math.sin(J.yaw),z=-Math.cos(J.yaw);const l=new Set();for(let t=.5;t<=5;t+=.5){if(ocupa(J.x+x*.5,J.y+.05,J.z+z*.5,J.w,J.h)){if(ocupa(J.x+x*.5,J.y+1.05,J.z+z*.5,J.w,J.h))break;J.y+=1.02}J.x+=x*.5;J.z+=z*.5;d=t;pertoNo(1.8,J,e=>l.add(e))}for(const e of l){aplica(e,'tonto',1.4);fere(e,f*.9);if(!e.fora)empurra(e,J,6)}if(d)efeito('poeira',J.x,J.y+1,J.z,3,{t:.4})}
   if(q==='guardiao11')pertoNo(12,J,e=>{e.itm=J.rel+6;solta(e.x,e.y+e.h,e.z,['#8a6bd0','#3d2a52'],8,1.4,.6,.12)});
   if(q==='guardiao12'){const m=perto(12).length;if(m)cura(vidaMax(S)*Math.min(.24,m*.04),1)}
@@ -47,11 +47,11 @@ function poderRuna(k){const n=runaDe(k),f=forcaH(),i=FXS.ini||J;if(!n)return;con
 function vigiaRu(dt){const F=FXS;if(RUT.length){const l=RUT;RUT=[];for(const q of l)if((q[0]-=dt)<=0)comHab(q[1]);else RUT.push(q);limpaE()}if(F.pas2>0)F.pas2-=dt;if(F.emb>0)F.emb-=dt;if(J.sopro>0)J.sopro-=dt;if(J.rnv>0&&!J.morto){J.rnv-=dt;cura(J.rnvQ*dt)}}
 const limpaRunas=()=>{RUT=[];if(J){J.sopro=J.rnv=0;J.sup=null}};
 // depois de gastar a espera
-function espRunaFim(k){if(!k&&FXS.volta0){FXS.volta0=0;J.rec.h0=.4}if(!k&&FXS.metade){FXS.metade=0;J.rec.h0*=.5}}
+function espRunaFim(k,cl=S.cl){const h=hk(cl,0);if(!k&&FXS.volta0){FXS.volta0=0;J.rec[h]=.4}if(!k&&FXS.metade){FXS.metade=0;J.rec[h]*=.5}}
 const golpeRuna=e=>{if(FXS.emb>0&&!e.fora){FXS.emb=0;SEMC++;fere(e,forcaH()*3.2,{crit:1});SEMC--;efeito('corte',e.x,e.y+1.2,e.z,4,{t:.3});numero(e.x,e.y+e.h+.6,e.z,'EMBOSCADA!','crit')}};
 // ---------- tela
 const GLIFO=['','M6 4v16M6 8l9-4M6 14l9-4','M7 4v16M17 4v16M7 9l10 6M17 9L7 15','M12 3v18M12 8L5 13M12 8l7 5M5 5h14'],svgR=(n,c)=>`<svg viewBox="0 0 24 24" style="stroke:${c}"><path d="${GLIFO[n]}"/></svg>`;
-function linhaRunas(cl,k){const c=CLASSES[cl].c,at=S.ru?.[cl]?.[k]|0;return`<div class="runs">${RUNAH[cl][k].map(([n,t],i)=>{const nv=RUN_NV[k][i],tr=S.nv<nv,on=at===i+1&&!tr;return`<button class="runa${on?' on':''}${tr?' tr':''}" style="--c:${c}"${S.cl===cl?` data-a="runa" data-q="${k}:${i+1}"`:' disabled'}>${svgR(i+1,tr?'#8a8378':c)}<span><b>${n}</b>${tr?`<small>nível ${nv}</small>`:on?'<small>em uso</small>':''}<em>${t}</em></span></button>`}).join('')}</div>`}
-function poeRuna(q){const[k,n]=q.split(':').map(Number);if(!S.cl||!RUNAH[S.cl][k]?.[n-1])return;if(S.nv<RUN_NV[k][n-1])return avisa(`Esta runa abre no nível ${RUN_NV[k][n-1]}`);if(C||FN)return avisa(C?'Não dá para trocar durante o Cerco':'Não dá para trocar dentro da Fenda');S.ru=S.ru||{};const r=S.ru[S.cl]=S.ru[S.cl]||[0,0];r[k]=r[k]===n?0:n;SOM.toca('equipa');mudou();salvar();desenhaPainel()}
+function linhaRunas(cl,k){const c=CLASSES[cl].c,at=S.ru?.[cl]?.[k]|0;return`<div class="runs">${RUNAH[cl][k].map(([n,t],i)=>{const nv=RUN_NV[k][i],tr=S.nv<nv,on=at===i+1&&!tr;return`<button class="runa${on?' on':''}${tr?' tr':''}" style="--c:${c}"${temCl(cl)?` data-a="runa" data-q="${cl===S.cl?'':cl+':'}${k}:${i+1}"`:' disabled'}>${svgR(i+1,tr?'#8a8378':c)}<span><b>${n}</b>${tr?`<small>nível ${nv}</small>`:on?'<small>em uso</small>':''}<em>${t}</em></span></button>`}).join('')}</div>`}
+function poeRuna(q){const p=q.split(':'),cl=p.length>2?p.shift():S.cl,[k,n]=p.map(Number);if(!temCl(cl)||!RUNAH[cl][k]?.[n-1])return;if(S.nv<RUN_NV[k][n-1])return avisa(`Esta runa abre no nível ${RUN_NV[k][n-1]}`);if(C||FN)return avisa(C?'Não dá para trocar durante o Cerco':'Não dá para trocar dentro da Fenda');S.ru=S.ru||{};const r=S.ru[cl]=S.ru[cl]||[0,0];r[k]=r[k]===n?0:n;SOM.toca('equipa');mudou();salvar();desenhaPainel()}
 // avisa ao subir de nível: a é o nível antigo, b o novo
 function avisaRuna(a,b){if(!S.cl)return;if(a<SU_NV&&b>=SU_NV)cartaz(`Suprema: ${SUPREMA[S.cl][0]}`,`${SUPREMA[S.cl][2]} Carrega com combos: use uma habilidade, acerte 3 golpes e use a outra.`,S.cl);for(const k of[0,1])RUN_NV[k].forEach((nv,i)=>{if(nv>a&&nv<=b)cartaz(`Runa nova: ${RUNAH[S.cl][k][i][0]}`,`${CLASSES[S.cl].h[k][0]}: ${RUNAH[S.cl][k][i][1]} Ponha na aba Classe.`,S.cl)})}

@@ -25,7 +25,7 @@ function triade(){J.tri=12;if(!J.morto)cura(vidaMax(S)*.25,1);SOM.toca('nivel');
 // ---------- habilidades vistas e sentidas pelos amigos
 const paraG=m=>{if(CO)CO.host?todos({gr:m}):paraH({gr:m})};
 const VISH={guardiao:['anel','anel'],mago:['nova','raio'],cacador:['chuva','lascas'],curandeiro:['cura','feixe'],ladino:['poeira','poeira'],necromante:['alma','alma'],druida:['raizes','raizes']};
-function usouHab(k){if(!CO||!S.cl)return;paraG({hb:[S.cl,k,r2(J.x),r2(J.y),r2(J.z)]});if(S.cl==='curandeiro')(!k||!temCj('aurora',6))&&paraG(k?{lz:[r2(J.x),fl(J.y+.1),r2(J.z),temCj('aurora',4)?12:8]}:{cu:[.25,r2(J.x),r2(J.z),9]})}
+function usouHab(k,cl=S.cl){if(!CO||!S.cl)return;paraG({hb:[cl,k,r2(J.x),r2(J.y),r2(J.z)]});if(cl==='curandeiro')(!k||!temCj('aurora',6))&&paraG(k?{lz:[r2(J.x),fl(J.y+.1),r2(J.z),temCj('aurora',4)?12:8]}:{cu:[.25,r2(J.x),r2(J.z),9]})}
 function evG(m){if(!m||typeof m!=='object')return;if(Array.isArray(m.hb)){const[cl,k]=m.hb,[x,y,z]=m.hb.slice(2).map(v=>num(v));if(Object.hasOwn(VISH,cl)&&distE({x,z},J)<60){SOM.toca(SOMH[cl][k?1:0],{x,z});efeito(VISH[cl][k?1:0],x,y+1.2,z,cl==='mago'&&!k||cl==='guardiao'?10:4,{t:.7,de:.2});anel(x,y,z,2.4,[CLASSES[cl].c,'#ffffff'],24)}}
   else if(Array.isArray(m.cu)){const[p,x,z,r]=m.cu.map(v=>num(v));if(!J.morto&&distE({x,z},J)<Math.min(12,r)){cura(vidaMax(S)*Math.min(.35,Math.max(0,p)),1);S.veneno=0;J.est.preso=0;efeito('cura',J.x,J.y+1.3,J.z,2.6,{t:.8,sobe:.8})}}
   else if(Array.isArray(m.su))supGrupo(m.su);
@@ -34,7 +34,7 @@ function evG(m){if(!m||typeof m!=='object')return;if(Array.isArray(m.hb)){const[
 // ---------- cair e levantar
 const DEPE=25,temGenteDePe=()=>!!CO&&(CO.host?CO.g.some(g=>g.dentro&&g.P.C.vivo&&!(g.o.f&1)):CO.pronto&&CO.P.C.vivo&&[...CO.o.values()].some(o=>!(o.f&1)&&performance.now()-o.visto<5000));
 const caidoPerto=()=>CO&&!J.morto?outros().filter(o=>o.f&1&&o.veio&&distE(o,J)<2.8&&Math.abs(o.y-J.y)<2.5).sort((a,b)=>distE(a,J)-distE(b,J))[0]:null;
-function comecaLevanta(n){const o=outros().find(o=>o.id===+n||o.n===+n);if(!o||J.lev)return;const T=S.cl==='curandeiro'?1.2:3;J.lev={n:nDe(o),o,t:T}}
+function comecaLevanta(n){const o=outros().find(o=>o.id===+n||o.n===+n);if(!o||J.lev)return;const T=temCl('curandeiro')?1.2:3;J.lev={n:nDe(o),o,t:T}}
 const nDe=o=>CO.host?CO.g.find(g=>g.o===o)?.n:o.id;
 function levanta(n,p){if(CO.host){const g=CO.g.find(g=>g.n===n);if(n===0)levantado(p);else g?.ev.push({le:p})}else paraH({le:[n,p]})}
 function levantado(p){if(!J.morto||!J.caido)return;J.morto=0;J.caido=0;J.est={};S.veneno=0;S.hp=vidaMax(S)*num(p,.2,.8);J.imune=2.5;cartT=0;$('#cartaz').hidden=true;SOM.toca('nivel');efeito('cura',J.x,J.y+1.3,J.z,2.8,{t:.8,sobe:.8});avisa('Você voltou à luta',1);salvar()}
@@ -57,7 +57,7 @@ function vota(s){if(!votoA||votoA.ja)return;votoA.ja=true;$('#voto').classList.a
 $('#voto').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-v]');if(!b)return;e.preventDefault();e.stopPropagation();vota(+b.dataset.v)});
 // ---------- a cada passo
 function animaGrupo(dt){if(J.esc>0)J.esc-=dt;if(J.tri>0)J.tri-=dt;S.tri=J.tri>0?1:0;if(!CO){if(votoA)tiraVoto();if(J.caido&&J.morto>3.2)J.morto=3.2;J.lev=null;return}
-  if(J.caido&&J.morto>3.2&&!FN&&!temGenteDePe())J.morto=3.2;if(J.caido&&emI()&&CO.host&&nJog()<2){J.caido=0;J.morto=Math.min(J.morto,3.2)}const l=J.lev;if(l){if(J.morto||!(l.o.f&1)||distE(l.o,J)>3.6||!outros().includes(l.o))J.lev=null;else{solta(l.o.x+rnd(-.5,.5),l.o.y+.4,l.o.z+rnd(-.5,.5),['#a5e08c','#ffffff'],1,1,.5,.1,-1);if((l.t-=dt)<=0){J.lev=null;levanta(l.n,S.cl==='curandeiro'?.7:.4);S.c.levantou=(S.c.levantou||0)+1;SOM.toca('nivel');avisa(`Você levantou ${l.o.nome}`,1);xp(10)}}}
+  if(J.caido&&J.morto>3.2&&!FN&&!temGenteDePe())J.morto=3.2;if(J.caido&&emI()&&CO.host&&nJog()<2){J.caido=0;J.morto=Math.min(J.morto,3.2)}const l=J.lev;if(l){if(J.morto||!(l.o.f&1)||distE(l.o,J)>3.6||!outros().includes(l.o))J.lev=null;else{solta(l.o.x+rnd(-.5,.5),l.o.y+.4,l.o.z+rnd(-.5,.5),['#a5e08c','#ffffff'],1,1,.5,.1,-1);if((l.t-=dt)<=0){J.lev=null;levanta(l.n,temCl('curandeiro')?.7:.4);S.c.levantou=(S.c.levantou||0)+1;SOM.toca('nivel');avisa(`Você levantou ${l.o.nome}`,1);xp(10)}}}
   if(CO.host){for(const e of E)if(e.mk&&(e.mk.t-=dt)<=0)e.mk=null;if(CO.voto&&(CO.voto.t-=dt)<=0)contaVoto(1)}if(votoA&&(votoA.t-=dt)<-4)tiraVoto()}
 const combosDaSala=()=>{const l=[...new Set([S.cl,...outros().map(o=>o.cl)].filter(Boolean))],r=[];for(let i=0;i<l.length;i++)for(let k=i+1;k<l.length;k++){const[n,ef]=COMBOS[COMBOK[comboDe(l[i],l[k])]];r.push(`<li><b>${n}</b> <small>${CLASSES[l[i]].n} e ${CLASSES[l[k]].n}</small><br>${COMBOT[ef]}</li>`)}return`<h3>Combos desta sala</h3><p style="font-size:14px">Uma habilidade marca o inimigo por 5 segundos. O golpe de um amigo de outra classe fecha o combo. Tanque, dano e suporte juntos em 20 segundos formam a Tríade: cura e +25% de dano.</p>${r.length?`<ul class="cbs">${r.join('')}</ul>`:'<p style="font-size:14px;color:var(--fraca)">Os combos aparecem quando houver duas classes diferentes na sala.</p>'}`};
 // ---------- parte 3: Fendas em grupo
