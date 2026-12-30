@@ -17,7 +17,7 @@ const SETS={
   cortes:{cl:'ladino',n:'Mil Cortes',de:'dos',est:'Velocidade',c:'#dfe6ee',a:{vel:8,crit:5},t4:'Cada golpe seguido acelera o próximo em 5%, até 50%.',t6:'Com a velocidade no máximo, cada golpe acerta duas vezes.'},
   sombra:{cl:'ladino',n:'Sombra Dupla',de:'da',est:'Crítico',c:'#7a6aa8',a:{crit:7,dano:10},t4:'Derrubar um inimigo zera a espera do Passo de Sombra.',t6:'O Passo de Sombra deixa um clone que luta por 8 segundos.'},
   vibora:{cl:'ladino',n:'Víbora',de:'da',est:'Veneno',c:'#7bd04a',a:{dano:10,roubo:2},t4:'Os golpes envenenam, e o veneno soma até 5 vezes.',t6:'+30% de dano em quem está envenenado. Quando ele cai, o veneno passa para quem está perto.'},
-  legiao:{cl:'necromante',n:'Legião',de:'da',est:'Exército',c:'#e4dcc6',a:{vida:20,dano:10},t4:'Os Servos de Osso duram 45 segundos, e vêm 2 a mais.',t6:'Até 10 servos. Quando um se desfaz, explode.'},
+  legiao:{cl:'necromante',n:'Legião',de:'da',est:'Exército',c:'#e4dcc6',a:{vida:20,dano:10},t4:'Os Servos de Osso duram 5 minutos, e vêm 2 a mais.',t6:'Até 10 servos. Quando um se desfaz, explode.'},
   ossos:{cl:'necromante',n:'Rei dos Ossos',de:'do',est:'Um servo',c:'#b79bff',a:{vida:20,defesa:8},t4:'Os servos batem 60% mais forte.',t6:'Todos os servos viram um gigante só, que acerta em área e atrai os inimigos.'},
   peste:{cl:'necromante',n:'Peste Carmesim',de:'da',est:'Dreno',c:'#d0324f',a:{roubo:3,vida:16},t4:'O Dreno de Vida alcança 10 blocos e cura 60% mais.',t6:'O Dreno fica ligado por 8 segundos e anda com você.'},
   urso:{cl:'druida',n:'Urso Ancestral',de:'do',est:'Tanque',c:'#a87b4c',a:{vida:26,defesa:8},t4:'O urso bate 35% mais forte.',t6:'Cada golpe acertado segura a forma de urso por mais tempo.'},

@@ -274,3 +274,8 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `comoter.js`: `COMO`, `fontesDe`, `botaoC`. Item novo precisa ter fonte (teste como.py cobra todos). COV 21.
 - "Qual Cerco é este" é `numC()`, nunca `kCerco(S.dia)`: o rancor antecipa Cercos. Dentro de `fimCerco`/`premioC` o Cerco vencido é `numC()-1`. Bug visto pelo Rafa: Metal estelar trancado no 7º Cerco.
 - Testes: poderes, como, dupla, evgrupo.
+
+## v62
+- `amigo(e)`: minifenda (`b.mini`) e inimigo da história (`e.hi`) nunca são amigos, nem com pacto; a regra do pacto virou `amigoP`. Bug visto pelo Rafa: com pacto dos Demônios, as três minifendas do Ato V eram invulneráveis.
+- Servos: `servoT()` 180 s (Legião 300, Horda metade). `chamaServos` renova quem está de pé e completa até o teto. `vagaS` dá uma vaga a cada um nos flancos (atrás fica a câmera). `separaC(dt)` afasta servos, aliados e inimigos encostados; Soberano, totem e carroça não são empurrados; visitante só move os próprios servos.
+- Rei Caído: 60 s em campo (`reiV()`); `J.sup` dele dura só 2 s para não travar montaria; a carga só volta a subir quando ele some.

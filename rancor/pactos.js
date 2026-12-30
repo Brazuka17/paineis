@@ -1,6 +1,6 @@
 // Pactos com os povos: um estandarte por vez, com ganho, renúncia, traição e despedida honrada.
 const PAC_B=new Map(Object.entries(PACTOS).map(([k,p])=>[B[p.bloco],k]));
-const amigo=e=>!!e.ali||!e.bravo&&!e.cerco&&e.t==='lobo'&&temCl('druida')||!e.bravo&&!e.cerco&&!!S.pac&&(e.b.povo===S.pac.povo||e.t==='lobo'&&S.pac.povo==='verdanos');
+/* minifenda e inimigo da história nunca são amigos, nem com pacto: senão nenhum golpe os atinge */const amigo=e=>!!e.ali||!e.b.mini&&!e.hi&&amigoP(e),amigoP=e=>!e.bravo&&!e.cerco&&e.t==='lobo'&&temCl('druida')||!e.bravo&&!e.cerco&&!!S.pac&&(e.b.povo===S.pac.povo||e.t==='lobo'&&S.pac.povo==='verdanos');
 const COR_P={verdanos:'#8fd07a',rochanos:'#b9c6dc',orcs:'#f0906a',golens:'#ff9a5a',demonios:'#ff7a8a'},nPac=()=>POVOS[S.pac.povo].n;
 // motivo para não poder fincar aqui; vazio quando pode
 function negaPac(povo,x,z){if(C)return'Agora não: o Cerco já começou';if(BT)return'Agora não: termine a batalha do santuário';if(S.trai===povo||S.traiF===povo)return`Os ${POVOS[povo].n} só voltam a conversar depois da vingança deles`;if(S.pac)return'Um pacto por vez. Toque no estandarte atual para romper ou se despedir';if(!S.est||Math.hypot(S.est[0]-x,S.est[2]-z)>14)return'Finque perto do estandarte da sua base';return''}

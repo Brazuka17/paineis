@@ -23,7 +23,7 @@ if __name__=='__main__':
     c('Alvorada: vida cheia, sem veneno, intocável por 4 s',"su('curandeiro');S.hp=10;S.veneno=5;usaSu();const v=S.hp;par();apanha(500,al[0]);const w=S.hp;roda(4.3);J.imune=Math.min(J.imune,0);return[v===vidaMax(S)&&w===v&&!S.veneno&&dano()>0,v,w]")
     c('Dança: 10 golpes em 2 s, e nada acerta',"su('ladino');usaSu();par();const h=S.hp;apanha(500,al[0]);const w=S.hp;roda(2.3);return[w===h&&J.imune<=.05&&dano()>forcaH()*13&&!J.sup,J.imune,dano()/forcaH()]")
     c('Dança sem ninguém não quebra',"su('ladino',30,[]);usaSu();roda(2.5);return!J.sup")
-    c('Rei Caído luta 20 s e some',"su('necromante');usaSu();par();const n=SERVOS.filter(s=>s.tipo==='rei').length;roda(8);const a=dano();roda(14);return[n===1&&a>0&&!SERVOS.some(s=>s.tipo==='rei'&&s.t>0),n,a]")
+    c('Rei Caído luta 60 s, a carga espera, e some',"su('necromante');usaSu();par();const n=SERVOS.filter(s=>s.tipo==='rei').length;roda(8);const a=dano(),livre=!J.sup&&negaSubir()!=='Espere a habilidade acabar';ganhaSu(30);const c0=S.su;roda(47);const vivo=SERVOS.some(s=>s.tipo==='rei'&&s.t>0);roda(6);ganhaSu(30);return[n===1&&a>0&&livre&&c0===0&&vivo&&S.su>=30&&!SERVOS.some(s=>s.tipo==='rei'&&s.t>0),n,a]")
     c('Mata prende, envenena e cura',"su('druida');S.hp=20;J.semDano=0;usaSu();const q=al.every(e=>tem(e,'preso')&&tem(e,'veneno'));al.forEach(e=>e.cd=1e9);roda(8.3);return[q&&S.hp>20+vidaMax(S)*.4,S.hp,vidaMax(S)]")
     c('não fecha combo da classe nem usa a espera',"su('mago');usaSu();return FXS.seqK===-1&&!(J.rec.h0>0)")
     c('vira urso com a suprema ligada',"su('druida');usaHab(1);usaSu();roda(1);return!!J.sup&&J.urso>0")
