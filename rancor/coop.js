@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[21,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[24,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -39,7 +39,7 @@ function tiroVis(a){if(!Array.isArray(a)||!TIPOS_T.has(a[0])||TIROS.length>90)re
 const apanhaR=(d,de,o={})=>{J.g.ev.push({da:[r2(d),de?.id||0,o.magico?1:0,o.semBloq?1:0]})};
 
 // ---------- blocos e baús ----------
-const PROIB=['estandarte','pacver','pacroc','pacorc','pacgol','pacdem','monsyl','monbra','monzar','monvul','monmal','sino'],proibC=b=>PROIB.some(k=>B[k]===b);
+const PROIB=['estandarte','pacver','pacroc','pacorc','pacgol','pacdem','monsyl','monbra','monzar','monvul','monmal','sino','trossos','trgelo','trbrasa','trrival','trcerco','trtor','trinf','trpoder','trferas'],proibC=b=>PROIB.some(k=>B[k]===b);
 // o que o visitante não pode quebrar: o centro da base e os baús
 const proibQ=(id,a)=>souC()&&(proibC(id)||id===B.bau||W.le(a.x,a.y+1,a.z)===B.estandarte);
 function blocoRede(l){if(!Array.isArray(l))return;CO.ap=1;try{const sj=new Set();for(let i=0;i+3<l.length&&i<8000;i+=4){const[x,y,z,id]=l.slice(i,i+4).map(v=>v|0);if(y<1||y>=ALT-2||Math.abs(x)>5e5||Math.abs(z)>5e5||id&&!BL[id])continue;if(W.P.has(W.ch(x>>4,z>>4))){const era=W.le(x,y,z);if(era===id)continue;if(l.length<17)SOM.toca(id?'poe':'q_'+matS(era),{x,z,v:.8});W.poe(x,y,z,id);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a?a<0?(x&15)<2:(x&15)>13:1)&&(b?b<0?(z&15)<2:(z&15)>13:1))sj.add(W.ch((x>>4)+a,(z>>4)+b))}else{W.anota(x,y,z,id);if(OPER.w)OPER.muda.push(x,y,z,id)}}for(const k of sj)if(malhas.has(k))sujos.add(k)}finally{CO.ap=0}}
@@ -70,11 +70,11 @@ const meuEst=()=>[r2(J.x),r2(J.y),r2(J.z),r2(J.yaw),r2(J.pit),bandeiras(),Math.m
 const meuPerfil=()=>{const m=EU?.vv||null,l=s=>s&&{i:s.i,n:1,nv:s.nv,r:s.r,f:0,l:s.l,cj:s.cj,at:[]};return{nome:meuNome(),cl:S.cl,c2:temC2()?S.c2:'',d:Math.round(dps(S)),eq:Object.fromEntries(Object.entries(S.eq).filter(([k])=>k!=='amuleto'&&k!=='arma').map(([k,s])=>[k,l(s)])),mao:m&&{...l(m),n:1}}};
 const recebeEst=(o,a)=>{if(!Array.isArray(a))return;const n=a.map(v=>num(v));o.tx=n[0];o.ty=num(n[1],-10,90);o.tz=n[2];o.tyaw=n[3];o.pit=n[4];o.f=n[5]|0;o.hp=num(n[6],0,100);o.nv=num(n[7],1,999)|0;o.mo=num(n[8],0,MOK.length)|0;if(!o.veio){o.veio=1;o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}o.visto=performance.now()};
 // estado do mundo que o visitante copia
-const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi','trv','gu','cr','tor','ev'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal','ru','su','mo','din','dep','c2','sl','sx','pod','evl'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
+const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi','trv','gu','cr','tor','ev','rvs','trf'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal','ru','su','mo','din','dep','c2','sl','sx','pod','evl','tal','bes','cq'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
 const estMundo=()=>({ds:DIA_SEG/60,fn:estF(),...Object.fromEntries(CMUNDO.map(k=>[k,S[k]])),c:Object.fromEntries(Object.entries(S.c).filter(([k])=>ehCM(k))),cv:C?{povo:C.povo,onda:C.onda,d:C.d,inv:C.inv||0}:null,bt:BT?[BT.k,BT.onda]:null,db:[...danoBl].slice(0,250)});
 function copiaMundo(m){if(!m||typeof m!=='object')return;const o0=S.bt?.[1]||0;const q=limpaS({...m,cv:null,v:1,sem:S.sem,gen:S.gen,inv:[]});ligaDia(m.ds);copiaF(m.fn);for(const k of CMUNDO)S[k]=q[k];{const o=S.hi.k.ob;NS=o?{vis:1,x:o[0],z:o[2]}:null}for(const k in S.c)if(ehCM(k))delete S.c[k];for(const k in q.c)if(ehCM(k))S.c[k]=q.c[k];danoBl.clear();for(const d of Array.isArray(m.db)?m.db:[])if(Array.isArray(d)&&/^-?\d+,\d+,-?\d+$/.test(d[0])&&d[1]>0)danoBl.set(d[0],num(d[1]));S.bt=Array.isArray(m.bt)?[String(m.bt[0]),num(m.bt[1],0,3)|0]:null;if(S.bt&&S.bt[1]>1&&S.bt[1]!==o0&&!J.morto&&ftL?.q.k===S.bt[0])cura(vidaMax(S)*.3,1);
   if(m.cv&&Object.hasOwn(POVOS,m.cv.povo)){C=C||{t:99,pausa:0,lado:0,nasceu:1,rede:1};C.povo=m.cv.povo;C.onda=num(m.cv.onda,0,6)|0;C.d=num(m.cv.d,0,1e6);C.inv=num(m.cv.inv,0,4)|0}else C=null;ultH=''}
-const infoE=e=>[e.id,e.t,e.nv,e.cap||null,e.cerco?1:0,e.ac||'',r2(e.x),r2(e.y),r2(e.z),e.max,e.ali?1:0];
+const infoE=e=>[e.id,e.t,e.nv,e.cap||null,e.cerco?1:0,e.ac||'',r2(e.x),r2(e.y),r2(e.z),e.max,e.ali?1:0,e.rv?[e.rv.p,e.rv.k,e.rv.t,e.rv.ci,e.rv.li,e.rv.v]:e.rvg?1:0];
 const estE=e=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.max(1,Math.round(e.hp/e.max*1000)),(e.bravo?1:0)|(e.atq>0?2:0)|(e.foge?4:0)|(e.visto>0?8:0)|(e.mk?(ORDC.indexOf(e.mk.cl)+1)<<4|e.mk.n<<7:0)|(e.aberto>0?512:0)|(e.guarda?1024:0),ESTN.reduce((t,k,i)=>t|(tem(e,k)?1<<i:0),0)];
 function bate(){if(!CO)return;const t=performance.now(),lento=!CO.host&&!CO.direta;
   if(CO.bl.length)mandaBl();
@@ -159,7 +159,7 @@ function ligeiroC(m){if(!CO?.pronto||!m||!(m.q>CO.uq))return;CO.uq=m.q;CO.snT=pe
 function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   if(m.bl)noMundo(m.w,()=>blocoRede(m.bl));
   else if(m.mu)copiaMundo(m.mu);
-  else if(m.ni){const[id,t,nv,cap,ce,ac,x,y,z,mx,ali]=m.ni;if(!Object.hasOwn(BICHO,t)||E1(id)||E.length>140)return;const q=cap&&Object.hasOwn(POVOS,cap.povo||'')?{t,povo:cap.povo,k:Math.abs(cap.k|0)%8,bl:BL[cap.bl]?.s?cap.bl:B.tabua,v:num(cap.v,1,9)}:null;CO.cria=1;try{const e=nasceBicho(t,num(x),num(y),num(z),num(nv,1,999),{...(q?{cap:q}:{}),...(ac?{ac:String(ac)}:{}),cerco:!!ce,...(ali&&BICHO[t].povo?{ali:1,bravo:false}:{})});e.id=id;e.max=num(mx,1,1e7);e.hp=e.max}finally{CO.cria=0}}
+  else if(m.ni){const[id,t,nv,cap,ce,ac,x,y,z,mx,ali,rv]=m.ni,rq=Array.isArray(rv)&&rv[2]===t?limpaRv1({p:rv[0],k:rv[1],t,ci:rv[3],li:rv[4],v:rv[5]}):null;if(!Object.hasOwn(BICHO,t)||E1(id)||E.length>140)return;const q=cap&&Object.hasOwn(POVOS,cap.povo||'')?{t,povo:cap.povo,k:Math.abs(cap.k|0)%8,bl:BL[cap.bl]?.s?cap.bl:B.tabua,v:num(cap.v,1,9)}:null;CO.cria=1;try{const e=nasceBicho(t,num(x),num(y),num(z),num(nv,1,999),{...(q?{cap:q}:{}),...(rq?{rv:rq}:rv===1?{rvg:1}:{}),...(ac?{ac:String(ac)}:{}),cerco:!!ce,...(ali&&BICHO[t].povo?{ali:1,bravo:false}:{})});e.id=id;e.max=num(mx,1,1e7);e.hp=e.max}finally{CO.cria=0}}
   else if(m.mo){const e=E1(m.mo[0]);if(!e)return;e.x=num(m.mo[1]);e.y=num(m.mo[2]);e.z=num(m.mo[3]);e.b.sob&&FN||distE(e,J)<64?morreE1(e):some(e);limpaE()}
   else if(m.da){const e=E1(m.da[1]);apanha(num(m.da[0],0,1e6),e,{magico:m.da[2],semBloq:m.da[3]})}
   else if(m.ap){if(['veneno','preso'].includes(m.ap[0]))aplica(J,m.ap[0],num(m.ap[1],0,12),'',num(m.ap[2],0,1e5))}
@@ -189,7 +189,8 @@ function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.cb)mostraCombo(m.cb);
   else if(m.tr)triade();
   else if(Array.isArray(m.cx))voltaCv(m.cx);
-  else if(Array.isArray(m.evp))premioEv(String(m.evp[0]),m.evp[1],m.evp[2]);
+  else if(Array.isArray(m.evp))premioEv(String(m.evp[0]),m.evp[1],m.evp[2],m.evp[3]);
+  else if(Array.isArray(m.awr))avisoR(num(m.awr[0]),num(m.awr[1],-10,120),num(m.awr[2]),num(m.awr[3],0,20),num(m.awr[4],.1,9));
   else if(m.evn){const e=limpaEv({id:0,px:0,a:m.evn});if(e.a){evEu().a=e.a;anunciaEv(e.a)}}
   else if(Array.isArray(m.cp))premioCv(String(m.cp[0]),m.cp[1]);
   else if(Array.isArray(m.gp))premioG(String(m.gp[0]),m.gp[1]);

@@ -30,13 +30,13 @@ const CJ_NV={vida:1,defesa:1,regen:1},atSet=(S,k,a)=>{const v=SETS[k].a[a]||0;re
 const setSoma=(S,a)=>{let t=0,v;for(const e in S.eq){const k=S.eq[e]?.cj;if(!k||(v||(v={}))[k])continue;v[k]=1;if(temCj(k,2,S))t+=atSet(S,k,a)}return t};
 // essência das Fendas Infinitas: melhorias pequenas e sem fim. A compra fica em infinita.js
 const ESS={dano:['Fúria','+1% de dano',999],vida:['Vigor','+1% de vida',999],pele:['Pele de Pedra','1% menos dano recebido',999],crit:['Precisão','+0,5% de crítico',30],vel:['Ímpeto','+0,5% de velocidade',20],sorte:['Fortuna','+2% de chance de achar itens',30]};
-const essN=(S,k)=>S.fi?.e?.[k]||0,custoEss=n=>1+Math.floor(n/4),essSoma=(S,a)=>a==='crit'||a==='vel'?essN(S,a)*.5:a==='sorte'?essN(S,a)*2:0;
+const essN=(S,k)=>S.fi?.e?.[k]||0,custoEss=n=>1+Math.floor(n/4),essSoma=(S,a)=>(a==='crit'||a==='vel'?essN(S,a)*.5:a==='sorte'?essN(S,a)*2:0)+talSoma(a);
 // estado curto de luta, que não vai para o save
 const FX0=()=>({ct:0,ctT:0,jur:0,jurT:0,lua:0,alvo:null,alvoT:0,seqK:-1,seqN:0,seqT:0,lvA:{}});let FXS=FX0();
 // toda peça de conjunto da própria classe soma um pouco, mesmo misturada
 const pecasCj=S=>{let n=0;for(const e in S.eq){const k=S.eq[e]?.cj;if(k&&pasS(S,SETS[k].cl))n++}return n};
-const luaM=S=>FXS.lua>0&&temCj('lua',6,S)?1.4:1,setDano=S=>{const e0=(1+.01*essN(S,'dano'))*(typeof FN!=='undefined'&&FN?.inf&&podeI('furia')?1.6:1);if(!S.cl)return e0;let m=e0*(1+.06*pecasCj(S));if(temCj('juramento',4,S))m*=1+.6*Math.max(0,1-S.hp/vidaMax(S));if(FXS.jur&&temCj('juramento',6,S))m*=1+.07*FXS.jur;if(temCj('brasa',6,S))m*=1.35;m*=luaM(S)*danoP(S);return m*(pasS(S,'curandeiro')?multR():1)};
-const setVida=S=>(1+.01*essN(S,'vida'))*(temCj('brasa',6,S)?.7:1),setEsp=(k,cl=S.cl)=>k===1&&cl==='mago'&&temCj('tempestade',4)?.6:k===1&&cl==='cacador'&&temCj('armadilhas',4)?.5:1,setPressa=()=>FXS.ct&&temCj('cortes',4)?1+.05*FXS.ct:1;
+const luaM=S=>FXS.lua>0&&temCj('lua',6,S)?1.4:1,setDano=S=>{const e0=(1+.01*essN(S,'dano'))*talDano()*(typeof FN!=='undefined'&&FN?.inf&&podeI('furia')?1.6:1);if(!S.cl)return e0;let m=e0*(1+.06*pecasCj(S));if(temCj('juramento',4,S))m*=1+.6*Math.max(0,1-S.hp/vidaMax(S));if(FXS.jur&&temCj('juramento',6,S))m*=1+.07*FXS.jur;if(temCj('brasa',6,S))m*=1.35;m*=luaM(S)*danoP(S);return m*(pasS(S,'curandeiro')?multR():1)};
+const setVida=S=>(1+.01*essN(S,'vida'))*talVida()*(temCj('brasa',6,S)?.7:1),setEsp=(k,cl=S.cl)=>k===1&&cl==='mago'&&temCj('tempestade',4)?.6:k===1&&cl==='cacador'&&temCj('armadilhas',4)?.5:1,setPressa=()=>FXS.ct&&temCj('cortes',4)?1+.05*FXS.ct:1;
 // ---------- peças
 const tipoCj=(cl,e)=>e==='arma'?armasDe(cl):Object.keys(EQ).filter(i=>EQ[i].eq===e&&!EQ[i].povo&&serveCl(cl,i));
 function pecaCj(k,e,nv){const l=tipoCj(SETS[k].cl,e),s=novoItem(l[Math.random()*l.length|0],nv,{mn:4});delete s.l;delete s.pw;s.cj=k;return s}
@@ -68,7 +68,7 @@ function poderHab(k,cl=S.cl,temCj=(q,n)=>SETS[q].cl===cl&&temCjG(q,n)){const f=f
   if(k===1&&cl==='druida')viraLua()}
 function viraLua(){const f=forcaH();if(temCj('lua',4))comHab(()=>ondaCj(6,(S.forma?f:dps(S))*1.6,['#8fa8e8','#ffffff'],'nova'));if(temCj('lua',6)){J.rec[hk('druida',0)]=0;FXS.lua=5}}
 // golpe de arma que acertou. d é o dano-base do golpe
-function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;if(tok!==FXS.tok){FXS.tok=tok;if(!e.b.manso&&!e.b.totem)seqGolpe()}golpeRuna(e);golpeP(e,d,tiro);if(e.fora)return;
+function golpeu(e,d,tiro,tok){if(!S.cl||J.remoto)return;FXS.alvo=e;FXS.alvoT=6;if(tok!==FXS.tok){FXS.tok=tok;if(!e.b.manso&&!e.b.totem)seqGolpe()}golpeRuna(e);golpeP(e,d,tiro);talGolpe(e,d,tiro);if(e.fora)return;
   if(!tiro){if(temCj('cortes',4)){FXS.ct=Math.min(10,FXS.ct+1);FXS.ctT=3;if(FXS.ct>9&&temCj('cortes',6)){SEMC++;fere(e,d*.6,{cor:'gel'});SEMC--;solta(e.x,e.y+1.2,e.z,['#ffffff','#dfe6ee'],5,3,.3,.08)}}
     if(J.desafio>0&&temCj('trovao',6))for(const o of perto(6,e).filter(o=>o!==e).slice(0,3))raioCj(e,o,d*.5);
     if(J.urso>0&&temCj('urso',6))J.urso=Math.min(12,J.urso+1.2)}

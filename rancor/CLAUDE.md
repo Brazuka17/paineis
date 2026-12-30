@@ -279,3 +279,18 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `amigo(e)`: minifenda (`b.mini`) e inimigo da história (`e.hi`) nunca são amigos, nem com pacto; a regra do pacto virou `amigoP`. Bug visto pelo Rafa: com pacto dos Demônios, as três minifendas do Ato V eram invulneráveis.
 - Servos: `servoT()` 180 s (Legião 300, Horda metade). `chamaServos` renova quem está de pé e completa até o teto. `vagaS` dá uma vaga a cada um nos flancos (atrás fica a câmera). `separaC(dt)` afasta servos, aliados e inimigos encostados; Soberano, totem e carroça não são empurrados; visitante só move os próprios servos.
 - Rei Caído: 60 s em campo (`reiV()`); `J.sup` dele dura só 2 s para não travar montaria; a carga só volta a subir quando ele some.
+
+## v63 (publicada junto na v65)
+- `rivais.js`: comandante derrotado (`nasceRv` em morreE1) pode virar rival: `S.rvs` (CMUNDO) `{id,d,l,f}`. No máximo 1 por dia e 3 vivos; volta no dia seguinte como acontecimento `rival` (`S.ev.a.r`), sozinho ou por `desafiaR` (Mapa > Rivais, `P.dia=5`). `CIC` cicatriz = tipo do último golpe (`tipoRv`), que passa a ser a fraqueza (+30%). `LIC` lição escolhida pelo que o jogador mais usou (`e.uso`); `barraRv` dentro de `aplica`. 3ª queda depois de voltar é de vez.
+- Entidade: `e.rv` (dados), `e.rvg` (guarda), nunca amigos nem com pacto. Rosto = placa fina da frente do corpo (`vesteRv`). Círculo no chão do mundo aberto: `avisoR` (mensagem `awr`).
+- **Regra do dono:** derrubar o jogador não fortalece ninguém; `r.m` só muda a fala. Não criar hierarquia nem promoção entre inimigos (patente do sistema Nemesis).
+
+## v64 (publicada junto na v65)
+- `colecao.js` (Mapa > Coleção, `P.dia=6`, `P.cq` c/b/t): `S.bes` bestiário (10/50/200 = +2/5/10% de dano no tipo, `estudoB` em `fere`), `CONQ` conquistas (`S.cq` recebidas; prêmio só ao tocar em Receber, nada expira), `TROF` blocos-troféu (`S.trf`, +2% de experiência cada, até 26 blocos do estandarte).
+- Conquista nova: linha em `CONQ` com valor lido de contador que já existe. Bicho novo entra sozinho no bestiário (`besL`), com retrato de `fotoB`.
+- `icoForma` (arte.js): ícone em perspectiva para troféus e monumentos.
+
+## v65
+- `talentos.js` (Classe > Talentos, `P.cjt=3`): `S.tal` {id:0–5, k:chave}. 1 ponto a cada 4 níveis desde o 20 (`talP`), 3 caminhos, 1 chave por vez com 12 pontos no caminho, redistribuir grátis. Os efeitos entram onde o número nasce: `talDano` (setDano), `talVida`, `talSoma` (essSoma), `talEsp` (espera), `talCura`, `talPreco`, `talXP`, `talApanha`, `talSalva`, `talGolpe`, `talServo`. COV 24.
+- Testes: rivais, rvgrupo, colecao, talentos.
+- Maratona (`testes/maratona.py`): personagem de nível 137 joga sozinho em cada pacto (acontecimentos, rival até o fim, Cerco). Rodar antes de publicar: foi ela que achou o erro de `guardaG` com aliado sem `e.lug` (viajantes + Guerra ativa) e inimigos de acontecimento presos em caverna (`soltaEv`).

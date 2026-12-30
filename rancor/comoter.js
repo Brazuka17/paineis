@@ -23,6 +23,7 @@ function fontesDe(i){const l=[],q=IT[i];if(!q)return l;
   const bl=Object.keys(DEF).filter(k=>DEF[k].cai===i&&k!==i&&!DEF[k].gira&&!/\d$|a$/.test(k)||DEF[k].cai===i&&['capim','flor','samambaia','seco','grama'].includes(k)).map(k=>DEF[k].n);if(bl.length&&!COMO[i])l.push(['Coletar',`Quebre: ${[...new Set(bl)].slice(0,4).join(', ').toLowerCase()}`]);
   if(i!=='insignia'&&i!=='escama'&&i!=='obsid'){const m=Object.values(BICHO).filter(b=>b.cai?.some(c=>c[0]===i)&&!b.sob).map(b=>b.n);if(m.length)l.push(['Lutar',`Deixam cair: ${[...new Set(m)].slice(0,4).join(', ')}${m.length>4?' e outros':''}`])}
   for(const k in MERC)for(const o of MERC[k])if(o[0]===i)l.push(['Comprar',`Mercado, ${MERC_A.find(a=>a[0]===k)[1]}: ${o[1]} por ${o[2]} insígnia${o[2]>1?'s':''}${o[3]>numC()?`. Abre no ${o[3]}º Cerco`:''}`]);
+  if(TROF[i]){const c=CONQ.find(c=>c[0]===TROF[i]);l.push(['Conquista',`${c[2]}: ${minI(c[3])}. Receba em Mapa, Coleção`])}
   return l}
 // custo com botão: tocar mostra de onde vem
 const custoC=(i,n,op='fal')=>`<span class="cmo" data-a="como" data-q="${i}" role="button" title="Como conseguir"><b class="${conta(S,i)>=n?'ok':op}">${conta(S,i)}/${n}</b> ${IT[i].n}<i>?</i></span>`;

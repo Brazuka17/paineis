@@ -1,0 +1,46 @@
+# Rivais que voltam: nascer, cicatriz, lição, voltar três vezes, prêmio, painel e regras do dono
+from base import *
+AJ=open(os.path.join(JOGO,'testes','jogo.py')).read().split('AJ="""')[1].split('"""')[0]
+A=open(os.path.join(JOGO,'testes','runas.py')).read().split('A="""')[1].split('"""')[0]
+V="""window.vaiEv=(d=9)=>{const a=S.ev.a;for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)W.garante((a.x>>4)+i,(a.z>>4)+j);J.x=a.x+.5;J.z=a.z+d+.5;J.y=chaoCv(J.x,J.z);J.vy=0;J.yaw=0;J.pit=0;relNasce=1e9};window.rvE=()=>E.find(e=>e.rv&&!e.fora);window.nasce=(p='orcs',g='lamina')=>{const e=nasceBicho(POVOS[p].p+'_comandante',J.x,J.y,J.z-4,20,{cerco:false,bravo:true});e.ulG=g;return e};window.limpo=()=>{for(const e of E)some(e);limpaE();S.ev=null;evEu();evT=0;S.px=S.dia+9};0"""
+if __name__=='__main__':
+  with sync_playwright() as p:
+    g=pag(p,1280,720,1,False);J=g.evaluate;J("RAIO=4;"+PARA+";"+AJ+"novo();$('#ir').click();0");J(A);J(V)
+    def c(n,q):
+        try:r=J("(()=>{"+q+"})()");ok(n,r is True or isinstance(r,list) and r[0] is True,r)
+        except Exception as e:ok(n,False,str(e)[:400])
+    F=lambda n:(g.wait_for_timeout(120),g.screenshot(path=f'/tmp/rv_{n}.png'))
+    print('# nascer');J("S.nv=60;S.dia=8;S.hora=.2;S.px=40;S.cl='mago';S.c.podN=1;J.imune=1e9;limpo();0")
+    c('o primeiro comandante sempre escapa vivo',"S.rvs=null;morreE(nasce('orcs','gelo'));limpaE();const r=S.rvs.l[0];return[S.rvs.l.length===1&&r.p==='orcs'&&r.ci[0]==='gelo'&&r.li.length===1&&r.d===9,r]")
+    c('no máximo um por dia',"for(let i=0;i<20;i++)morreE(nasce());limpaE();return S.rvs.l.length===1")
+    c('e três ao mesmo tempo',"for(let d=0;d<30;d++){S.dia++;for(let i=0;i<4;i++)morreE(nasce(['verdanos','rochanos','golens','demonios'][d%4]))}limpaE();S.dia=8;return[S.rvs.l.length===3&&new Set(S.rvs.l.map(nomeR)).size===3,S.rvs.l.map(nomeR)]")
+    c('soldado, capitão e povo do pacto não viram rival',"S.rvs=null;const e=nasceBicho('orc_soldado',J.x,J.y,J.z-4,9,{bravo:true});morreE(e);S.pac={povo:'orcs',pos:[0,9,0],faltas:0,pago:8};morreE(nasce());S.pac=null;limpaE();return!S.rvs?.l.length")
+    print('# voltar');J("S.rvs=null;morreE(nasce('orcs','gelo'));limpaE();S.c.rvN=0;0")
+    c('antes do dia o botão explica',"const n=negaRv(S.rvs.l[0]);return[/dia 9/.test(n),n]")
+    c('no dia seguinte dá para desafiar',"S.dia=9;for(let i=0;i<8&&!S.ev?.a;i++)desafiaR(S.rvs.l[0].id);return[S.ev?.a?.k==='rival'&&S.seg==='ev'&&rumoEv().n===nomeR(S.rvs.l[0]).split(',')[0],S.ev?.a]")
+    J("vaiEv(24);monta();roda(1.2)")
+    c('ele espera com soldados e cicatriz',"const e=rvE();return[!!e&&!!e.cic&&!e.bravo&&E.filter(o=>o.rvg).length>=3&&e.barra.textContent.includes('Rosto Gelado')&&e.max>0,e&&[e.nv,e.max,e.d]]")
+    c('perto, fala e ataca',"J.hp;vaiEv(12);filaC.length=0;roda(1);return[rvE().bravo&&RECS.some(r=>/me chamam pelo nome/.test(r[2])),RECS.slice(-2)]")
+    J("vaiEv(5);const e=rvE();e.x=J.x;e.z=J.z-4;e.y=J.y;for(const o of E)if(o.rvg)some(o);limpaE();filaC.length=0;$('#cartaz').hidden=true;cartT=0;J.pit=-.1;roda(.4);monta();e.x=J.x+.3;e.z=J.z-3.2;for(let i=0;i<3;i++)quad()");F('volta1')
+    c('a cicatriz é a fraqueza',"const e=rvE();e.rv.li=[];e.max=e.hp=1e6;S.eq.arma=novoItem('cajado',60);const f=(ci)=>{e.rv.ci=[ci];e.hp=1e6;e.est={};fere(e,1000,{magico:1});return 1e6-e.hp};const a=f('gelo'),b=f('lamina');return[Math.abs(a/b-1.3)<.02,a,b]")
+    c('a lição barra só o que ensina',"const e=rvE();e.est={};e.rv.li=['gelo'];aplica(e,'congelado',3);aplica(e,'preso',3);const a=!tem(e,'congelado')&&tem(e,'preso');e.est={};e.rv.li=['pes','couro'];for(const k of['preso','tonto','veneno','queima','sangra','congelado'])aplica(e,k,3);return[a&&Object.keys(e.est).join()==='congelado',Object.keys(e.est)]")
+    c('salto e pisão avisam no chão e ferem só quem fica',"const e=rvE();e.est={};e.rv.li=['pisao'];e.pisC=0;J.imune=0;S.hp=vidaMax(S);let av=0;for(let i=0;i<60;i++){J.x=e.x;J.z=e.z+2;S.hp=vidaMax(S);J.morto=0;roda(1/30);if(AVR.length)av=1}e.rv.li=['salto'];AVR.forEach(q=>q.t=.01);roda(.1);J.imune=1e9;J.x=e.x;J.z=e.z+12;J.y=e.y;for(let a=-2;a<3;a++)for(let b=-2;b<15;b++){for(let h=0;h<4;h++)W.poe(fl(e.x)+a,fl(e.y)+h,fl(e.z)+b,0);W.poe(fl(e.x)+a,fl(e.y)-1,fl(e.z)+b,B.tijolo)}e.salC=0;const x=e.z;roda(.1);const n=AVR.length;roda(1.3);return[av===1&&n===1&&distE(e,J)<5,av,n,distE(e,J)]")
+    c('última força liga uma vez só',"const e=rvE();e.rv.li=['furia'];const d=e.d;e.hp=e.max*.2;roda(.3);const a=e.d;roda(.5);return[a/d>1.29&&e.fur===1&&e.d===a,d,a]")
+    print('# cair três vezes')
+    J("window.volta=()=>{for(let i=0;i<9&&!S.ev?.a;i++)desafiaR(S.rvs.l[0].id);vaiEv(12);roda(.8);J.imune=1e9;const e=rvE();e.uso={couro:9,l:0,p:1};e.ulG='flecha';window.d0=S.din;morreE(e);limpaE();return e};0")
+    c('1ª volta: foge, ganha cicatriz e lição, e os soldados correm',"const r=S.rvs.l[0];r.ci=['gelo'];r.li=['gelo'];const e=rvE();e.ulG='flecha';e.uso={couro:9,l:0,p:1};const d=S.din,n=S.inv.filter(Boolean).length+S.sobra.length;nasceBicho('orc_soldado',J.x+4,J.y,J.z,9,{ev:S.ev.a.id,rvg:1});morreE(e);limpaE();return[r.v===1&&r.ci.join()==='gelo,flecha'&&r.li.join()==='gelo,couro'&&r.d===S.dia+1&&!S.ev.a&&S.din-d>=20&&E.filter(o=>o.rvg).every(o=>o.foge),r,S.din-d]")
+    J("S.dia++;S.ev.a=null;for(let i=0;i<9&&!S.ev?.a;i++)desafiaR(S.rvs.l[0].id);vaiEv(12);roda(.8);vaiEv(5);{const e=rvE();for(const o of E)if(o.rvg)some(o);limpaE();filaC.length=0;$('#cartaz').hidden=true;cartT=0;J.pit=-.1;roda(.2);monta();e.x=J.x+.3;e.z=J.z-3.2;e.y=J.y;e.yaw=Math.PI;for(let i=0;i<3;i++)quad()}");F('volta2')
+    c('2ª volta: mais um remendo e mais vida',"const e=rvE();window.v2=e.max/fInim(e.nv).hp/e.b.hp;return[e.rv.v===1&&v2>2.1&&v2<2.4,v2]")
+    c('derrubar você não o fortalece',"const r=S.rvs.l[0],a=JSON.stringify([r.v,r.li,r.ci]);J.morto=1;evT=0;vigiaEv(.6);J.morto=0;return[r.m===1&&!S.ev.a&&r.d===S.dia+1&&JSON.stringify([r.v,r.li,r.ci])===a,r]")
+    c('3ª queda é de vez: Lendário com poder e Brasa',"S.dia++;volta();S.dia++;S.inv.fill(null);S.sobra=[];const al=conta(S,'alma');volta();const l=S.inv.concat(S.sobra).filter(s=>s?.r===4&&s.pw);return[S.rvs.l.length===0&&S.rvs.f.length===1&&S.rvs.f[0].ci.length===3&&conta(S,'alma')===al+1&&S.c.rvF===1&&S.din-d0>=40,S.rvs,conta(S,'alma')-al,S.din-d0,l.length]")
+    print('# sozinho, painel e save')
+    c('aparece sozinho entre os acontecimentos',"for(let i=0;i<60&&!S.rvs.l.length;i++)morreE(nasce('golens','flecha'));limpaE();S.dia++;S.ev={id:5,px:0,u:['ataque','fenda'],a:null};let n=0;for(let i=0;i<60&&!n;i++){S.ev.a=null;S.ev.u=[];abreEv();if(S.ev.a?.k==='rival')n=1}return n===1")
+    c('salva e volta igual',"const o=limpaS(JSON.parse(pacote0()));return[JSON.stringify(o.rvs)===JSON.stringify(S.rvs)&&o.ev.a.r===S.ev.a.r,o.rvs]")
+    c('save estragado não quebra',"const o=JSON.parse(pacote0());o.rvs={id:'x',l:[{p:'zz'},null,{p:'orcs',t:'orc_comandante',ci:['nada'],li:[3],v:99}],f:7};const r=limpaS(o).rvs;const s=JSON.parse(pacote0());delete s.rvs;const q=limpaS(s).rvs;return[r.l.length===1&&r.l[0].v===2&&r.l[0].ci[0]==='lamina'&&q.l.length===0,r]")
+    c('com pacto feito depois, ele continua inimigo',"vaiEv(12);roda(.8);S.pac={povo:'golens',pos:[0,9,0],faltas:0,pago:S.dia,d:S.dia};const e=rvE(),a=!amigo(e)&&!amigo(E.find(o=>o.rvg));S.pac=null;return a")
+    J("S.ev.a=null;limpo();S.rvs.l.push({id:90,p:'demonios',k:2,t:'dem_comandante',ci:['fogo','lamina'],li:['pes','salto'],v:1,d:S.dia+1,m:2});abre('mapa',{dia:5})");F('painel')
+    c('painel mostra os dois, com botão e motivo',"const t=$('#painel').textContent;return[$('#painel').querySelectorAll('.rvc').length===2&&/Rosto Cortado/.test(t)&&/Vencidos de vez/.test(t)&&/Ele volta no dia/.test(t),1]")
+    c('botão desafia',"document.querySelector('[data-a=rvdes]:not(.nao)').click();return[S.ev.a?.k==='rival',S.ev.a]")
+    g.set_viewport_size({'width':740,'height':360});J("abre('mapa',{dia:5})");F('painelcel')
+    c('no celular nada sai da tela',"const p=$('#painel .cor');return[p.scrollWidth<=p.clientWidth+1,p.scrollWidth,p.clientWidth]")
+    ok('sem erros',not errs,errs[:4]);print('RESULTADO:',falhas or 'tudo certo')

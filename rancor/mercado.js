@@ -6,7 +6,7 @@ const MERC={forja:[['ferro',3,2,1,'rochanos'],['carvao',8,1,1,'rochanos'],['cris
   obra:[['tabua',32,1,1,'verdanos'],['pedra',48,1,1,'golens'],['tijolo',24,2,1,'golens'],['blindado',6,4,2,'golens'],['tocha',12,1,1,'verdanos'],['espinho',6,2,1,'orcs'],['cristal',4,11,3,'rochanos'],['couro',4,2,1,'orcs'],['vidro',4,2,1,'golens'],['tronco',24,2,1,'verdanos'],['areia',24,1,1,'orcs'],['fibra',8,1,1,'verdanos'],['graveto',16,1,1,'verdanos']]};
 const MERC_A=[['ofertas','Peças do dia'],['gemas','Pedras'],['forja','Minérios'],['vida','Elixires e comida'],['obra','Construção'],['vender','Vender'],['car','Caravanas'],['pdr','Obras']],PRECO_EQ=[6,10,20,48,130],VENDE_EQ=[1,2,5,12,30],VENDE={ferro:[3,1],cristal:[1,1],obsid:[1,2],estelar:[1,3],couro:[4,1]},TETO_V=40,MERC_R=45;
 // aliado: 5% por nível de confiança em tudo, e 10% a mais por nível no que é a especialidade dele
-const descM=povo=>S.pac?nivelPac(S)*(.05+(S.pac.povo===povo?.1:0)):0,precoM=(p,povo)=>Math.max(1,Math.round(p*(1-descM(povo))));
+const descM=povo=>S.pac?nivelPac(S)*(.05+(S.pac.povo===povo?.1:0)):0,precoM=(p,povo)=>Math.max(1,Math.round(p*(1-descM(povo))*talPreco()));
 // de onde vem um material que falta: receita, e em que parte do Mercado
 const ondeVem=i=>{const r=RECEITAS.find(r=>r[0]===i&&!r[5]),m=Object.keys(MERC).find(k=>MERC[k].some(q=>q[0]===i&&q[3]<=numC())),l=[];if(r)l.push(`crie com ${Object.entries(r[2]).map(([j,n])=>`${n} ${IT[j].n.toLowerCase()}`).join(' e ')}${r[3]?` na ${IT[r[3]].n.toLowerCase()}`:''}`);if(m)l.push(`compre em Mercado, ${MERC_A.find(a=>a[0]===m)[1]}`);return l.length?`${IT[i].n}: ${l.join(', ou ')}`:''};
 const pertoM=()=>!!S.est&&!FN&&Math.hypot(S.est[0]-J.x,S.est[2]-J.z)<MERC_R;

@@ -1,6 +1,6 @@
 // Obras pagas: os pedreiros refazem o que foi quebrado na base e reforçam madeira e tijolo. Só o anfitrião contrata.
 // S.qb = [x,y,z,id,...] blocos da base que o inimigo derrubou. S.pdr = {l:[x,y,z,id,de,...], i, n} obra em andamento (de = o que estava no lugar; -1 = vão vazio).
-const PDR_R=26,QB_MAX=1500,FORA_QB=new Set(['estandarte','sino','pacver','pacroc','pacorc','pacgol','pacdem','monsyl','monbra','monzar','monvul','monmal'].map(k=>B[k]));
+const PDR_R=26,QB_MAX=1500,FORA_QB=new Set(['estandarte','sino','pacver','pacroc','pacorc','pacgol','pacdem','monsyl','monbra','monzar','monvul','monmal','trossos','trgelo','trbrasa','trrival','trcerco','trtor','trinf','trpoder','trferas'].map(k=>B[k]));
 let pdT=0,pdV=[],pdC=0,qbV=0;
 // quebraPov avisa aqui, antes de o bloco sumir
 function anotaQb(x,y,z,id){if(FN||souC()||!id||FORA_QB.has(id)||!(BL[id].s||OBRA.has(id))||ehFolha(id)||ehMato(id)||daObra(x,y,z))return;const e=S.est||S.qbE;if(!e||Math.hypot(x-e[0],z-e[2])>PDR_R+8||id===B.tronco&&ehArv(x,y,z))return;S.qbE=[...e];if(id===B.portaoa)id=B.portao;S.qb||=[];for(let i=0;i<S.qb.length;i+=4)if(S.qb[i]===x&&S.qb[i+1]===y&&S.qb[i+2]===z){S.qb[i+3]=id;return}if(S.qb.length<QB_MAX*4)S.qb.push(x,y,z,id)}

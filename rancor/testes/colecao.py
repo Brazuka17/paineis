@@ -1,0 +1,36 @@
+# Coleção: bestiário, conquistas e troféus
+from base import *
+AJ=open(os.path.join(JOGO,'testes','jogo.py')).read().split('AJ="""')[1].split('"""')[0]
+if __name__=='__main__':
+  with sync_playwright() as p:
+    g=pag(p,1280,720,1,False);J=g.evaluate;J("RAIO=3;"+PARA+";"+AJ+"novo();$('#ir').click();0")
+    def c(n,q):
+        try:r=J("(()=>{"+q+"})()");ok(n,r is True or isinstance(r,list) and r[0] is True,r)
+        except Exception as e:ok(n,False,str(e)[:400])
+    F=lambda n:(g.wait_for_timeout(300),g.screenshot(path=f'/tmp/co_{n}.png'))
+    J("S.nv=60;S.mis=20;S.dia=4;S.px=60;S.cl='mago';relNasce=1e9;J.imune=1e9;for(const e of E)some(e);limpaE();window.mt=(t,n)=>{for(let i=0;i<n;i++){const e=nasceBicho(t,J.x,J.y,J.z-4,5,{bravo:true});morreE(e)}limpaE()};0")
+    print('# bestiário');c('conta e avisa',"mt('lobo',1);return[S.bes.lobo===1&&besN('lobo')===0,S.bes]")
+    c('dá dano por estudo: 2, 5 e 10%',"const l=[];for(const n of[9,10,50,200]){S.bes.lobo=n;l.push(estudoB({t:'lobo'}))}S.bes.lobo=200;const e=nasceBicho('lobo',J.x,J.y,J.z-4,5,{});e.max=e.hp=1e6;const h=e.hp;fere(e,1000,{magico:1});const a=h-e.hp;S.bes.lobo=0;const k=e.hp;fere(e,1000,{magico:1});const b=k-e.hp;some(e);limpaE();return[l.join()==='1,1.02,1.05,1.1'&&Math.abs(a/b-1.1)<.01,l,a,b]")
+    c('aliado, totem e carroça não entram',"const n=JSON.stringify(S.bes);const e=nasceBicho('orc_totem',J.x,J.y,J.z-4,5,{});morreE(e);limpaE();return n===JSON.stringify(S.bes)&&!besL().some(k=>BICHO[k].totem||BICHO[k].carro||/^hum/.test(k))")
+    c('todo bicho tem grupo, dica, lugar e retrato',"const r=besL().filter(k=>!BES_G.some(g=>g[0]===besG(k))||!dicaB(k).length||!ondeB(k)||!fotoB(k).startsWith('data:image/png'));return[!r.length&&besL().length>=40,r,besL().length]")
+    c('retratos não são vazios nem iguais',"const s=new Set(besL().map(k=>fotoB(k)));return[s.size>=besL().length-1&&besL().every(k=>fotoB(k).length>1500),s.size,besL().filter(k=>fotoB(k).length<=1500)]")
+    J("S.bes={ver_soldado:60,ver_atirador:12,ver_comandante:3,sob_sylgor:1,orc_soldado:210,sob_dbrasa:2,drg_soldado:30};abre('mapa',{dia:6,cq:'b',bk:'ver_soldado'})");F('bes');J("clicaCol('besg','dragoes')");F('drag')
+    c('silhueta de quem falta, e motivo ao tocar',"return $('#painel').querySelectorAll('.besc.nov').length>0&&/Masmorras|Cripta/.test($('#painel').textContent)")
+    print('# conquistas');c('todas têm conta certa e prêmio que existe',"const r=CONQ.filter(q=>!Number.isFinite(valQ(q))||!(metaQ(q)>0)||!(q[6]>0)||q[7]?.t&&!IT[q[7].t]||!CQ_G.includes(q[1]));return[!r.length&&new Set(CONQ.map(q=>q[0])).size===CONQ.length&&Object.values(TROF).every(i=>CONQ.some(q=>q[0]===i)),r.map(q=>q[0]),CONQ.length]")
+    c('save antigo: um aviso só, sem enxurrada',"S.c.mortos=1200;S.c.cercos=7;S.cq=null;S.nv=120;cqS=null;cqT=0;filaC.length=0;const n=RECS.length;vigiaCq(3);const r=[0,0,$('#avisos').textContent+RECS.map(r=>r[2]).join()];for(let i=0;i<9;i++)vigiaCq(3);return[filaC.length===0&&/conquistas prontas/.test(r[2])&&nPront()>=5,r[2].slice(0,200),nPront()]")
+    c('feita agora: cartaz uma vez',"S.c.cercos=10;for(let i=0;i<5;i++)vigiaCq(3);return[filaC.length===1&&/Ninguém passa/.test(filaC[0][0]),filaC]")
+    c('receber paga uma vez só',"S.din=0;recebeQ('ce1');const a=S.din;recebeQ('ce1');return[a===5&&S.din===5&&S.cq.ce1===1,a,S.din]")
+    J("clicaCol('cqaba','c')");F('conq')
+    c('receber todas soma tudo e entrega o troféu',"const q=CONQ.filter(prontaQ),i=q.reduce((a,b)=>a+b[6],0),al=q.reduce((a,b)=>a+(b[7]?.alma||0),0),d=S.din,a0=conta(S,'alma');recebeQ('*');return[S.din-d===i&&conta(S,'alma')-a0===al&&nPront()===0&&conta(S,'trcerco')===1,i,al]")
+    c('não recebe o que não fez',"recebeQ('nv3');return!S.cq.nv3")
+    print('# troféus');c('na base dá experiência, uma vez cada',"const x=fl(J.x),y=fl(J.y),z=fl(J.z);S.est=[x,y,z];const k0=multTrf();for(let i=0;i<9;i++)W.poe(x+2,y+i-1,z+2,i?0:B.pedra);const k=S.inv.findIndex(s=>s?.i==='trcerco');mudaBloco(x+2,y,z+2,B.trcerco);poeTrf(B.trcerco,[x+2,y,z+2]);const a=multTrf(),n=negaTrf(B.trcerco);S.est=[x+90,y,z];const b=multTrf();S.est=[x,y,z];return[k0===1&&Math.abs(a-1.02)<1e-9&&b===1&&/já está/.test(n),k0,a,b,n]")
+    c('quebrar tira o bônus e dá para pegar de novo',"const p=S.trf.trcerco;semBal(...p);S.inv=S.inv.map(s=>s?.i==='trcerco'?null:s);pegaTrf('trcerco');const a=conta(S,'trcerco');pegaTrf('trcerco');return[multTrf()===1&&a===1&&conta(S,'trcerco')===1,a]")
+    J("fecha();S.op.pessoa=1;{const x=fl(J.x),y=fl(J.y),z=fl(J.z);for(let a=-9;a<10;a++)for(let b=-9;b<3;b++){W.poe(x+a,y-1,z+b,B.assoalho);for(let h=0;h<6;h++)W.poe(x+a,y+h,z+b,0)}Object.keys(TROF).forEach((k,i)=>W.poe(x-6+(i%5)*3+(i>4?1:0),y,z-(i>4?4:7),B[k]));J.x=x+.5;J.y=y;J.z=z+1.5;J.yaw=0;J.pit=-.12;S.hora=.4;filaC.length=0;$('#cartaz').hidden=true;$('#avisos').innerHTML='';sujaTudo?.()}") if J("typeof sujaTudo==='function'") else J("fecha();S.op.pessoa=1;{const x=fl(J.x),y=fl(J.y),z=fl(J.z);for(let a=-9;a<10;a++)for(let b=-9;b<3;b++){mudaBloco(x+a,y-1,z+b,B.assoalho);for(let h=0;h<6;h++)if(W.le(x+a,y+h,z+b))mudaBloco(x+a,y+h,z+b,0)}Object.keys(TROF).forEach((k,i)=>mudaBloco(x-6+(i%5)*3+(i>4?1:0),y,z-(i>4?4:7),B[k]));J.x=x+.5;J.y=y;J.z=z+1.5;J.yaw=0;J.pit=-.12;S.hora=.4;filaC.length=0;$('#cartaz').hidden=true;$('#avisos').innerHTML='';0}")
+    J("roda(.2);monta();for(let i=0;i<4;i++)quad()");F('trof')
+    J("abre('mapa',{dia:6,cq:'t'})");F('abatr');J("S.inv.fill(null);[...Object.keys(TROF),'monsyl','monbra','monzar','monvul','monmal'].forEach((k,i)=>S.inv[i]={i:k,n:1});abre('mochila')");F('moch')
+    c('todo troféu diz como conseguir',"return Object.keys(TROF).every(k=>fontesDe(k).length>0)")
+    c('salva e volta igual',"S.trf={trcerco:[5,9,5]};const o=limpaS(JSON.parse(pacote0()));const j=q=>JSON.stringify(Object.entries(q).sort());return[j(o.bes)===j(S.bes)&&j(o.cq)===j(S.cq)&&j(o.trf)===j(S.trf),o.trf]")
+    c('save antigo e estragado abrem',"const o=JSON.parse(pacote0());delete o.bes;delete o.cq;delete o.trf;const a=limpaS(o);o.bes={zz:4,lobo:-3};o.cq=[1];o.trf={trcerco:'x'};const b=limpaS(o);return!!a&&!!b&&!Object.keys(b.bes).length&&!Object.keys(b.trf).length")
+    g.set_viewport_size({'width':740,'height':360})
+    for q in 'cbt':J(f"abre('mapa',{{dia:6,cq:'{q}'}})");F('cel_'+q);c('celular, aba '+q+': nada sai da tela',"const p=$('#painel .cor');return[p.scrollWidth<=p.clientWidth+1,p.scrollWidth,p.clientWidth]")
+    ok('sem erros',not errs,errs[:4]);print('RESULTADO:',falhas or 'tudo certo')
