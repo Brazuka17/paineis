@@ -1,6 +1,6 @@
 // Co-op: até 4 no mesmo mundo. Quem abre a sala é a fonte da verdade do mundo, dos inimigos e do Cerco.
 // Cada um simula o próprio personagem e guarda o próprio progresso. Visitante: E tem cópias dos inimigos, movidas pelo que chega.
-var CO=null;const COV=[24,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
+var CO=null;const COV=[25,BL.length,Object.keys(BICHO).length,Object.keys(IT).length].join('.'),LETRAS='23456789ABCDEFGHJKMNPQRSTUVWXYZ',MAXJ=4;
 const souC=()=>!!CO&&!CO.host,souH=()=>!!CO&&CO.host,num=(v,a=-1e6,b=1e6)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0,r2=v=>Math.round(v*100)/100;
 const limpaNome=t=>typeof t==='string'?t.replace(/[<>&"]/g,'').trim().slice(0,12):'';
 const meuNome=()=>S.op.nome||(S.cl?CLASSES[S.cl].n:'Viajante');
@@ -70,7 +70,7 @@ const meuEst=()=>[r2(J.x),r2(J.y),r2(J.z),r2(J.yaw),r2(J.pit),bandeiras(),Math.m
 const meuPerfil=()=>{const m=EU?.vv||null,l=s=>s&&{i:s.i,n:1,nv:s.nv,r:s.r,f:0,l:s.l,cj:s.cj,at:[]};return{nome:meuNome(),cl:S.cl,c2:temC2()?S.c2:'',d:Math.round(dps(S)),eq:Object.fromEntries(Object.entries(S.eq).filter(([k])=>k!=='amuleto'&&k!=='arma').map(([k,s])=>[k,l(s)])),mao:m&&{...l(m),n:1}}};
 const recebeEst=(o,a)=>{if(!Array.isArray(a))return;const n=a.map(v=>num(v));o.tx=n[0];o.ty=num(n[1],-10,90);o.tz=n[2];o.tyaw=n[3];o.pit=n[4];o.f=n[5]|0;o.hp=num(n[6],0,100);o.nv=num(n[7],1,999)|0;o.mo=num(n[8],0,MOK.length)|0;if(!o.veio){o.veio=1;o.x=o.tx;o.y=o.ty;o.z=o.tz;o.yaw=o.tyaw}o.visto=performance.now()};
 // estado do mundo que o visitante copia
-const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi','trv','gu','cr','tor','ev','rvs','trf'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal','ru','su','mo','din','dep','c2','sl','sx','pod','evl','tal','bes','cq'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
+const CMUNDO=['dia','px','est','pac','cf','trai','traiF','pov','povD','aviso','sino','cerco','mon','bal','tg','pf','ac','ft','cap','inv1','gp','nc','nf','hi','trv','gu','cr','tor','ev','rvs','trf'],PESSOAL=['nv','xp','hp','fome','sede','bol','inv','eq','sobra','cl','forca','veneno','antif','mis','op','fen','rel','foco','mk','tj','cs','fi','bp','mal','ru','su','mo','din','dep','c2','sl','sx','pod','evl','hd','tal','bes','cq'],ehCM=k=>Object.hasOwn(POVOS,k)||k.startsWith('rep_');
 const estMundo=()=>({ds:DIA_SEG/60,fn:estF(),...Object.fromEntries(CMUNDO.map(k=>[k,S[k]])),c:Object.fromEntries(Object.entries(S.c).filter(([k])=>ehCM(k))),cv:C?{povo:C.povo,onda:C.onda,d:C.d,inv:C.inv||0}:null,bt:BT?[BT.k,BT.onda]:null,db:[...danoBl].slice(0,250)});
 function copiaMundo(m){if(!m||typeof m!=='object')return;const o0=S.bt?.[1]||0;const q=limpaS({...m,cv:null,v:1,sem:S.sem,gen:S.gen,inv:[]});ligaDia(m.ds);copiaF(m.fn);for(const k of CMUNDO)S[k]=q[k];{const o=S.hi.k.ob;NS=o?{vis:1,x:o[0],z:o[2]}:null}for(const k in S.c)if(ehCM(k))delete S.c[k];for(const k in q.c)if(ehCM(k))S.c[k]=q.c[k];danoBl.clear();for(const d of Array.isArray(m.db)?m.db:[])if(Array.isArray(d)&&/^-?\d+,\d+,-?\d+$/.test(d[0])&&d[1]>0)danoBl.set(d[0],num(d[1]));S.bt=Array.isArray(m.bt)?[String(m.bt[0]),num(m.bt[1],0,3)|0]:null;if(S.bt&&S.bt[1]>1&&S.bt[1]!==o0&&!J.morto&&ftL?.q.k===S.bt[0])cura(vidaMax(S)*.3,1);
   if(m.cv&&Object.hasOwn(POVOS,m.cv.povo)){C=C||{t:99,pausa:0,lado:0,nasceu:1,rede:1};C.povo=m.cv.povo;C.onda=num(m.cv.onda,0,6)|0;C.d=num(m.cv.d,0,1e6);C.inv=num(m.cv.inv,0,4)|0}else C=null;ultH=''}
@@ -131,7 +131,7 @@ function evH(g,m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.gr){if(m.gr.su){const t=performance.now();if(![g.o.cl,g.o.c2].includes(m.gr.su[0])||!(g.o.nv>=SU_NV)||t-(g.suT||-1e9)<6000)return;g.suT=t}evG(m.gr);todos({gr:m.gr},g)}
   else if(m.le){const n=m.le[0]|0,p=num(m.le[1],.2,.8);if(n!==g.n)levanta(n,p)}
   else if(m.vo)votou(g.n,m.vo[0]|0,!!m.vo[1])
-  else if(m.vp){if(m.vp==='sairf'&&FN?.fim)voltaG('fim');else if(m.vp==='fenda'){if(DEFF(String(m.k)))propoe(g.n,g.nome,'fenda',{povo:m.k})}else if(m.vp==='inf'){const n=num(m.n,1,9999)|0;propoe(g.n,g.nome,'inf',{n,s:(Array.isArray(m.s)?m.s:[]).filter(k=>SELO_T.includes(k)).slice(0,3)})}else if(['adeus','traicao','sairf'].includes(m.vp))propoe(g.n,g.nome,m.vp)}
+  else if(m.vp){if(m.vp==='sairf'&&FN?.fim)voltaG('fim');else if(m.vp==='fenda'){if(DEFF(String(m.k)))propoe(g.n,g.nome,'fenda',{povo:m.k})}else if(m.vp==='inf'){const n=num(m.n,1,9999)|0;propoe(g.n,g.nome,'inf',{n,s:(Array.isArray(m.s)?m.s:[]).filter(k=>SELO_T.includes(k)).slice(0,3)})}else if(['adeus','traicao','sairf','hordas'].includes(m.vp))propoe(g.n,g.nome,m.vp)}
   else if(m.hm)marcaH(String(m.hm));
   else if(m.hl)soltaH(String(m.hl));
   else if(m.rn){if((emM()||emI())&&Array.isArray(m.rn))tocaRuna({x:m.rn[0]|0,y:m.rn[1]|0,z:m.rn[2]|0})}
@@ -180,6 +180,9 @@ function evC(m){const E1=id=>E.find(e=>e.id===id&&!e.fora);
   else if(m.hp)premioH(m.hp);
   else if('hn'in m)NS=Array.isArray(m.hn)?{vis:1,x:num(m.hn[0],-5e5,5e5),z:num(m.hn[1],-5e5,5e5)}:null;
   else if(m.inq){const[t,h,nv,n,s]=m.inq;if(!FN&&Object.hasOwn(INFD,String(t))){if(J.morto){J.morto=0;J.caido=0;S.hp=vidaMax(S)*.5}abreInf(t,num(h,-2147483648,2147483647)|0,num(nv,1,99999)|0,num(n,1,9999)|0,(Array.isArray(s)?s:[]).filter(k=>SELO_T.includes(k)).slice(0,3))}}
+  else if(Array.isArray(m.hin)){const[t,h,nv]=m.hin;if(!FN&&Object.hasOwn(INFD,String(t))){if(J.morto){J.morto=0;J.caido=0;S.hp=vidaMax(S)*.5}abreHd(t,num(h,-2147483648,2147483647)|0,num(nv,1,99999)|0)}}
+  else if(Array.isArray(m.hq)){const h=FN?.inf?.hd;if(h){h.w=num(m.hq[0],0,9999)|0;h.vi=num(m.hq[1],0,99)|0;h.n0=num(m.hq[2],0,99)|0;FN.nv=num(m.hq[3],1,99999)|0;h.gap=num(m.hq[4],0,60)}}
+  else if(Array.isArray(m.hw)){const h=FN?.inf?.hd,w=num(m.hw[0],1,9999)|0;if(h&&w>(h.f||0))premioW(w,!!m.hw[1])}
   else if(m.iq){if(emI()){FN.inf.p=num(m.iq[0],0,100);FN.inf.t=num(m.iq[1],-1e4,INF_T)}}
   else if(m.inp)ligaPoder(String(m.inp));
   else if(m.lvt){if(FN&&J.morto)levantado(.5)}

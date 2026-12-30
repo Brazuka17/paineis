@@ -11,7 +11,7 @@ function viraElite(e,n=2){const l=Object.keys(AFX).sort(()=>Math.random()-.5).sl
 function vigiaElite(dt){for(const e of E){if(!e.af||e.fora||tem(e,'congelado')||tem(e,'tonto'))continue;const d=distE(e,J);if(e.af.includes('trovao')&&(e.trT=(e.trT??2)-dt)<=0){e.trT=3.4;cadaJ(()=>{if(!J.morto&&distE(e,J)<22)aviso(J.x,J.z,2,1,q=>pega(q,e.d*.9,e,'raio'),'#7df3ff')})}
   if(e.af.includes('brasa')&&(e.brT=(e.brT||0)-dt)<=0&&d<20){e.brT=1.1;aviso(e.x,e.z,1.5,.9,q=>pega(q,e.d*.6,e,'fogo'),'#ff9a2e')}
   if(e.af.includes('cura')&&d<4&&e.hp<e.max){e.hp=Math.min(e.max,e.hp+e.max*.02*dt);if((e.cuT=(e.cuT||0)-dt)<=0){e.cuT=1;efeito('cura',e.x,e.y+1.5,e.z,1.8,{t:.6,sobe:.8})}}}}
-function caiuM(e){if(FN?.inf&&!souC())contaI(e);if(e.af?.includes('explode')&&FN&&!souC())aviso(e.x,e.z,4,1.3,q=>pega(q,e.d*1.6,null,'fogo'),'#ff5a2a')}
+function caiuM(e){if(e.fen)caiuHd(e);if(FN?.inf&&!souC())contaI(e);if(e.af?.includes('explode')&&FN&&!souC())aviso(e.x,e.z,4,1.3,q=>pega(q,e.d*1.6,null,'fogo'),'#ff5a2a')}
 // ---------- salas e alas
 const chamaA=(a,t,dx,dz,o={})=>{const e=chama('drg_'+t,a.c[0]+dx+.5,a.c[1]+dz+.5,{ala:a.i,...o});return e};
 function salasM(dt){vigiaElite(dt);const vj=jogadores().filter(p=>!p.morto);if(!vj.length)return;const l=Math.max(...vj.filter(p=>alaDe(p)<0).map(p=>FZ-p.z),0),n=nJog()-1,sala=()=>E.some(e=>!e.fora&&e.fen&&e.ala===undefined);

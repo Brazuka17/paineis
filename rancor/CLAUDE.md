@@ -294,3 +294,9 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - `talentos.js` (Classe > Talentos, `P.cjt=3`): `S.tal` {id:0–5, k:chave}. 1 ponto a cada 4 níveis desde o 20 (`talP`), 3 caminhos, 1 chave por vez com 12 pontos no caminho, redistribuir grátis. Os efeitos entram onde o número nasce: `talDano` (setDano), `talVida`, `talSoma` (essSoma), `talEsp` (espera), `talCura`, `talPreco`, `talXP`, `talApanha`, `talSalva`, `talGolpe`, `talServo`. COV 24.
 - Testes: rivais, rvgrupo, colecao, talentos.
 - Maratona (`testes/maratona.py`): personagem de nível 137 joga sozinho em cada pacto (acontecimentos, rival até o fim, Cerco). Rodar antes de publicar: foi ela que achou o erro de `guardaG` com aliado sem `e.lug` (viajantes + Guerra ativa) e inimigos de acontecimento presos em caverna (`soltaEv`).
+
+## v66
+- `hordas.js`: Arena das Hordas (Mapa, ou Fendas e Arena). Usa a arena da Fenda Infinita: `FN.inf.hd` (`emHd()`), `salasI` desvia para `ondaH`. Onda w: nível = grupo + w - 1, vida ×1.085^w, golpe ×1.12^w (mais 5% por onda depois da 25); a cada 5 comandante, a cada 10 Soberano (`venceSob` não encerra); depois de 40 s a horda enfurece. Prêmio em `premioW`, na hora, para cada jogador (`hw`). Marcos pagam uma vez (`HD_MARCO`).
+- **Regra do dono: nada se perde.** Sem perda de experiência; `hdUso(i)` anota poção, comida e flecha gastas, `hdDev()` devolve na saída (ou ao entrar de novo, se o jogo fechou no meio). Não se constrói lá dentro (`cabeF`), para não haver bloco duplicado.
+- Bênçãos `BEN`/`HDB` são locais e só valem com `emHd()`; entram pelas funções de `talentos.js`. Testes: hordas, hdgrupo. COV 25.
+- `seta(S,s)` compara de verdade (dano/s, vida e defesa com a peça vestida); quem quebra bônus de 4 ou 6 peças do conjunto da classe é sempre pior. Vale para a seta da mochila e para o Desfazer sozinho. Não voltar a usar `pesoItem` para isso.

@@ -11,7 +11,7 @@ function vigiaObras(dt){vigiaMon(dt);vigiaFogo(dt);J.rel=(J.rel||0)+dt;if(S.anti
 function bebe(k){const s=S.inv[k],p=IT[s.i].poc;if(p==='mana'){if(!S.cl)return avisa('Escolha a sua classe primeiro');if(S.foco>120)return avisa('O foco ainda está forte');for(const k of HKS)if(J.rec[k]>0)J.rec[k]*=.5;S.foco=180;avisa('Foco: habilidades 40% mais rápidas por 3 minutos',1);efeito('luz',J.x,J.y+1.2,J.z,2.4,{t:.5})}
   if(p==='fogo'){S.antif=180;avisa('Fogo e lava não ferem você por 3 minutos',1)}
   if(p==='gelo'){let n=0;for(const e of E)if(!e.fora&&!e.b.manso&&!amigo(e)&&distE(e,J)<6){aplica(e,'congelado',3.5);n++}if(!n)return avisa('Nenhum inimigo por perto');efeito('nova',J.x,J.y+.8,J.z,9,{t:.6});solta(J.x,J.y+1,J.z,['#bff2ff','#7fd8f0','#ffffff'],50,8,.9,.16)}
-  if(--s.n<1)S.inv[k]=null;SOM.toca('come');mudou()}
+  hdUso(s.i);if(--s.n<1)S.inv[k]=null;SOM.toca('come');mudou()}
 // ---------- fogo na madeira: demônios acendem, a pedra não pega ----------
 let FOGO=[],fgT=0;const protF=(x,z)=>{const q=S.mon.golens;return q&&!FN&&Math.hypot(q[0]-x,q[2]-z)<20?.2:1};
 const apaga=(x,y,z)=>{FOGO=FOGO.filter(f=>f.x!==x||f.y!==y||f.z!==z)};

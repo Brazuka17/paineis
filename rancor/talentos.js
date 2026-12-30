@@ -14,11 +14,11 @@ const TAL_R={};for(const r in TAL){for(const i in TAL[r].t)TAL_R[i]=r;for(const 
 const talP=(nv=S.nv)=>nv<TAL_NV?0:Math.min(60,1+Math.floor((nv-TAL_NV)/TAL_C)),talN=i=>S?.tal?.[i]||0,talK=i=>S?.tal?.k===i,talRamo=r=>Object.keys(TAL[r].t).reduce((a,i)=>a+talN(i),0),talG=()=>Object.keys(TAL).reduce((a,r)=>a+talRamo(r),0),talL=()=>Math.max(0,talP()-talG());
 const negaTal=()=>!S.cl?'Escolha uma classe primeiro':S.nv<TAL_NV?`Os talentos abrem no nível ${TAL_NV}`:FN?.inf&&!FN.fim?'Mude antes de entrar na Fenda':'';
 // ---------- contas, lidas onde cada número nasce
-const talSoma=a=>typeof S==='undefined'||!S?0:a==='crit'?talN('olho'):a==='vel'?talN('passo'):a==='sorte'?3*talN('faro'):0;
-const talDano=()=>(1+.02*talN('mao'))*(talK('tudo')?1.3:1)*(FXS.embT>0?1+.04*talN('embalo'):1),talVida=()=>1+.03*talN('casca'),talEsp=()=>1-.02*talN('folego'),talXP=()=>1+.04*talN('memoria'),talPreco=()=>1-.02*talN('pechincha'),talCura=()=>1+.06*talN('sangue'),talServo=()=>talK('comando')?1.4:1;
+const talSoma=a=>typeof S==='undefined'||!S?0:hdSoma(a)+talSoma0(a),talSoma0=a=>a==='crit'?talN('olho'):a==='vel'?talN('passo'):a==='sorte'?3*talN('faro'):0;
+const talDano=()=>(1+.02*talN('mao'))*(talK('tudo')?1.3:1)*(FXS.embT>0?1+.04*talN('embalo'):1)*hdDano(),talVida=()=>(1+.03*talN('casca'))*hdVida(),talEsp=()=>(1-.02*talN('folego'))*hdEsp(),talXP=()=>1+.04*talN('memoria'),talPreco=()=>1-.02*talN('pechincha'),talCura=()=>1+.06*talN('sangue'),talServo=()=>(talK('comando')?1.4:1)*hdServo();
 let talT={na:0,es:0};
 // 0 quando o Primeiro Golpe apara
-function talApanha(d,de){if(talK('escudo')&&de&&d>0&&!(talT.es>0)){talT.es=12;efeito('anel',J.x,J.y+1.1,J.z,2.6,{t:.35});SOM.toca('bloq');numero(J.x,J.y+2.2,J.z,'aparado','bom');return 0}return d*(1-.02*talN('pe'))*(talK('tudo')?1.2:1)}
+function talApanha(d,de){if(talK('escudo')&&de&&d>0&&!(talT.es>0)){talT.es=12;efeito('anel',J.x,J.y+1.1,J.z,2.6,{t:.35});SOM.toca('bloq');numero(J.x,J.y+2.2,J.z,'aparado','bom');return 0}return d*hdPele()*(1-.02*talN('pe'))*(talK('tudo')?1.2:1)}
 function talSalva(){if(!talK('naohoje')||talT.na>0)return false;talT.na=90;S.hp=vidaMax(S)*.3;J.imune=2;efeito('luz',J.x,J.y+1.2,J.z,4,{t:.6});SOM.toca('nivel');avisa('Hoje Não: você ficou de pé',1);return true}
 function talGolpe(e,d,tiro){if(SEMC||!talK('onda')||e.fora||e.b.manso)return;if((FXS.ondN=(FXS.ondN||0)+1)%6)return;SOM.toca('bomba',{x:e.x,z:e.z,v:.6});efeito('rocha',e.x,e.y+.7,e.z,6,{t:.4});SEMC++;try{for(const o of perto(3.6,e))fere(o,forcaH()*.8,{magico:1})}finally{SEMC--}}
 function talCaiu(e){if(talN('embalo')&&!e.b.manso&&distE(e,J)<40)FXS.embT=5}
