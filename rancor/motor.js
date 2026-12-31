@@ -1,6 +1,6 @@
 // Desenho do mundo: malhas dos pedaços, céu, luz, partículas e câmera.
 THREE.ColorManagement.enabled=false;
-const $=s=>document.querySelector(s),tela=$('#cv'),toque=matchMedia('(pointer:coarse)').matches;
+const $=s=>document.querySelector(s),tela=$('#cv');let toque=matchMedia('(pointer:coarse)').matches;
 const R3=(()=>{try{const r=new THREE.WebGLRenderer({canvas:tela,antialias:false,powerPreference:'high-performance'});r.outputColorSpace=THREE.LinearSRGBColorSpace;return r}catch(e){return null}})();
 const cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.08,400);cam.rotation.order='YXZ';cena.add(cam);
 let RAIO=toque?5:6,QUAL=1;

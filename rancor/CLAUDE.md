@@ -309,3 +309,8 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - Celular: bênçãos da Arena no alto, longe dos poderes, e surgem depois do cartaz; um aviso por vez com painel aberto; espaços da mochila maiores em tela baixa.
 - **Testes novos, obrigatórios antes de publicar:** `testes/atualiza.py` (de v38 e v66 até a atual, com falhas de rede, na luta, sem rede e com aparelho cheio) e `testes/celular.py` (seis tamanhos de tela). Versão grande passa também por um revisor separado, que não viu o trabalho. Na v67 ele achou dez problemas que os testes não pegavam.
 - Nunca testado: aparelho real, iPhone, dois celulares em co-op.
+
+## v68: teclas
+- `teclas.js`: `toque` é variável e acompanha a mão (`mudaModo`): mouse ou tecla liga o modo PC (`body.pc`, `#hud.rato`), dedo volta ao celular. Selo de tecla é `<kbd>` (só aparece em `.pc`). **Nunca pôr selo em `.bt::before`**: é a moldura do botão, e o selo fica atrás do texto (foi o defeito da conversa até a v67).
+- Conversa com escolha: 1 e 2 (O e Enter seguem valendo). Janelas: `botoesP()` numera de 1 a 9 os `.bt` à vista; `teclaP` ignora os primeiros 350 ms. I explica os efeitos.
+- `testes/teclas.py` falha se algum botão do HUD ficar sem selo visível.

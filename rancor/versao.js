@@ -1,5 +1,5 @@
 // Versão: a pessoa sempre sabe qual está rodando, se há outra e em que pé está o download. O número é o mesmo do sw.js.
-const VERSAO=67,UP={v:0,f:0,n:0,est:''};// est: '' | baixa | falhou | cheio | chega | refaz | nova | igual | semrede
+const VERSAO=68,UP={v:0,f:0,n:0,est:''};// est: '' | baixa | falhou | cheio | chega | refaz | nova | igual | semrede
 const tVer=()=>UP.est==='refaz'?`Versão ${VERSAO}. Baixando de novo: ${UP.n?Math.floor(UP.f/UP.n*100):0}%`:UP.est==='chega'?`Versão ${VERSAO}. A ${UP.v} foi publicada e ainda está chegando`:UP.est==='cheio'?`Versão ${VERSAO}. Falta espaço no aparelho para a ${UP.v||'nova'}`:UP.est==='baixa'?`Versão ${VERSAO}. Baixando a ${UP.v||'nova'}: ${UP.n?Math.floor(UP.f/UP.n*100):0}%`:UP.est==='falhou'?`Versão ${VERSAO}. A internet falhou ao baixar a ${UP.v||'nova'}. O que já desceu está guardado, e eu tento de novo`:novaV||UP.est==='nova'?`Versão ${VERSAO}. A ${UP.v||'nova'} está pronta`:UP.est==='igual'?`Versão ${VERSAO}, a mais nova`:UP.est==='semrede'?`Versão ${VERSAO}. Sem internet para procurar outra`:`Versão ${VERSAO}`;
 function pintaVer(){const c=$('#cver');if(c)c.textContent=tVer();const m=$('#pver');if(m)m.textContent=tVer();$('#bmenu')?.classList.toggle('novo',!!novaV)}
 let reSW=null,upT=0,upN=0,refT=0;
