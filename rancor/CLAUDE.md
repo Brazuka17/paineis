@@ -300,3 +300,12 @@ Dados em `CLASSES` (`dados.js`), comportamento em `classes.js`, aparência em `V
 - **Regra do dono: nada se perde.** Sem perda de experiência; `hdUso(i)` anota poção, comida e flecha gastas, `hdDev()` devolve na saída (ou ao entrar de novo, se o jogo fechou no meio). Não se constrói lá dentro (`cabeF`), para não haver bloco duplicado.
 - Bênçãos `BEN`/`HDB` são locais e só valem com `emHd()`; entram pelas funções de `talentos.js`. Testes: hordas, hdgrupo. COV 25.
 - `seta(S,s)` compara de verdade (dano/s, vida e defesa com a peça vestida); quem quebra bônus de 4 ou 6 peças do conjunto da classe é sempre pior. Vale para a seta da mochila e para o Desfazer sozinho. Não voltar a usar `pesoItem` para isso.
+
+## v67: atualização que chega a qualquer celular (30/12/2026)
+- **O que houve:** o celular dele ficou parado numa versão entre a v31 e a v39. A instalação antiga era tudo ou nada (222 arquivos, 5 MB): um arquivo falhava e tudo recomeçava. E páginas anteriores à v54 não avisavam que havia versão nova.
+- **Agora:** cada arquivo tem impressão (`H` em `sw.js`, escrita por `ferramentas/impressoes.py`, que `publica.sh` chama sozinho). Só baixa o que mudou, tenta de novo, continua de onde parou e reabre sozinho as páginas anteriores à v54.
+- `versao.js`: **`VERSAO` tem de ser igual ao `V` do `sw.js`** (o teste `portoes` confere). Versão na capa e em Menu > Versão, porcentagem do download, "Procurar atualização" e "Baixar o jogo de novo" (baixa por cima, nunca apaga antes). `travaV()` é a única regra de "pode recarregar agora?".
+- Todo arquivo novo do jogo entra em `ARQ` (sw.js) e depois roda `impressoes.py`.
+- Celular: bênçãos da Arena no alto, longe dos poderes, e surgem depois do cartaz; um aviso por vez com painel aberto; espaços da mochila maiores em tela baixa.
+- **Testes novos, obrigatórios antes de publicar:** `testes/atualiza.py` (de v38 e v66 até a atual, com falhas de rede, na luta, sem rede e com aparelho cheio) e `testes/celular.py` (seis tamanhos de tela). Versão grande passa também por um revisor separado, que não viu o trabalho. Na v67 ele achou dez problemas que os testes não pegavam.
+- Nunca testado: aparelho real, iPhone, dois celulares em co-op.
